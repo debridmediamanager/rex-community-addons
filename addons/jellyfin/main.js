@@ -90,6 +90,7 @@ export default {
       for (const item of series.Items) shows.set(item.Id, item);
     }
     const items = [];
+    const warnings = [];
     for (const item of listing.Items) {
       if (!ITEM_ID.test(item.Id) || !item.Name || item.IsFolder || !["Movie", "Episode"].includes(item.Type)) continue;
       const episode = item.Type === "Episode";
@@ -111,7 +112,13 @@ export default {
       items.push({ id: `${scope}:${item.Id}:${encodeURIComponent(media?.Id ?? "")}`, path: `${folder}/${item.Id}.${extension(media)}`, release, ...title });
       // Each other version is a file of its own, in a release of its own, so rex offers it as
       // another version of the title its ids name. Without ids rex would show it as a title of
-      // its own, so it is left out.
+      // its own, so it is left out, and the warnings say so.
+      const others = (item.MediaSources ?? []).filter((version) => version !== media && ITEM_ID.test(version.Id ?? "") && version.Protocol === "File");
+      if (!ids && others.length) {
+        const line = `${item.Name}: ${others.length} other version${others.length === 1 ? "" : "s"} left out, as Jellyfin has no TMDB or IMDb id for it`;
+        console.warn(line);
+        warnings.push(line);
+      }
       for (const version of ids ? item.MediaSources ?? [] : []) {
         if (version === media || !ITEM_ID.test(version.Id ?? "") || version.Protocol !== "File") continue;
         items.push({
@@ -124,7 +131,7 @@ export default {
     const more = listing.Items.length > 0 && (Number.isFinite(listing.TotalRecordCount) ? nextOffset < listing.TotalRecordCount : listing.Items.length === PAGE_SIZE);
     const next = more ? { libraries, offset: nextOffset, sync } : remaining.length ? { libraries: remaining, offset: 0, sync } : null;
     if (!next) forget(["artwork:"], sync);
-    return { items, next };
+    return warnings.length ? { items, next, warnings } : { items, next };
   },
 
   open(id, { config }) {

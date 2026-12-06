@@ -133,3 +133,25 @@ test("Jellyfin keeps every id when the server's address changes", async (t) => {
   assert.deepEqual(after, before);
   assert.match(jellyfin.open(before[0].split(" ")[0], { config: moved }).url, /^https:\/\/jellyfin\.example\.lan:8920\/Videos\//);
 });
+
+// Recorded from Jellyfin 12.0.0 on 2026-12-06: a home film in two versions that Jellyfin found no
+// ids for. Its second version was left out with no word.
+test("Jellyfin says which versions it left out for lacking ids", async (t) => {
+  const [folders, films] = await Promise.all(["mediafolders.json", "movies-items-versions-without-ids.json"].map(fixture));
+  const movies = folders.Items.find((item) => item.Name === "Movies").Id;
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    const body = url.pathname === "/Library/MediaFolders" ? folders
+      : url.searchParams.get("ParentId") === movies ? films : { Items: [], TotalRecordCount: 0 };
+    return { ok: true, status: 200, json: async () => body };
+  });
+  globalThis.storage = memory();
+  const warnings = [];
+  let cursor;
+  do {
+    const page = await jellyfin.items({ config, cursor });
+    warnings.push(...(page.warnings ?? []));
+    cursor = page.next;
+  } while (cursor);
+  assert.deepEqual(warnings, ["Zzqx Family Picnic (2011): 1 other version left out, as Jellyfin has no TMDB or IMDb id for it"]);
+});
