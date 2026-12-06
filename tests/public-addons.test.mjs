@@ -40,5 +40,5 @@ test("Owncast channel attributes and tags survive directory sync", async (t) => 
   assert.equal(result.items[0].display.title, title);
   assert.ok(result.items[0].display.thumb.startsWith("http"));
   assert.equal(result.items[0].channel.guide[0].title, title);
-  assert.match(iptv.open(result.items[0].id).playlist, /^http:\/\/wf\.newscentral\.ng:9080\/hls\/0\/stream\.m3u8$/m);
+  assert.match((await iptv.open(result.items[0].id)).playlist, /^http:\/\/wf\.newscentral\.ng:9080\/hls\/0\/stream\.m3u8$/m);
 });

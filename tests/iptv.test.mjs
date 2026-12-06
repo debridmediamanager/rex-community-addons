@@ -143,3 +143,36 @@ test("without ffprobe the sync says ffprobe is missing", async (t) => {
   probing({ [DAS_ERSTE]: NOT_AVAILABLE, [HR]: NOT_AVAILABLE, [TAGESSCHAU]: NOT_AVAILABLE, playlist: NOT_AVAILABLE });
   await assert.rejects(iptv.items({ config: config(), last_sync: null }), /ffprobe\(\) is not available/);
 });
+
+test("open() cuts the master afresh, for variant links whose session tokens have changed since the sync", async (t) => {
+  // Pluto (through jmp2.uk) signs every variant link with a session id and a JWT that expires.
+  const PLUTO = "https://jmp2.uk/plu-60e4519e6873180007d3cddb.m3u8";
+  const MASTER = "https://ipv4.pluto.tv/api/tn/video/playout/v2/stitch/hls/channel/60e4519e6873180007d3cddb/master.m3u8";
+  const synced = (await fixture("pluto-bbc-travel-master.m3u8")).toString();
+  const sid = synced.match(/sid=([\w-]+)/)[1];
+  const jwt = synced.match(/jwt=([\w.-]+)/)[1];
+  const later = synced.replaceAll(sid, "0b1c2d3e-0000-11f1-8000-000000000000").replaceAll(jwt, "renewed.jwt.token");
+  let answer = synced;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === PLAYLIST) return { ok: true, status: 200, url, text: async () => (fixture("iptv-org-de-pluto.m3u")).then(String) };
+    assert.equal(url, PLUTO);
+    if (answer === undefined) throw new Error("Connection Failed: connection timed out");
+    return { ok: true, status: 200, url: `${MASTER}?jwt=${jwt}`, text: async () => answer };
+  });
+  storing();
+  const asked = probing();
+  const { items } = await iptv.items({ config: config(), last_sync: null });
+  assert.equal(items.length, 1);
+  const probed = asked.find((input) => input.playlist).playlist;
+  assert.match(probed, new RegExp(`^https://ipv4\\.pluto\\.tv/.*/60e4519e6873180007d3cddb/3321280/playlist\\.m3u8\\?sid=${sid}`, "m"));
+
+  answer = later;
+  const opened = await iptv.open(items[0].id);
+  assert.match(opened.playlist, /\/3321280\/playlist\.m3u8\?sid=0b1c2d3e-0000-11f1-8000-000000000000&/);
+  assert.doesNotMatch(opened.playlist, new RegExp(sid));
+  // The same variant as was probed: only its links differ.
+  assert.equal(opened.playlist.replaceAll("0b1c2d3e-0000-11f1-8000-000000000000", sid).replaceAll("renewed.jwt.token", jwt), probed);
+
+  answer = undefined;
+  assert.equal((await iptv.open(items[0].id)).playlist, probed);
+});
