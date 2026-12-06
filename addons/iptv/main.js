@@ -169,21 +169,75 @@ async function readGuide(value, channelIds) {
   return guideByChannel(new TextDecoder().decode(bytes), channelIds, response.url || url);
 }
 
+// Whether an answer is a playlist to read: an HLS type, text, or a link to an .m3u8 whose server
+// names no type or a generic one (some CDNs serve masters as application/octet-stream). Anything
+// else is a stream itself (Icecast MP3, MPEG-TS), whose body never ends: reading it held a sync
+// for 17 minutes until 16 MB had arrived.
+function isPlaylist(response, url) {
+  const type = String(response.headers?.["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (type.includes("mpegurl") || type.startsWith("text/")) return true;
+  let path = "";
+  try {
+    path = new URL(response.url || url).pathname;
+  } catch {
+    // Not a link to judge by its path.
+  }
+  return /\.m3u8?$/i.test(path) && (!type || type === "application/octet-stream");
+}
+
 // Where a channel plays from, read again at each sync so a stream that is gone leaves the
-// lineup: a master playlist cut to its best variant, or the stream's own media playlist.
+// lineup: a master playlist cut to its best variant, or the stream's own media playlist. A
+// stream that isn't a playlist is not read: its link goes to ffprobe as it is.
 async function streamOf(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
+  if (!isPlaylist(response, url)) return { url };
   const text = await response.text();
   if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
   const playlist = bestVariant(text, response.url || url);
   return playlist ? { url, playlist } : { url };
 }
 
+const channelId = (channel, owncast) => hash("sha256", owncast ? `owncast:${channel.url}` : channel.guideId || channel.url);
 const source = (stream) => (stream.playlist ? { playlist: stream.playlist } : stream.url);
 const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
 // Stored channels: raised when what a probe is made of changes, so each channel is probed again.
 const PLAYBACK = "playback:2";
+// The last guide that loaded, per channel: rex replaces a channel's guide with each push, so a
+// guide that fails once would empty Live TV until the next sync that reads it.
+const GUIDE = "guide";
+// How far ahead the kept copy reaches, which keeps it small in storage.
+const KEPT_AHEAD = 2 * 24 * 60 * 60;
+
+// The kept programmes of these channels that haven't ended, from the same guide link.
+function keptGuide(link, channelIds) {
+  const kept = storage.get(GUIDE);
+  const guides = new Map();
+  if (!kept || kept.link !== hash("sha256", link)) return guides;
+  const now = Date.now() / 1000;
+  for (const [id, programmes] of Object.entries(kept.channels ?? {})) {
+    const upcoming = channelIds.has(id) ? programmes.filter((programme) => programme.end > now) : [];
+    if (upcoming.length) guides.set(id, upcoming);
+  }
+  return guides;
+}
+
+function keepGuide(link, guides, items) {
+  const now = Date.now() / 1000;
+  const channels = {};
+  for (const id of new Set(items.map((item) => item.guideId).filter(Boolean))) {
+    const programmes = (guides.get(id) ?? []).filter((programme) => programme.end > now && programme.start < now + KEPT_AHEAD);
+    if (programmes.length) channels[id] = programmes;
+  }
+  storage.set(GUIDE, { link: hash("sha256", link), channels });
+}
+
+// Why nothing is listed, with the first reasons channels were left out.
+function nothingPlayable(reasons) {
+  const shown = reasons.slice(0, 3).join("; ");
+  const more = reasons.length > 3 ? ` (and ${reasons.length - 3} more)` : "";
+  return new Error(`No playable live HLS channels were found in the selected M3U playlist${shown ? `: ${shown}${more}` : ""}`);
+}
 
 export default {
   async items({ config, last_sync }) {
@@ -198,12 +252,17 @@ export default {
     const channels = m3u(playlist.text, playlist.base).filter((channel) => !group ||
       (owncast ? channel.tags?.includes(group) : channel.group?.toLowerCase() === group));
     const warnings = [];
+    const reasons = [];
     let guides = new Map();
+    let guideFailed = false;
     if (!owncast && config.guide) {
+      const channelIds = new Set(channels.map((channel) => channel.guideId).filter(Boolean));
       try {
-        guides = await readGuide(config.guide, new Set(channels.map((channel) => channel.guideId).filter(Boolean)));
+        guides = await readGuide(config.guide, channelIds);
       } catch (error) {
-        warnings.push(`XMLTV guide: ${error.message}; the channels are synced without a guide`);
+        guideFailed = true;
+        guides = keptGuide(config.guide, channelIds);
+        warnings.push(`XMLTV guide: ${error.message}; ${guides.size ? "the channels keep the programmes it had at the last sync" : "the channels are synced without a guide"}`);
       }
     }
     const prior = storage.get(PLAYBACK);
@@ -218,13 +277,13 @@ export default {
     const now = Math.floor(Date.now() / 1000 / slot) * slot;
     for (const channel of channels) {
       const { title, guideId, url } = channel;
-      const id = hash("sha256", owncast ? `owncast:${url}` : guideId || url);
+      const id = channelId(channel, owncast);
       if (seen.has(id)) continue;
       let stream;
       try {
         stream = await streamOf(url);
       } catch (error) {
-        warnings.push(`${title}: ${error.message}`);
+        reasons.push(`${title}: ${error.message}`);
         continue;
       }
       const previous = prior?.current?.[id] ?? prior?.previous?.[id];
@@ -234,12 +293,12 @@ export default {
           probe = await ffprobe(source(stream));
         } catch (error) {
           if (/not available/.test(error.message)) throw new Error(`Channels can't be checked: ${error.message}`);
-          warnings.push(`${title}: the stream could not be checked: ${error.message}`);
+          reasons.push(`${title}: the stream could not be checked: ${error.message}`);
           continue;
         }
       }
       if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) {
-        warnings.push(`${title}: expected a live HLS stream`);
+        reasons.push(`${title}: expected a live HLS stream`);
         continue;
       }
       let number = channel.number;
@@ -262,11 +321,15 @@ export default {
       });
       if (items.length === limit) break;
     }
-    if (!items.length) throw new Error("No playable live HLS channels were found in the selected M3U playlist");
+    if (!items.length) throw nothingPlayable(reasons);
+    warnings.push(...reasons);
     storage.set(`numbers:${first}`, assigned);
     storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     storage.delete("playback");
-    return { items, warnings };
+    if (!owncast && config.guide) keepGuide(config.guide, guides, channels.filter((channel) => seen.has(channelId(channel, owncast))));
+    else storage.delete(GUIDE);
+    // A guide that failed is read again in an hour, not at the next sync six hours on.
+    return guideFailed ? { items, warnings, sync_again_in: 3600 } : { items, warnings };
   },
 
   // The master is cut again at each open: its variant links can carry session or expiry tokens

@@ -176,3 +176,77 @@ test("open() cuts the master afresh, for variant links whose session tokens have
   answer = undefined;
   assert.equal((await iptv.open(items[0].id)).playlist, probed);
 });
+
+// Rock Antenne, an Icecast MP3 stream that iptv-org's German list carries among its channels
+// (captured 2026-12-06): its link redirects to a server whose answer never ends. IPTV 1.2.1 read
+// it as text, which held a sync for 1020 s until 16 MB had arrived.
+test("a stream that is no playlist is not read: its link goes to ffprobe, and it is left out", async (t) => {
+  const ROCK = "https://stream.rockantenne.de/rockantenne/stream/mp3";
+  const headers = Object.fromEntries(String(await fixture("rockantenne-mp3.headers")).split("\n")
+    .filter((line) => /^[\w-]+:/.test(line)).map((line) => line.split(/:\s*/, 2)).map(([name, value]) => [name.toLowerCase(), value]));
+  const playlist = String(await fixture("iptv-org-de-rockantenne.m3u"));
+  const master = String(await fixture("daserste-master.m3u8"));
+  let read = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === PLAYLIST) return { ok: true, status: 200, url, headers: { "content-type": "audio/x-mpegurl" }, text: async () => playlist };
+    if (url === DAS_ERSTE) return { ok: true, status: 200, url, headers: { "content-type": "application/vnd.apple.mpegurl" }, text: async () => master };
+    assert.equal(url, ROCK);
+    return {
+      ok: true, status: 200, url: "https://s4-webradio.rockantenne.de/rockantenne/stream/mp3", headers,
+      text: async () => {
+        read += 1;
+        throw new Error("the body is over 16 MB");
+      },
+    };
+  });
+  storing();
+  const asked = probing();
+  const probe = globalThis.ffprobe;
+  globalThis.ffprobe = async (input) => (input === ROCK
+    ? { format: { format_name: "mp3" }, streams: [{ codec_type: "audio", codec_name: "mp3" }] }
+    : probe(input));
+  const { items, warnings } = await iptv.items({ config: config(), last_sync: null });
+  assert.equal(read, 0, "the MP3 stream's body was read");
+  assert.deepEqual(items.map((item) => item.name), ["Das Erste HD (1080p)"]);
+  assert.ok(warnings.includes("Rock Antenne [Not 24/7]: expected a live HLS stream"), warnings.join("\n"));
+  assert.ok(asked.some((input) => input.playlist), "Das Erste's master was still read and cut");
+});
+
+// epg.pw's guide (tests/fixtures/iptv/epg.pw-DE-excerpt.xml), its programmes moved to now, for a
+// channel of the playlist given its guide id. rex replaces a channel's guide with each push, so
+// a guide sent without programmes empties Live TV until a later sync reads the guide again.
+async function nowGuide() {
+  const text = String(await fixture("epg.pw-DE-excerpt.xml"));
+  const now = Math.floor(Date.now() / 3600000) * 3600;
+  const stamp = (seconds) => new Date(seconds * 1000).toISOString().replace(/[-:T]/g, "").slice(0, 14) + " +0000";
+  let at = 0;
+  return text.replace(/<programme channel="10781" start="[^"]+" stop="[^"]+"/g, () => {
+    const start = now - 3600 + 3600 * at++;
+    return `<programme channel="10781" start="${stamp(start)}" stop="${stamp(start + 3600)}"`;
+  });
+}
+
+test("a guide that fails keeps each channel's programmes from the last sync that read it", async (t) => {
+  const playlist = String(await fixture("iptv-org-de-excerpt.m3u")).replace('tvg-id="DasErste.de@HD"', 'tvg-id="10781"');
+  await rig(t, { [PLAYLIST]: playlist, [GUIDE]: await nowGuide() });
+  storing();
+  probing();
+  const first = await iptv.items({ config: config({ guide: GUIDE }), last_sync: null });
+  const guide = byTitle(first.items, "Das Erste").channel.guide;
+  assert.equal(guide.length, 12);
+  t.mock.restoreAll();
+  await rig(t, { [PLAYLIST]: playlist, [GUIDE]: 404 });
+  const second = await iptv.items({ config: config({ guide: GUIDE }), last_sync: 1796574405 });
+  const now = Date.now() / 1000;
+  assert.deepEqual(byTitle(second.items, "Das Erste").channel.guide, guide.filter((programme) => programme.end > now));
+  assert.ok(second.warnings.some((line) => line.startsWith("XMLTV guide: HTTP 404; the channels keep the programmes")), second.warnings.join("\n"));
+  assert.equal(second.sync_again_in, 3600);
+});
+
+test("when no channel plays, the error says why the first ones were left out", async (t) => {
+  await rig(t, { [DAS_ERSTE]: 404, [HR]: 404, [TAGESSCHAU]: 403 });
+  storing();
+  probing();
+  await assert.rejects(iptv.items({ config: config(), last_sync: null }),
+    /No playable live HLS channels were found in the selected M3U playlist: Das Erste HD \(1080p\): the stream answered HTTP 404; hr-fernsehen \(1080p\): the stream answered HTTP 404; tagesschau24 \(720p\): the stream answered HTTP 403/);
+});

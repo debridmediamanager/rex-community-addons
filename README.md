@@ -154,9 +154,12 @@ stream links. When the XMLTV guide and the M3U use the same channel IDs, the pro
 Plex Live TV. Enter a group to import only those channels. A private playlist, guide or stream
 host needs its address and port in **Local server address**. Use an XML guide that the URL serves
 as XML, including with HTTP compression. A downloadable `.gz` archive isn't read: the channels then
-sync without a guide and the app says why, as they do when the guide fails to load.
+sync without a guide and the app says why. A guide that fails to load keeps each channel's
+programmes from the last sync that read it, for the next two days, and is tried again an hour later.
 
-Live playback uses FFmpeg on the rex server, at the best quality each stream offers. A stream that
+Live playback uses FFmpeg on the rex server, at the best quality each stream offers. Only HLS
+streams play: an entry that is a radio stream or MPEG-TS is left out with a note, without being
+downloaded, and when no channel plays the app says why for the first few. A stream that
 stops answering leaves the lineup at the next sync, and is deleted in rex rather than kept in its
 trash (rex-addons from 2026-12-06 on). Channels use their M3U numbers when supplied,
 with unnumbered channels starting at 500 by default.
