@@ -93,6 +93,22 @@ test("Immich keeps the episode number of a video that left the album", async (t)
   assert.equal(storage.keys("episode:").length, search.assets.items.length + 1);
 });
 
+// A key that loses asset.download after its videos were fixed on their originals: Immich 3.4.2
+// answered 403 for every one, and the sync said nothing. The videos keep their originals (their
+// probes are of them); the sync warns, and opening one says what the key needs.
+test("Immich says the key needs asset.download when it lost it", async (t) => {
+  await server(t, { download: true });
+  globalThis.storage = memory();
+  const { items } = await immich.items({ config });
+  t.mock.restoreAll();
+  await server(t, { download: false });
+  const again = await immich.items({ config });
+  assert.deepEqual(again.items.map((item) => item.id), items.map((item) => item.id));
+  assert.equal(again.warnings?.length, 1);
+  assert.match(again.warnings[0], /4 videos .*asset\.download/);
+  await assert.rejects(immich.open(items[0].id, { config }), /needs asset\.download/);
+});
+
 test("Immich's help text names every permission the addon uses", async () => {
   const manifest = JSON.parse(await read(process.env.REX_TEST_IMMICH_MANIFEST || "../addons/immich/manifest.json"));
   const help = manifest.config.find((setting) => setting.key === "api_key").help;

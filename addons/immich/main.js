@@ -87,6 +87,10 @@ export default {
     const videos = assets.filter((asset) => asset.type === "VIDEO" && UUID.test(asset.id))
       .sort((a, b) => (dateOf(a) ?? "").localeCompare(dateOf(b) ?? "") ||
         (a.localDateTime ?? a.fileCreatedAt ?? "").localeCompare(b.localDateTime ?? b.fileCreatedAt ?? ""));
+    // Whether the key may download originals, asked once a sync: a key that lost asset.download
+    // can't play the videos fixed on their originals, which keep them for their probes' sake.
+    if (original === undefined && videos.length) original = await mayDownload(api, headers, videos[0].id);
+    let refused = 0;
     for (const asset of videos) {
       const id = `${scope}:${selected}:${asset.id}`;
       const date = dateOf(asset);
@@ -98,11 +102,9 @@ export default {
       let play = storage.get(`play:${id}`)?.mode;
       if (!play) {
         if (storage.keys(`episode:${id}:`).length) play = "playback";
-        else {
-          original ??= await mayDownload(api, headers, asset.id);
-          play = original ? "original" : "playback";
-        }
+        else play = original ? "original" : "playback";
       }
+      if (play === "original" && !original) refused += 1;
       storage.set(`play:${id}`, { mode: play, sync });
       const saved = storage.get(`episode:${id}:${season}`);
       let episode = typeof saved === "number" ? saved : saved?.episode;
@@ -123,14 +125,21 @@ export default {
     // and put back, or kept by rex through a refused sync, keeps its number rather than taking the
     // next one, and the file its probe was taken of.
     if (!following) forget(["artwork:"], sync);
-    return { items, next: following };
+    if (!refused) return { items, next: following };
+    const warning = `${album.albumName}: ${refused} video${refused === 1 ? "" : "s"} play their original files, which this API key may no longer download: give it asset.download again`;
+    console.warn(warning);
+    return { items, next: following, warnings: [warning] };
   },
 
   async open(id, { config }) {
     const { api, scope, headers } = connection(config);
     const [server, album, asset] = id.split(":");
     if (server !== scope || !UUID.test(album ?? "") || !UUID.test(asset ?? "")) throw new Error("This video is not on the configured Immich server");
-    const play = storage.get(`play:${id}`)?.mode ?? (await mayDownload(api, headers, asset) ? "original" : "playback");
+    const stored = storage.get(`play:${id}`)?.mode;
+    if (stored === "original" && !(await mayDownload(api, headers, asset))) {
+      throw new Error("Immich refused this video's original file: the API key needs asset.download");
+    }
+    const play = stored ?? (await mayDownload(api, headers, asset) ? "original" : "playback");
     return { url: `${api}/assets/${asset}/${play === "original" ? "original" : "video/playback"}`, headers };
   },
 

@@ -10,7 +10,7 @@
   "directories": [{"name": "immich", "shows": "Immich Home Videos"}],
   "config": [
     {"key": "server", "label": "Immich server URL", "type": "host", "required": true},
-    {"key": "api_key", "label": "Immich API key", "type": "secret", "required": true, "help": "Grant album.read, asset.read and asset.view, and asset.download to play the original files. Without asset.download, videos play Immich's converted copies."},
+    {"key": "api_key", "label": "Immich API key", "type": "secret", "required": true, "help": "Grant album.read, asset.read and asset.view, and asset.download to play the original files. Without asset.download, videos play Immich's converted copies. A video keeps the file it was first imported with, so keep asset.download once given."},
     {"key": "albums", "label": "Albums to import", "type": "list", "required": true, "help": "Use exact album names or album IDs."}
   ],
   "refresh_minutes": 360
