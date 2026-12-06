@@ -115,7 +115,30 @@ function berlinDate(seconds) {
   return new Date(utc.getTime() + offset * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-async function broadcasts(follow, count) {
+// A version of a broadcast made for accessibility: MediathekViewWeb lists it beside the broadcast
+// itself, on the same topic at the same time, as "(Audiodeskription)", "(mit Untertitel)" and the like.
+const VERSION = /\(\s*(?:mit\s+)?(?:Audiodeskription|Untertiteln?|Gebärdensprache|Hörfassung)\s*\)/i;
+
+const playableEntry = (entry) => Boolean(stream(entry) && entry.id && entry.title && entry.channel && entry.topic && entry.timestamp > 0);
+const idOf = (entry) => `mv-${hash("sha256", entry.id)}`;
+
+/**
+ * One entry per broadcast (channel, topic and air time): one already numbered, so the title in
+ * Plex stays, and of those or else of all the one without an accessibility suffix, else the
+ * first listed.
+ */
+function oneEach(entries, known) {
+  const broadcasts = new Map();
+  for (const entry of entries) {
+    const at = `${entry.channel}\n${entry.topic}\n${entry.timestamp}`;
+    if (!broadcasts.has(at)) broadcasts.set(at, []);
+    broadcasts.get(at).push(entry);
+  }
+  const rank = (entry) => (known.has(idOf(entry)) ? 0 : 2) + (VERSION.test(entry.title) ? 1 : 0);
+  return [...broadcasts.values()].map((versions) => versions.reduce((best, entry) => (rank(entry) < rank(best) ? entry : best)));
+}
+
+async function broadcasts(follow, count, known) {
   const colon = follow.indexOf(":");
   const channel = colon > 0 ? follow.slice(0, colon).trim() : "";
   const show = (channel ? follow.slice(colon + 1) : follow).trim();
@@ -136,14 +159,46 @@ async function broadcasts(follow, count) {
   const results = data.result.results;
   const name = show.toLowerCase();
   const exact = results.filter((entry) => typeof entry.topic === "string" && entry.topic.trim().toLowerCase() === name);
-  return (exact.length ? exact : results).slice(0, count);
+  return oneEach((exact.length ? exact : results).filter(playableEntry), known).slice(0, count);
 }
 
 /**
- * Numbers each season's episodes in the order they aired. A season keeps the episodes it
- * returns now (`aired`, id to air time) and `base`, how many older ones have left before them,
- * so a show whose oldest episodes drop out keeps every other number. An older episode found
- * late (a larger count) goes in at its place, and the later ones move up one.
+ * The numbers a season's episodes already have, by id, and the highest it gave: version 1.2's
+ * own, else what 1.1 showed (its air-order numbers from `base`), else 1.0's per-episode numbers.
+ */
+function storedNumbers(release, episodes) {
+  const own = storage.get(`numbers:${release}`);
+  if (own) return own;
+  const numbers = {};
+  const older = storage.get(`season:${release}`);
+  if (older?.aired) {
+    Object.entries(older.aired).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .forEach(([id], index) => (numbers[id] = (older.base ?? 0) + index + 1));
+  } else {
+    for (const item of episodes) {
+      const number = storage.get(`episode:${item.id}`);
+      if (Number.isInteger(number)) numbers[item.id] = number;
+    }
+  }
+  const counter = episodes.length ? storage.get(`counter:${episodes[0].name}:${episodes[0].season}`) : undefined;
+  const last = Math.max(0, ...Object.values(numbers), Number.isInteger(counter) ? counter : 0);
+  return { numbers, last };
+}
+
+/** Every id some season has numbered, so a broadcast keeps the version it was listed as. */
+function numberedIds() {
+  const ids = new Set();
+  for (const key of storage.keys("numbers:")) for (const id of Object.keys(storage.get(key)?.numbers ?? {})) ids.add(id);
+  for (const key of storage.keys("season:")) for (const id of Object.keys(storage.get(key)?.aired ?? {})) ids.add(id);
+  for (const key of storage.keys("episode:")) ids.add(key.slice("episode:".length));
+  return ids;
+}
+
+/**
+ * Numbers each episode once, for good: an episode keeps the number it was first given, and the
+ * new ones of a sync take the next numbers of their season, in the order they aired. An episode
+ * that leaves takes its number with it, so no other episode moves. A season keeps the highest
+ * number it gave, so a number is never given twice.
  */
 function numberEpisodes(items, airedAt) {
   const seasons = new Map();
@@ -152,33 +207,17 @@ function numberEpisodes(items, airedAt) {
     seasons.get(item.release).push(item);
   }
   for (const [release, episodes] of seasons) {
-    const key = `season:${release}`;
-    const stored = storage.get(key);
-    const known = stored?.aired ?? {};
-    let base = stored?.base;
-    const current = new Set(episodes.map((item) => item.id));
-    const oldest = Math.min(...episodes.map((item) => airedAt.get(item.id)));
-    if (base === undefined) {
-      // Numbers from before the order was by air time: start from the lowest kept, so a show
-      // already numbered in air order keeps its numbers.
-      const earlier = episodes.map((item) => storage.get(`episode:${item.id}`)).filter(Number.isInteger);
-      base = earlier.length ? Math.min(...earlier) - 1 : 0;
-    }
-    for (const [id, aired] of Object.entries(known)) {
-      if (current.has(id)) continue;
-      if (aired <= oldest) base += 1;
-      delete known[id];
-    }
-    for (const item of episodes) known[item.id] = airedAt.get(item.id);
-    const order = Object.entries(known).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    order.forEach(([id], index) => {
-      items.get(id).episode = base + index + 1;
-    });
-    storage.set(key, { base, aired: known });
+    const { numbers, last: before } = storedNumbers(release, episodes);
+    let last = before;
+    const fresh = episodes.filter((item) => !Number.isInteger(numbers[item.id]))
+      .sort((a, b) => airedAt.get(a.id) - airedAt.get(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const item of fresh) numbers[item.id] = ++last;
+    for (const item of episodes) item.episode = numbers[item.id];
+    storage.set(`numbers:${release}`, { numbers: Object.fromEntries(episodes.map((item) => [item.id, item.episode])), last });
   }
-  // Forget seasons, and the numbers of versions before 1.1, that nothing returned names.
-  for (const key of storage.keys("season:")) if (!seasons.has(key.slice("season:".length))) storage.delete(key);
-  for (const key of [...storage.keys("episode:"), ...storage.keys("counter:")]) storage.delete(key);
+  // Forget seasons nothing returned names, and the numbers versions before 1.2 kept.
+  for (const key of storage.keys("numbers:")) if (!seasons.has(key.slice("numbers:".length))) storage.delete(key);
+  for (const key of [...storage.keys("season:"), ...storage.keys("episode:"), ...storage.keys("counter:")]) storage.delete(key);
 }
 
 export default {
@@ -187,13 +226,13 @@ export default {
     const items = new Map();
     const airedAt = new Map();
     const links = {};
+    const known = numberedIds();
     for (const follow of new Set(config.shows.map((value) => value.trim()).filter(Boolean))) {
-      const entries = await broadcasts(follow, config.count);
+      const entries = await broadcasts(follow, config.count, known);
       for (const entry of entries) {
         const media = stream(entry);
-        if (!media || !entry.id || !entry.title || !entry.channel || !entry.topic || !(entry.timestamp > 0)) continue;
         const key = hash("sha256", `${entry.channel}\n${entry.topic}`);
-        const id = `mv-${hash("sha256", entry.id)}`;
+        const id = idOf(entry);
         if (items.has(id)) continue;
         const date = berlinDate(entry.timestamp);
         const season = Number(date.slice(0, 4));
