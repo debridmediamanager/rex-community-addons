@@ -29,6 +29,12 @@ app, or remove the addon and install it from here.
 | Live Music Archive | Concert recordings as albums in Plex and Plexamp |
 | IPTV | Your live HLS M3U playlist and XMLTV guide in Plex Live TV |
 | Navidrome / OpenSubsonic | Your self-hosted music and playlists in Plex and Plexamp |
+| Immich Home Videos | Videos from selected Immich albums as shows in Plex |
+| MediathekViewWeb | Current episodes of the public-broadcaster shows you follow |
+| Audiobookshelf | Your books and covers in Plex and Plexamp |
+| Jellyfin | Movies and series from your Jellyfin libraries, played directly from that server |
+| LibreTranslate Subtitles | Translate an existing subtitle through your LibreTranslate server |
+| NASA Video Library | NASA footage and documentaries grouped by mission or topic |
 
 ## Stremio addons
 
@@ -146,12 +152,57 @@ as XML, including with HTTP compression. A downloadable `.gz` archive requires a
 Live playback uses FFmpeg on the rex server. Channels use their M3U numbers when supplied, with
 unnumbered channels starting at 500 by default.
 
+Choose **Owncast Directory** under **Channel source** to browse the directory's public live streams.
+You can filter by an Owncast tag such as `music` or `streaming`. The directory provides a live
+lineup, so stations appear as they go online and leave when the lineup changes.
+
 ## Navidrome / OpenSubsonic
 
 Enter your music server's URL and either an OpenSubsonic API key or your username and password.
 Your albums, original audio and playlists appear in the **Navidrome** music library. Playlist
 order follows the source. Album covers from the server need a rex-addons build with the authenticated
 artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
+
+## Immich Home Videos
+
+Enter your Immich URL, an API key with `album.read`, `asset.read`, and `asset.view`, and the names
+or IDs of the albums you want. Each album becomes a show with its videos grouped by recording year.
+The first import numbers videos in date order. Subsequent imports keep the existing episode numbers.
+Album covers use the authenticated artwork relay when the host provides it.
+
+## MediathekViewWeb
+
+Follow topics such as `ARD: tagesschau` or `ZDF: Terra X` in the **Mediatheken** library. Include the
+broadcaster to narrow the match. The addon streams the episodes that the broadcaster currently
+lists through MediathekViewWeb. Availability follows the broadcaster's window and region.
+
+## Audiobookshelf
+
+Enter the server URL and an API key. Choose exact book library names or IDs, or leave the list
+empty to import every accessible book library. Each book becomes an album, with its audio files in
+the source's track order. A single M4B stays one seekable track. Enable **Store track progress**
+in the library's advanced settings to save your place. Covers use the authenticated artwork relay
+when the host provides it.
+
+## Jellyfin
+
+Enter the server URL and an API key. Choose library names or IDs, or leave the list empty to import
+movies and episodes from the server's libraries. In Plex, open **Jellyfin Movies** or **Jellyfin
+Shows**. Rex reads the media bytes from Jellyfin when you play. Plex manages viewing progress for
+the imported titles.
+
+## LibreTranslate Subtitles
+
+Enter a LibreTranslate server URL and its API key if it uses one. The addon host's
+[subtitle translation API](https://github.com/debridmediamanager/rex-addons/blob/main/docs/api.md#post-subtitlesidtranslate)
+accepts cues and returns the translated text under the same cue IDs, so the caller can keep
+the original timings. The addon also preserves line breaks and markup such as italics.
+
+## NASA Video Library
+
+Open the **NASA Video Library** in Plex. The addon defaults to Artemis, Apollo and the International
+Space Station collections. Edit **Topics and missions** to follow others. English captions that
+NASA lists for a video appear in subtitle search.
 
 ## Writing addons
 

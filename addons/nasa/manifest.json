@@ -1,0 +1,15 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "nasa",
+  "name": "NASA Video Library",
+  "version": "1.0.0",
+  "description": "NASA footage, launch highlights and documentaries in Plex, with collections for the missions you follow.",
+  "host": "0.10",
+  "hosts": ["images-api.nasa.gov", "images-assets.nasa.gov"],
+  "directories": [{"name": "nasa", "movies": "NASA Video Library"}],
+  "config": [
+    {"key": "topics", "label": "Topics and missions", "type": "list", "required": true, "default": ["Artemis", "Apollo", "International Space Station"]},
+    {"key": "count", "label": "Videos per topic", "type": "number", "default": 12}
+  ],
+  "refresh_minutes": 1440
+}

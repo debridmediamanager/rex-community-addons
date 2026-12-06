@@ -1,0 +1,91 @@
+const PAGE_SIZE = 25;
+const FORMATS = new Set(["aac", "aif", "aiff", "ape", "dsf", "flac", "m4a", "mp3", "ogg", "wav", "wv"]);
+
+function connection(config) {
+  const address = config.server.trim();
+  const base = (address.includes("://") ? address : `http://${address}`).replace(/\/+$/, "").replace(/\/api$/, "");
+  const api = `${base}/api`;
+  const scope = hash("sha256", api);
+  const headers = { Authorization: `Bearer ${config.token}` };
+  async function get(path) {
+    const response = await fetch(`${api}${path}`, { headers });
+    if (!response.ok) throw new Error(`Audiobookshelf answered ${response.status}`);
+    return response.json();
+  }
+  return { api, scope, headers, get };
+}
+
+function formatFor(file) {
+  const extension = (file.metadata?.ext || file.metadata?.filename?.split(".").at(-1) || "").replace(/^\./, "").toLowerCase();
+  if (["m4b", "mp4"].includes(extension)) return "m4a";
+  if (["oga", "opus"].includes(extension)) return "ogg";
+  return FORMATS.has(extension) ? extension : undefined;
+}
+
+async function bookLibraries(config, get) {
+  const { libraries } = await get("/libraries");
+  if (!Array.isArray(libraries)) throw new Error("Audiobookshelf returned an invalid library list");
+  const books = libraries.filter((library) => library.mediaType === "book");
+  if (!config.libraries.length) return books.map((library) => library.id);
+  return [...new Set(config.libraries.map((input) => {
+    const name = input.trim().toLowerCase();
+    const matches = books.filter((library) => library.id.toLowerCase() === name || library.name.toLowerCase() === name);
+    if (matches.length !== 1) throw new Error(`Enter the exact name or ID of a unique book library: ${input}`);
+    return matches[0].id;
+  }))];
+}
+
+export default {
+  async items({ config, cursor, artwork_url }) {
+    const { scope, get } = connection(config);
+    const { libraries, page } = cursor ?? { libraries: await bookLibraries(config, get), page: 0 };
+    const [library, ...remaining] = libraries;
+    if (!library) throw new Error("The Audiobookshelf key cannot access a book library");
+    const answer = await get(`/libraries/${encodeURIComponent(library)}/items?page=${page}&limit=${PAGE_SIZE}&sort=addedAt`);
+    if (!Array.isArray(answer.results)) throw new Error("Audiobookshelf returned an invalid book list");
+    const items = [];
+    for (const listed of answer.results) {
+      if (listed.isMissing || listed.isInvalid) continue;
+      const item = await get(`/items/${encodeURIComponent(listed.id)}?expanded=1`);
+      const { media } = item;
+      if (!Array.isArray(media?.audioFiles)) throw new Error("Audiobookshelf returned an invalid book record");
+      const details = media.metadata ?? {};
+      const title = details.title || "Untitled audiobook";
+      const author = details.authorName || (details.authors ?? []).map((person) => person?.name ?? person).filter(Boolean).join(", ") || "Unknown author";
+      const date = /^\d{4}$/.test(String(details.publishedYear)) ? String(details.publishedYear) : undefined;
+      const book = hash("sha256", `${scope}:${item.id}`);
+      const album = { title, date, summary: details.description || undefined };
+      if (artwork_url && media.coverPath) {
+        storage.set(`artwork:${book}`, { scope, id: item.id });
+        album.poster = `${artwork_url}${book}`;
+      }
+      const files = media.audioFiles.filter((file) => !file.exclude && !file.isInvalid)
+        .sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity));
+      for (const [index, file] of files.entries()) {
+        const format = formatFor(file);
+        if (!format || file.ino === undefined || file.ino === null) continue;
+        const id = `${scope}:${encodeURIComponent(item.id)}:${encodeURIComponent(file.ino)}`;
+        items.push({
+          id, path: `audiobookshelf/${hash("sha256", author)}/${book}/${hash("sha256", id)}.${format}`,
+          kind: "track", track: index + 1,
+          display: { title: file.tags?.tagTitle || (files.length === 1 ? title : file.metadata?.filename?.replace(/\.[^.]+$/, "")) || `Track ${index + 1}`, artist: { title: author }, album },
+        });
+      }
+    }
+    const more = Number.isFinite(answer.total) ? (page + 1) * PAGE_SIZE < answer.total : answer.results.length === PAGE_SIZE;
+    return { items, next: more ? { libraries, page: page + 1 } : remaining.length ? { libraries: remaining, page: 0 } : null };
+  },
+
+  open(id, { config }) {
+    const { api, scope, headers } = connection(config);
+    const [server, item, file] = id.split(":");
+    if (server !== scope || !item || !file) throw new Error("This book is not on the configured Audiobookshelf server");
+    return { url: `${api}/items/${item}/file/${file}`, headers };
+  },
+
+  artwork(key, { config }) {
+    const { api, scope, headers } = connection(config);
+    const cover = storage.get(`artwork:${key}`);
+    return cover?.scope === scope ? { url: `${api}/items/${encodeURIComponent(cover.id)}/cover?width=600`, headers } : null;
+  },
+};

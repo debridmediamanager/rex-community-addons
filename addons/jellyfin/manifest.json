@@ -1,0 +1,17 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "jellyfin",
+  "name": "Jellyfin",
+  "version": "1.0.0",
+  "description": "Watch movies and shows from a Jellyfin server in Plex without copying the media files.",
+  "host": "0.8",
+  "artwork": true,
+  "hosts": [],
+  "directories": [{"name": "jellyfin-movies", "movies": "Jellyfin Movies"}, {"name": "jellyfin-shows", "shows": "Jellyfin Shows"}],
+  "config": [
+    {"key": "server", "label": "Jellyfin server URL", "type": "host", "required": true},
+    {"key": "token", "label": "Jellyfin API key", "type": "secret", "required": true},
+    {"key": "libraries", "label": "Libraries to import", "type": "list", "default": [], "help": "Exact names or IDs. An empty list imports movies and shows from the server's libraries."}
+  ],
+  "refresh_minutes": 360
+}

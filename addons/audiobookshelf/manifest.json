@@ -1,0 +1,17 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "audiobookshelf",
+  "name": "Audiobookshelf",
+  "version": "1.0.0",
+  "description": "Listen to books from Audiobookshelf in Plex and Plexamp, with their own covers and ordered audio files.",
+  "host": "0.8",
+  "artwork": true,
+  "hosts": [],
+  "directories": [{"name": "audiobookshelf", "music": "Audiobookshelf"}],
+  "config": [
+    {"key": "server", "label": "Audiobookshelf server URL", "type": "host", "required": true},
+    {"key": "token", "label": "Audiobookshelf API key", "type": "secret", "required": true},
+    {"key": "libraries", "label": "Book libraries", "type": "list", "default": [], "help": "Exact names or IDs. An empty list imports every book library the key can read."}
+  ],
+  "refresh_minutes": 360
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "libretranslate",
+  "name": "LibreTranslate Subtitles",
+  "version": "1.0.0",
+  "description": "Translate existing Plex subtitles with your own LibreTranslate server while keeping cue timing and formatting.",
+  "host": "0.10",
+  "hosts": [],
+  "config": [
+    {"key": "server", "label": "LibreTranslate server URL", "type": "host", "required": true},
+    {"key": "api_key", "label": "API key", "type": "secret", "help": "Required only when your server uses key-based access."}
+  ]
+}

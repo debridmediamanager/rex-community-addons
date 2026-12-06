@@ -1,5 +1,6 @@
 const channelNumber = /^[a-z\d][a-z\d._-]*$/i;
 const entities = { amp: "&", lt: "<", gt: ">", apos: "'", quot: '"' };
+const OWNCAST = "https://owncast.directory/api/iptv";
 
 function webLink(value, base) {
   if (!value) return undefined;
@@ -18,12 +19,15 @@ function m3u(text, base) {
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line.startsWith("#EXTINF:")) {
-      const match = line.match(/^#EXTINF:((?:"[^"]*"|'[^']*'|[^,"'])*)\s*,\s*(.+)$/);
+      // Owncast puts a comma between the duration and its first attribute.
+      const field = line.replace(/^(#EXTINF:-?\d+)\s*,(?=\s*tvg-[\w-]+=)/i, "$1 ");
+      const match = field.match(/^#EXTINF:((?:"[^"]*"|'[^']*'|[^,"'])*)\s*,\s*(.+)$/);
       if (!match) { channel = undefined; continue; }
       const attrs = Object.fromEntries([...match[1].matchAll(/([\w-]+)=(?:"([^"]*)"|'([^']*)')/g)]
-        .map(([, key, double, single]) => [key, double ?? single]));
+        .map(([, key, double, single]) => [key.toLowerCase(), double ?? single]));
       channel = {
         title: match[2], guideId: attrs["tvg-id"], group: attrs["group-title"],
+        tags: attrs["tvg-tags"]?.split(",").map((tag) => tag.trim().toLowerCase()),
         number: attrs["tvg-chno"] ?? attrs["channel-number"], logo: webLink(attrs["tvg-logo"], base),
       };
     } else if (channel && line && !line.startsWith("#")) {
@@ -103,10 +107,13 @@ export default {
     const first = config.first_number;
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Maximum channels must be between 1 and 100");
     if (!Number.isInteger(first) || first < 1 || first > 99999) throw new Error("First channel number must be between 1 and 99999");
-    const playlist = await getText(config.playlist, "M3U playlist");
+    const owncast = config.source === "owncast";
+    if (!owncast && !config.playlist) throw new Error("Set M3U playlist URL first");
+    const playlist = await getText(owncast ? OWNCAST : config.playlist, owncast ? "Owncast Directory" : "M3U playlist");
     const group = config.group?.trim().toLowerCase();
-    const channels = m3u(playlist.text, playlist.base).filter((channel) => !group || channel.group?.toLowerCase() === group);
-    const guide = config.guide ? await getText(config.guide, "XMLTV guide") : undefined;
+    const channels = m3u(playlist.text, playlist.base).filter((channel) => !group ||
+      (owncast ? channel.tags?.includes(group) : channel.group?.toLowerCase() === group));
+    const guide = !owncast && config.guide ? await getText(config.guide, "XMLTV guide") : undefined;
     const guides = guide ? guideByChannel(guide.text, new Set(channels.map((channel) => channel.guideId).filter(Boolean)), guide.base) : new Map();
     const prior = storage.get("playback");
     const assigned = storage.get(`numbers:${first}`) ?? {};
@@ -117,9 +124,11 @@ export default {
     const items = [];
     const warnings = [];
     let next = first;
+    const slot = 6 * 60 * 60;
+    const now = Math.floor(Date.now() / 1000 / slot) * slot;
     for (const channel of channels) {
       const { title, guideId, url } = channel;
-      const id = hash("sha256", guideId || url);
+      const id = hash("sha256", owncast ? `owncast:${url}` : guideId || url);
       if (seen.has(id)) continue;
       const previous = prior?.current?.[id] ?? prior?.previous?.[id];
       let probe = previous?.url === url ? previous.probe : undefined;
@@ -146,9 +155,12 @@ export default {
       }
       seen.add(id);
       current[id] = { url, probe };
+      const programme = owncast ? [0, 1, 2, 3].map((step) => ({
+        start: now + step * slot, end: now + (step + 1) * slot, title,
+      })) : guides.get(guideId);
       items.push({
         id, path: `iptv/${id}.m3u8`, name: title, display: { title, thumb: channel.logo }, media_info: probe,
-        channel: { number, title, guide: guides.get(guideId) },
+        channel: { number, title, guide: programme },
       });
       if (items.length === limit) break;
     }

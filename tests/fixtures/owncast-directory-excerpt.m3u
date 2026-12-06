@@ -1,0 +1,3 @@
+#EXTM3U
+#EXTINF:-1, tvg-ID="News Central Television Live Stream" tvg-logo="http://wf.newscentral.ng:9080/logo" tvg-tags="streaming,entertainment,news,africa,news central",News Central Television Live Stream
+http://wf.newscentral.ng:9080/hls/stream.m3u8
