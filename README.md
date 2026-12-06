@@ -110,7 +110,10 @@ Paste the publisher's public audio RSS feed in **Podcast RSS feed links**, for e
 the **Podcasts** music library. Plex and Plexamp stream the episode audio from the links in the
 feed. **Latest episodes per podcast** defaults to 25 and can be set as high as 200.
 
-The addon reads RSS feeds up to 16 MB with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures.
+The addon reads RSS feeds with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures. A feed over
+8 MB is read from its start and its end, where its newest episodes are, if its server answers
+`Range` requests, as podcast hosts do. A feed that fails to load keeps the episodes it had,
+and the app says which feed failed; the others still update.
 
 ## Internet Radio
 
