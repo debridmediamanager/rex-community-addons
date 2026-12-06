@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+// Answers recorded from Audiobookshelf 2.38.0 (2026-12-06), trimmed to the fields the addon
+// reads: Persuasion, twelve MP3s whose ID3 titles are "Chapter N - The Part", and Tom Sawyer, one
+// M4B with a cover and a description written as HTML.
+const { default: abs } = await import(process.env.REX_TEST_AUDIOBOOKSHELF_SOURCE || "../addons/audiobookshelf/main.js");
+const fixture = async (name) => JSON.parse(await readFile(new URL(`./fixtures/audiobookshelf/${name}`, import.meta.url), "utf8"));
+
+globalThis.hash = (algorithm, value) => createHash(algorithm).update(value).digest("hex");
+
+const config = { server: "192.168.88.244:18601", token: "test-key", libraries: [] };
+
+function memory() {
+  const state = new Map();
+  return {
+    get: (key) => state.get(key),
+    set: (key, value) => (value === undefined ? state.delete(key) : state.set(key, value)),
+    delete: (key) => state.delete(key),
+    keys: (prefix = "") => [...state.keys()].filter((key) => key.startsWith(prefix)).sort(),
+  };
+}
+
+async function server(t, change = (book) => book) {
+  const [libraries, page, tom, persuasion] = await Promise.all(
+    ["libraries.json", "items-page0.json", "item-tom-sawyer.json", "item-persuasion.json"].map(fixture));
+  const books = new Map([tom, persuasion].map((book) => [book.id, change(book)]));
+  t.mock.method(globalThis, "fetch", async (link, options) => {
+    assert.equal(options.headers.Authorization, "Bearer test-key");
+    const url = new URL(link);
+    let body;
+    if (url.pathname === "/api/libraries") body = libraries;
+    else if (url.pathname.endsWith("/items")) body = page;
+    else body = books.get(decodeURIComponent(url.pathname.split("/").at(-1)));
+    assert.ok(body, `no answer for ${link}`);
+    return { ok: true, status: 200, json: async () => body };
+  });
+}
+
+async function sync(ctx = {}) {
+  const items = [];
+  let cursor;
+  do {
+    const page = await abs.items({ config, cursor, ...ctx });
+    items.push(...page.items);
+    cursor = page.next;
+  } while (cursor);
+  return items;
+}
+
+test("Audiobookshelf titles tracks by their tags", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  const tracks = (await sync()).filter((item) => item.display.album.title === "Persuasion");
+  assert.equal(tracks.length, 12);
+  assert.deepEqual(tracks.slice(0, 2).map((item) => item.display.title), ["Chapter 1 - The Part", "Chapter 2 - The Part"]);
+});
+
+test("Audiobookshelf summaries are plain text", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  const [tom] = (await sync()).filter((item) => item.display.album.title === "Tom Sawyer");
+  assert.equal(tom.display.album.summary, 'Tom & Huck run away. It\'s "great".');
+});
+
+test("Audiobookshelf strips HTML from a description when the server has no plain one", async (t) => {
+  await server(t, (book) => {
+    const copy = structuredClone(book);
+    delete copy.media.metadata.descriptionPlain;
+    if (copy.media.metadata.description) copy.media.metadata.description = `<p>${copy.media.metadata.description}</p><p>Two&#39;s &#x2014; company.</p>`;
+    return copy;
+  });
+  globalThis.storage = memory();
+  const [tom] = (await sync()).filter((item) => item.display.album.title === "Tom Sawyer");
+  assert.equal(tom.display.album.summary, 'Tom & Huck run away. It\'s "great".\nTwo\'s — company.');
+});
+
+test("Audiobookshelf forgets the covers of books no longer listed", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  storage.set("artwork:gone", { scope: "x", id: "gone" });
+  const items = await sync({ artwork_url: "http://host/.artwork/" });
+  const used = [...new Set(items.map((item) => item.display.album.poster).filter(Boolean))].map((link) => `artwork:${link.split("/").at(-1)}`);
+  assert.equal(used.length, 1);
+  assert.deepEqual(storage.keys("artwork:"), used);
+});

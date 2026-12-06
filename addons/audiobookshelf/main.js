@@ -15,6 +15,19 @@ function connection(config) {
   return { api, scope, headers, get };
 }
 
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+// Audiobookshelf keeps a book's description as HTML; Plex shows a summary as plain text.
+function plain(html) {
+  return html.replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<[^>]*>/g, "")
+    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
+      if (name[0] !== "#") return ENTITIES[name.toLowerCase()] ?? entity;
+      const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    })
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function formatFor(file) {
   const extension = (file.metadata?.ext || file.metadata?.filename?.split(".").at(-1) || "").replace(/^\./, "").toLowerCase();
   if (["m4b", "mp4"].includes(extension)) return "m4a";
@@ -38,7 +51,7 @@ async function bookLibraries(config, get) {
 export default {
   async items({ config, cursor, artwork_url }) {
     const { scope, get } = connection(config);
-    const { libraries, page } = cursor ?? { libraries: await bookLibraries(config, get), page: 0 };
+    const { libraries, page, sync } = cursor ?? { libraries: await bookLibraries(config, get), page: 0, sync: Date.now() };
     const [library, ...remaining] = libraries;
     if (!library) throw new Error("The Audiobookshelf key cannot access a book library");
     const answer = await get(`/libraries/${encodeURIComponent(library)}/items?page=${page}&limit=${PAGE_SIZE}&sort=addedAt`);
@@ -54,9 +67,9 @@ export default {
       const author = details.authorName || (details.authors ?? []).map((person) => person?.name ?? person).filter(Boolean).join(", ") || "Unknown author";
       const date = /^\d{4}$/.test(String(details.publishedYear)) ? String(details.publishedYear) : undefined;
       const book = hash("sha256", `${scope}:${item.id}`);
-      const album = { title, date, summary: details.description || undefined };
+      const album = { title, date, summary: details.descriptionPlain?.trim() || (details.description ? plain(details.description) : "") || undefined };
       if (artwork_url && media.coverPath) {
-        storage.set(`artwork:${book}`, { scope, id: item.id });
+        storage.set(`artwork:${book}`, { scope, id: item.id, sync });
         album.poster = `${artwork_url}${book}`;
       }
       const files = media.audioFiles.filter((file) => !file.exclude && !file.isInvalid)
@@ -68,12 +81,15 @@ export default {
         items.push({
           id, path: `audiobookshelf/${hash("sha256", author)}/${book}/${hash("sha256", id)}.${format}`,
           kind: "track", track: index + 1,
-          display: { title: file.tags?.tagTitle || (files.length === 1 ? title : file.metadata?.filename?.replace(/\.[^.]+$/, "")) || `Track ${index + 1}`, artist: { title: author }, album },
+          display: { title: file.metaTags?.tagTitle || (files.length === 1 ? title : file.metadata?.filename?.replace(/\.[^.]+$/, "")) || `Track ${index + 1}`, artist: { title: author }, album },
         });
       }
     }
     const more = Number.isFinite(answer.total) ? (page + 1) * PAGE_SIZE < answer.total : answer.results.length === PAGE_SIZE;
-    return { items, next: more ? { libraries, page: page + 1 } : remaining.length ? { libraries: remaining, page: 0 } : null };
+    const next = more ? { libraries, page: page + 1, sync } : remaining.length ? { libraries: remaining, page: 0, sync } : null;
+    // The last page is in: forget the covers of books no longer listed.
+    if (!next) for (const key of storage.keys("artwork:")) if (storage.get(key)?.sync !== sync) storage.delete(key);
+    return { items, next };
   },
 
   open(id, { config }) {

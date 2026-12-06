@@ -1,0 +1,35 @@
+{
+ "id": "ff034050-d7b6-42d3-84ff-c44b68f5f3dc",
+ "media": {
+  "metadata": {
+   "title": "Tom Sawyer",
+   "authors": [
+    {
+     "name": "Mark Twain"
+    }
+   ],
+   "authorName": "Mark Twain",
+   "publishedYear": null,
+   "description": "Tom &amp; Huck <b>run</b> away. It's \"great\".",
+   "descriptionPlain": "Tom & Huck run away. It's \"great\"."
+  },
+  "coverPath": "/metadata/items/ff034050-d7b6-42d3-84ff-c44b68f5f3dc/cover.jpg",
+  "audioFiles": [
+   {
+    "index": 1,
+    "ino": "150985580",
+    "exclude": false,
+    "metadata": {
+     "filename": "Tom Sawyer.m4b",
+     "ext": ".m4b"
+    },
+    "metaTags": {
+     "tagArtist": "Mark Twain",
+     "tagTitle": "Tom Sawyer",
+     "tagDescription": "<p>Tom &amp; Huck <b>run</b> away.</p>",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   }
+  ]
+ }
+}

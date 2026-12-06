@@ -1,0 +1,212 @@
+{
+ "id": "c4aa055d-5058-499b-b8af-2555ba1264a6",
+ "media": {
+  "metadata": {
+   "title": "Persuasion",
+   "authors": [
+    {
+     "name": "Jane Austen"
+    }
+   ],
+   "authorName": "Jane Austen",
+   "publishedYear": null,
+   "description": null,
+   "descriptionPlain": null
+  },
+  "coverPath": null,
+  "audioFiles": [
+   {
+    "index": 1,
+    "ino": "150985568",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_01_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 1 - The Part",
+     "tagTrack": "1/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 2,
+    "ino": "150985569",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_02_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 2 - The Part",
+     "tagTrack": "2/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 3,
+    "ino": "150985570",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_03_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 3 - The Part",
+     "tagTrack": "3/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 4,
+    "ino": "150985571",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_04_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 4 - The Part",
+     "tagTrack": "4/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 5,
+    "ino": "150985572",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_05_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 5 - The Part",
+     "tagTrack": "5/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 6,
+    "ino": "150985573",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_06_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 6 - The Part",
+     "tagTrack": "6/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 7,
+    "ino": "150985574",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_07_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 7 - The Part",
+     "tagTrack": "7/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 8,
+    "ino": "150985575",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_08_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 8 - The Part",
+     "tagTrack": "8/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 9,
+    "ino": "150985576",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_09_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 9 - The Part",
+     "tagTrack": "9/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 10,
+    "ino": "150985577",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_10_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 10 - The Part",
+     "tagTrack": "10/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 11,
+    "ino": "150985578",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_11_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 11 - The Part",
+     "tagTrack": "11/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   },
+   {
+    "index": 12,
+    "ino": "150985579",
+    "exclude": false,
+    "metadata": {
+     "filename": "persuasion_12_austen.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagAlbum": "Persuasion",
+     "tagArtist": "Jane Austen",
+     "tagTitle": "Chapter 12 - The Part",
+     "tagTrack": "12/12",
+     "tagEncoder": "Lavf63.16.100"
+    }
+   }
+  ]
+ }
+}

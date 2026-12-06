@@ -1,0 +1,9 @@
+{
+ "libraries": [
+  {
+   "id": "d1a91500-f563-4d29-b6d6-708dd9c75673",
+   "name": "Books",
+   "mediaType": "book"
+  }
+ ]
+}
