@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "nasa",
   "name": "NASA Video Library",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "NASA footage, launch highlights and documentaries in Plex, with collections for the missions you follow.",
   "host": "0.10",
   "hosts": ["images-api.nasa.gov", "images-assets.nasa.gov"],

@@ -1,0 +1,621 @@
+{
+ "collection": {
+  "items": [
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis Origins/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2026-09-02T00:00:00Z",
+      "description": "In 2017, President Trump signed Space Policy Directive‑1, setting NASA on a new ",
+      "media_type": "video",
+      "nasa_id": "Artemis Origins",
+      "title": "Artemis Origins"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Origins/Artemis Origins~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 450,
+      "size": 28545,
+      "width": 800
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Origins/Artemis Origins~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "size": 11730,
+      "width": 400,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Origins/Artemis Origins~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 4813,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Origins/Artemis Origins~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "height": 168,
+      "size": 8819
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Origins/Artemis Origins.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2026-01-14T00:00:00Z",
+      "description": "The AVATAR (A Virtual Astronaut Tissue Analog Response) investigation will use o",
+      "media_type": "video",
+      "nasa_id": "Artemis II Science - AVATAR Horizontal Video",
+      "title": "Artemis II Science - AVATAR Horizontal Video"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/Artemis II Science - AVATAR Horizontal Video~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 34477,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/Artemis II Science - AVATAR Horizontal Video~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 15474,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/Artemis II Science - AVATAR Horizontal Video~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 5852,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/Artemis II Science - AVATAR Horizontal Video~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 10301,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Horizontal Video/Artemis II Science - AVATAR Horizontal Video.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2026-01-14T00:00:00Z",
+      "description": "The AVATAR (A Virtual Astronaut Tissue Analog Response) investigation will use o",
+      "media_type": "video",
+      "nasa_id": "Artemis II Science - AVATAR Vertical Video",
+      "title": "Artemis II Science - AVATAR Vertical Video"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/Artemis II Science - AVATAR Vertical Video~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 450,
+      "size": 30830,
+      "height": 800
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/Artemis II Science - AVATAR Vertical Video~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 225,
+      "size": 13987,
+      "height": 400
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/Artemis II Science - AVATAR Vertical Video~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 112,
+      "size": 6013,
+      "height": 200
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/Artemis II Science - AVATAR Vertical Video~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 168,
+      "size": 10718,
+      "height": 300
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Science - AVATAR Vertical Video/Artemis II Science - AVATAR Vertical Video.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2026-04-12T00:00:00Z",
+      "description": "Our Artemis II Moon mission is complete! Space Launch System rocket launched cre",
+      "media_type": "video",
+      "nasa_id": "ARTEMIS II Mission Recap_ANB_V3",
+      "title": " Artemis II Moon Mission Complete!"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/ARTEMIS II Mission Recap_ANB_V3~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 44914,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/ARTEMIS II Mission Recap_ANB_V3~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 20874,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/ARTEMIS II Mission Recap_ANB_V3~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 8389,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/ARTEMIS II Mission Recap_ANB_V3~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 13744,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/ARTEMIS II Mission Recap_ANB_V3/ARTEMIS II Mission Recap_ANB_V3.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/collection.json",
+    "data": [
+     {
+      "center": "MSFC",
+      "date_created": "2026-01-17T00:00:00Z",
+      "description": "NASA’s crawler-transporter 2 carrying the agency’s Artemis II SLS (Space Launch ",
+      "media_type": "video",
+      "nasa_id": "KSC-01172026-Artemis II_Rollout_Timelapse",
+      "title": "Artemis II Rollout Timelapse"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/KSC-01172026-Artemis II_Rollout_Timelapse~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 53666,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/KSC-01172026-Artemis II_Rollout_Timelapse~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 17274,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/KSC-01172026-Artemis II_Rollout_Timelapse~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 6445,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/KSC-01172026-Artemis II_Rollout_Timelapse~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 11460,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/KSC-01172026-Artemis II_Rollout_Timelapse/KSC-01172026-Artemis II_Rollout_Timelapse.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/collection.json",
+    "data": [
+     {
+      "center": "KSC",
+      "date_created": "2026-10-14T00:00:00Z",
+      "description": "Artemis Acceleration Hype Video",
+      "media_type": "video",
+      "nasa_id": "Artemis Acceleration Hype Video(2160p)",
+      "title": "Artemis Acceleration Hype Video"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/Artemis Acceleration Hype Video(2160p)~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 450,
+      "size": 16983,
+      "width": 800
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/Artemis Acceleration Hype Video(2160p)~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 225,
+      "size": 7072,
+      "width": 400
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/Artemis Acceleration Hype Video(2160p)~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 112,
+      "size": 3030,
+      "width": 200
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/Artemis Acceleration Hype Video(2160p)~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "height": 168,
+      "size": 5341,
+      "width": 300
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Acceleration Hype Video(2160p)/Artemis Acceleration Hype Video(2160p).vtt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2019-07-19T00:00:00Z",
+      "description": "We Go: To the Moon and on to Mars. Our generation, the Artemis generation, will ",
+      "media_type": "video",
+      "nasa_id": "NHQ_2019_0719_We Go as the Artemis Generation",
+      "title": "We Go as the Artemis Generation"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/NHQ_2019_0719_We Go as the Artemis Generation~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 23000,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/NHQ_2019_0719_We Go as the Artemis Generation~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 11000,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/NHQ_2019_0719_We Go as the Artemis Generation~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 5000,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/NHQ_2019_0719_We Go as the Artemis Generation~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 9000,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/NHQ_2019_0719_We Go as the Artemis Generation/NHQ_2019_0719_We Go as the Artemis Generation.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2020-12-11T00:00:00Z",
+      "description": "Through the Artemis program NASA and a coalition of international partners will ",
+      "media_type": "video",
+      "nasa_id": "Meet the Artemis Team",
+      "title": "Meet the Artemis Astronauts"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/Meet the Artemis Team~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 38000,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/Meet the Artemis Team~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 19000,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/Meet the Artemis Team~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 7300,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/Meet the Artemis Team~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 12000,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Meet the Artemis Team/Meet the Artemis Team.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2026-09-03T00:00:00Z",
+      "description": "Artemis II marked the first astronaut journey to the Moon in over 50 years — a 1",
+      "media_type": "video",
+      "nasa_id": "Artemis II For All Humanity",
+      "title": "Artemis II: For All Humanity"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/Artemis II For All Humanity~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "size": 44412,
+      "height": 450,
+      "width": 800
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/Artemis II For All Humanity~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "size": 20260,
+      "height": 225,
+      "width": 400
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/Artemis II For All Humanity~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 112,
+      "size": 7529,
+      "width": 200
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/Artemis II For All Humanity~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "size": 14784,
+      "height": 168,
+      "width": 300
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II For All Humanity/Artemis II For All Humanity.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2019-12-09T00:00:00Z",
+      "description": "Artemis Media Resource Material-Interview Soundbite material for NASA's Artemis ",
+      "media_type": "video",
+      "nasa_id": "Artemis Media Resource-Interview Soundbites",
+      "title": "Artemis Media Resource-Interview Soundbites"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/Artemis Media Resource-Interview Soundbites~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 21000,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/Artemis Media Resource-Interview Soundbites~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 8900,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/Artemis Media Resource-Interview Soundbites~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 4000,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/Artemis Media Resource-Interview Soundbites~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 6300,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis Media Resource-Interview Soundbites/Artemis Media Resource-Interview Soundbites.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/collection.json",
+    "data": [
+     {
+      "center": "HQ",
+      "date_created": "2022-11-18T00:00:00Z",
+      "description": "Description: Recent Artemis I footage captured by rocket cameras during ascent a",
+      "media_type": "video",
+      "nasa_id": "Artemis I - Rocket Camera Footage",
+      "title": "Artemis I Rocket Camera Footage of Ascent"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/Artemis I - Rocket Camera Footage~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 800,
+      "size": 26000,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/Artemis I - Rocket Camera Footage~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 400,
+      "size": 11000,
+      "height": 225
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/Artemis I - Rocket Camera Footage~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 3800,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/Artemis I - Rocket Camera Footage~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "width": 300,
+      "size": 6900,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis I - Rocket Camera Footage/Artemis I - Rocket Camera Footage.srt",
+      "rel": "captions"
+     }
+    ]
+   },
+   {
+    "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/collection.json",
+    "data": [
+     {
+      "center": "MSFC",
+      "date_created": "2026-09-01T00:00:00Z",
+      "description": "The crew of NASA’s Artemis II mission – NASA astronauts Reid Wiseman, Victor Glo",
+      "media_type": "video",
+      "nasa_id": "Artemis II Crew Visit 090126_5",
+      "title": "Artemis II Crew Visits NASA Marshall"
+     }
+    ],
+    "links": [
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/Artemis II Crew Visit 090126_5~large.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "size": 29101,
+      "width": 800,
+      "height": 450
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/Artemis II Crew Visit 090126_5~medium.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "height": 225,
+      "width": 400,
+      "size": 11621
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/Artemis II Crew Visit 090126_5~small.jpg",
+      "rel": "alternate",
+      "render": "image",
+      "width": 200,
+      "size": 4862,
+      "height": 112
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/Artemis II Crew Visit 090126_5~thumb.jpg",
+      "rel": "preview",
+      "render": "image",
+      "size": 7561,
+      "width": 300,
+      "height": 168
+     },
+     {
+      "href": "https://images-assets.nasa.gov/video/Artemis II Crew Visit 090126_5/Artemis II Crew Visit 090126_5.srt",
+      "rel": "captions"
+     }
+    ]
+   }
+  ],
+  "metadata": {
+   "total_hits": 1990
+  }
+ }
+}
