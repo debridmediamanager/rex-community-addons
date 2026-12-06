@@ -248,9 +248,14 @@ NASA lists for a video are available through the addon host's
 ## Watchlist Sync
 
 Enter each list as `Collection name | list URL`. Supply the credentials for the services you use.
-Trakt uses an app client ID and an access token for lists that need sign-in. MDBList uses an API
-key. Simkl custom lists use an app client ID and a PRO or VIP access token. Each collection updates
-as the list changes. Movies and shows go into their own libraries and use the order from the list.
+Trakt uses an app client ID and an access token for lists that need sign-in. It accepts both public
+`app.trakt.tv/lists/<id>` links and user list or watchlist links. MDBList uses an API key. Simkl
+custom lists use an app client ID and a PRO or VIP access token. Each collection updates as its
+list changes. Rex matches existing movies and shows, and collections created by the add-on follow
+the list's order.
+
+Watchlist Sync, Regional Discovery and Anime and Asian Drama require rex-addons 0.11 and a
+Rex build with the feed collections route.
 
 ## Regional Discovery
 
