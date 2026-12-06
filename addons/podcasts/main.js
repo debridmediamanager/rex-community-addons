@@ -1,4 +1,20 @@
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+// XML's five, and the HTML ones show notes use most (inside CDATA, HTML's are not decoded by XML).
+const ENTITIES = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", bull: "\u2022", middot: "\u00b7",
+  lsquo: "\u2018", rsquo: "\u2019", sbquo: "\u201a", ldquo: "\u201c", rdquo: "\u201d", bdquo: "\u201e",
+  laquo: "\u00ab", raquo: "\u00bb", lsaquo: "\u2039", rsaquo: "\u203a", prime: "\u2032", Prime: "\u2033",
+  copy: "\u00a9", reg: "\u00ae", trade: "\u2122", deg: "\u00b0", times: "\u00d7", divide: "\u00f7",
+  plusmn: "\u00b1", frac12: "\u00bd", frac14: "\u00bc", frac34: "\u00be", micro: "\u00b5", para: "\u00b6",
+  sect: "\u00a7", euro: "\u20ac", pound: "\u00a3", yen: "\u00a5", cent: "\u00a2", iexcl: "\u00a1",
+  iquest: "\u00bf", shy: "", zwj: "\u200d", zwnj: "\u200c", ensp: "\u2002", emsp: "\u2003", thinsp: "\u2009",
+  rarr: "\u2192", larr: "\u2190", uarr: "\u2191", darr: "\u2193", harr: "\u2194", hearts: "\u2665",
+  szlig: "\u00df", aelig: "\u00e6", AElig: "\u00c6", oslash: "\u00f8", Oslash: "\u00d8", aring: "\u00e5",
+  Aring: "\u00c5", ccedil: "\u00e7", Ccedil: "\u00c7", ntilde: "\u00f1", Ntilde: "\u00d1", eth: "\u00f0",
+  thorn: "\u00fe",
+};
+// Accented letters: &eacute; &Uuml; and the like.
+const ACCENTS = { acute: "\u0301", grave: "\u0300", circ: "\u0302", uml: "\u0308", tilde: "\u0303" };
 const AUDIO_TYPES = new Map([
   ["audio/mpeg", "mp3"], ["audio/mp3", "mp3"],
   ["audio/mp4", "m4a"], ["audio/m4a", "m4a"], ["audio/x-m4a", "m4a"], ["audio/aac", "aac"],
@@ -7,8 +23,12 @@ const AUDIO_TYPES = new Map([
 ]);
 
 function unescape(text) {
-  return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
-    if (name[0] !== "#") return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : entity;
+  return text.replace(/&(#x[\da-f]+|#\d+|[a-z][a-z\d]*);/gi, (entity, name) => {
+    if (name[0] !== "#") {
+      if (Object.hasOwn(ENTITIES, name)) return ENTITIES[name];
+      const [, letter, mark] = /^([a-zA-Z])(acute|grave|circ|uml|tilde)$/.exec(name) ?? [];
+      return letter ? (letter + ACCENTS[mark]).normalize("NFC") : entity;
+    }
     const number = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
     if (number > 0 && number <= 0x10ffff && !(number >= 0xd800 && number <= 0xdfff)) {
       return String.fromCodePoint(number);
