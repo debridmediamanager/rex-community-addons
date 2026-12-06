@@ -28,6 +28,8 @@ interface Addon<Config = AddonConfig> {
   items(ctx: ItemsContext<Config>): Awaitable<Item[] | ItemsPage | ItemsChanges>;
   /** Where one title plays from. The answer is reused for 10 minutes. 10 s of JavaScript, 90 s in all. */
   open(id: string, ctx: AddonContext<Config>): Awaitable<Opened>;
+  /** Named collections of existing Plex movies and shows, in source order. Needs `"host": "0.11"`. */
+  collections?(ctx: AddonContext<Config>): Awaitable<CuratedCollection[]>;
   /** Resolves a key published under `ctx.artwork_url`. The host relays the image on the addon's behalf. */
   artwork?(key: string, ctx: AddonContext<Config>): Awaitable<{ url: string; headers?: Record<string, string> } | null>;
   /** With `sign_in` (kind `code`): starts a sign-in and returns the code the person types. Needs `"host": "0.3"`. */
@@ -38,6 +40,14 @@ interface Addon<Config = AddonConfig> {
   signOut?(ctx: AddonContext<Config>): Awaitable<void>;
   /** The functions the manifest's `exports` names, for `addons.call`: called with the caller's arguments, then `ctx`. */
   [exported: string]: unknown;
+}
+
+/** An addon that supplies collections of existing library titles. */
+type CollectionAddon<Config = AddonConfig> = Required<Pick<Addon<Config>, "collections">>;
+
+interface CuratedCollection {
+  title: string;
+  items: { kind: "movie" | "show"; ids: Pick<ItemIds, "imdb" | "tmdb" | "tvdb"> }[];
 }
 
 /** What every call gets as its last argument. */
@@ -163,6 +173,8 @@ interface Item {
   part?: number;
   /** With `kind: "extra"`: the clip's type. Anything else is `other`. */
   extra_type?: "trailer" | "deleted" | "featurette" | "behindthescenes" | "interview" | "scene" | "short" | "opening" | "ending" | "other" | (string & {});
+  /** With `kind: "extra"`, attaches to an existing title by external ID, including across sources. */
+  extra_for?: { kind: "movie" | "show"; ids: Pick<ItemIds, "imdb" | "tmdb" | "tvdb"> };
   /** Groups a release's files (a season's episodes, a track's album). Default: the folder above `path`. */
   release?: string;
   /** A movie's edition label. `""` clears it. */

@@ -3,13 +3,18 @@ function listSource(link, config) {
   const path = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
   const segment = (index) => encodeURIComponent(path[index] ?? "");
   const host = url.hostname.replace(/^www\./, "");
-  if (host === "trakt.tv" && path[0] === "users" && path[1]) {
+  if (host === "trakt.tv" || host === "app.trakt.tv") {
     if (!config.trakt_id) throw new Error("Set Trakt app client ID first");
-    const tail = path[2] === "lists" && path[3] ? `lists/${segment(3)}/items` : (path[2] === "watchlist" ? "watchlist" : null);
-    if (!tail) throw new Error("Use a Trakt list or watchlist link");
+    let tail;
+    if (path[0] === "lists" && /^\d+$/.test(path[1] ?? "")) tail = `lists/${segment(1)}/items`;
+    if (path[0] === "users" && path[1]) {
+      if (path[2] === "lists" && path[3]) tail = `users/${segment(1)}/lists/${segment(3)}/items`;
+      if (path[2] === "watchlist") tail = `users/${segment(1)}/watchlist`;
+    }
+    if (!tail) throw new Error("Use a Trakt list ID, user list or watchlist link");
     const headers = { "trakt-api-key": config.trakt_id, "trakt-api-version": "2" };
     if (config.trakt_token) headers.Authorization = `Bearer ${config.trakt_token}`;
-    return { base: `https://api.trakt.tv/users/${segment(1)}/${tail}`, headers, host, perPage: 100 };
+    return { base: `https://api.trakt.tv/${tail}`, headers, host, perPage: 100 };
   }
   if (host === "mdblist.com" && path[0] === "lists" && path[1] && path[2]) {
     if (!config.mdblist_key) throw new Error("Set MDBList API key first");
@@ -62,7 +67,7 @@ async function follow(source, limit) {
     const response = await fetch(`${source.base}?${query}`, { headers: source.headers });
     if (!response.ok) throw new Error(`${source.host} list answered HTTP ${response.status}`);
     const answer = await response.json();
-    if (answer?.premium_only) throw new Error("This Simkl list requires a PRO or VIP account");
+    if (answer?.error === "premium_only") throw new Error("This Simkl list requires a PRO or VIP account");
     const rows = entries(answer);
     items.push(...rows.map(itemOf).filter(Boolean));
     if (!rows.length) break;

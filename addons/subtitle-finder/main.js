@@ -64,13 +64,16 @@ async function subsource(query, selected, key) {
   if (!query.imdb) return [];
   const base = "https://api.subsource.net/api/v1";
   const headers = { "X-API-Key": key };
-  const found = await get(`${base}/movies/search?${new URLSearchParams({ searchType: "imdb", q: query.imdb })}`, headers);
+  const search = new URLSearchParams({ searchType: "imdb", imdb: query.imdb });
+  if (query.type === "episode") search.set("season", query.season);
+  const found = await get(`${base}/movies/search?${search}`, headers);
   const movies = found.data ?? found.results;
   if (!Array.isArray(movies)) throw new Error("SubSource returned an invalid movie search");
   const title = movies.find((movie) => {
     const season = movie.season ?? movie.seasonNumber;
     const imdb = movie.imdbId ?? movie.imdb_id;
-    return (!imdb || imdb === query.imdb) && (query.type === "episode" ? Number(season) === query.season : !season);
+    if (imdb && String(imdb).replace(/^tt/, "") !== query.imdb.slice(2)) return false;
+    return query.type === "episode" ? movie.type !== "movie" && (season == null || Number(season) === query.season) : !Number(season);
   });
   const id = title?.movieId ?? title?.id;
   if (!/^\d+$/.test(id ?? "")) return [];
@@ -89,7 +92,7 @@ async function subsource(query, selected, key) {
       if (!/^\d+$/.test(id ?? "") || !episodeMatch(entry, query)) continue;
       const release = Array.isArray(entry.releaseInfo) ? entry.releaseInfo[0] : entry.releaseInfo ?? entry.release_name;
       candidates.push({ id: `subsource:${id}`, lang, provider: "SubSource", release,
-        hi: Boolean(entry.hearingImpaired), downloads: entry.downloadCount });
+        hi: Boolean(entry.hearingImpaired), forced: Boolean(entry.foreignParts), downloads: entry.downloadCount });
     }
   }
   return candidates;

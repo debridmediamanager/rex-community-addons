@@ -47,6 +47,10 @@ app, or remove the addon and install it from here.
 Set **Preferred audio languages** to rank streams by language. **Check video resolution and audio
 tracks** probes up to three candidates when first choosing a source. The chosen source stays pinned
 while it can still open on subsequent requests.
+Enable **Retry failed file streams at the next request** to let the add-on host see failures on
+seekable files and try another source on reconnect. A different file can require restarting playback.
+Anime and series catalogs can use their own episode IDs and include specials when they supply
+season and episode numbers.
 
 Paste your Stremio addons' manifest links in the addon's settings: catalog addons (such as
 Cinemeta) give the films and series, stream addons give what plays. Each title goes to rex with its

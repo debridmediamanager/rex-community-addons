@@ -3,17 +3,19 @@
   "id": "stremio",
   "name": "Stremio addons",
   "version": "1.1.0",
-  "host": "0.6",
+  "host": "0.7",
   "description": "Your Stremio addons' film and series catalogs, played from the streams your stream addons give. Nothing is downloaded.",
   "hosts": ["*"],
   "config": [
     {"key": "addons", "label": "Addon links (each addon's manifest.json link)", "type": "list", "required": true, "secret": true},
+    {"key": "local_server", "label": "Local Stremio server address", "type": "host", "help": "Grant access when a self-hosted addon or its streams use a private address."},
     {"key": "catalogs", "label": "Catalogs to take, as type/id (movie/top, series/top); empty takes every one", "type": "list", "default": []},
     {"key": "limit", "label": "Titles per catalog (episodes, for a series catalog)", "type": "number", "default": 50},
     {"key": "max_resolution", "label": "Highest resolution: 2160, 1080 or 720 (0 for any)", "type": "number", "default": 0},
     {"key": "max_size_gb", "label": "Largest file, in GB (0 for any)", "type": "number", "default": 0},
     {"key": "audio_languages", "label": "Preferred audio languages", "type": "list", "default": [], "help": "Enter ISO language codes in priority order, such as de, en, or ja. Audio languages are read from stream metadata."},
-    {"key": "measure_streams", "label": "Check video resolution and audio tracks", "type": "bool", "default": false, "help": "Probe up to three candidate streams when choosing a source; it can make the first play slower."}
+    {"key": "measure_streams", "label": "Check video resolution and audio tracks", "type": "bool", "default": false, "help": "Probe up to three candidate streams when choosing a source; it can make the first play slower."},
+    {"key": "relay_recovery", "label": "Retry failed file streams at the next request", "type": "bool", "default": false, "help": "Relay seekable files through the addon host so it can notice an upstream failure and try a fresh source on reconnect."}
   ],
   "refresh_minutes": 360
 }

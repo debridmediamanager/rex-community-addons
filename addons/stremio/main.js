@@ -40,7 +40,7 @@ function serves(manifest, resource, kind, id) {
 /** Film and series catalogs an addon lists without being asked something first (a search, a genre). */
 function catalogsOf(manifest) {
   return list(manifest?.catalogs).filter((catalog) => {
-    if (!catalog || !["movie", "series"].includes(catalog.type) || typeof catalog.id !== "string" || !catalog.id) return false;
+    if (!catalog || !["movie", "series", "anime"].includes(catalog.type) || typeof catalog.id !== "string" || !catalog.id) return false;
     const required = list(catalog.extra).some((extra) => extra?.isRequired) || list(catalog.extraRequired).length > 0;
     return !required;
   });
@@ -108,8 +108,10 @@ async function playableStreams(streams, config, pinned) {
   const cap = Number(config.max_resolution) || 0;
   for (const stream of ranked(streams, config, pinned)) {
     const headers = requestHeaders(stream);
-    const url = await opens(stream.url, headers);
-    if (!url) continue;
+    const opened = await opens(stream.url, headers);
+    if (!opened) continue;
+    const { url, playlist } = opened;
+    if (config.relay_recovery && !playlist && !Object.keys(headers).length) headers["User-Agent"] = "rex-addons";
     const key = streamKey(stream);
     const answer = Object.keys(headers).length ? { url, headers } : { url };
     if (key === pinned || !config.measure_streams) return { key, answer };
@@ -155,7 +157,7 @@ async function opens(url, headers) {
     }
     const total = /\/(\d+)$/.exec(response.headers["content-range"] ?? "");
     if (total && Number(total[1]) < 2 ** 20 && !playlist) return console.log(`${host(url)}: ${total[1]} bytes, not a video`), null;
-    return response.status === 200 || response.status === 206 ? response.url : null;
+    return response.status === 200 || response.status === 206 ? { url: response.url, playlist } : null;
   } catch (error) {
     console.log(`${host(url)}: ${error.message}`);
     return null;
@@ -173,13 +175,19 @@ async function streamsFor(info, config) {
   const manifests = storage.get("manifests") ?? {};
   const found = [];
   for (const root of list(config.addons).map(base)) {
-    const named = [...list(info.also), info.sid].find((id) => serves(manifests[root], "stream", info.kind, id));
-    if (!named) continue;
-    try {
-      const answer = await getJson(`${root}/stream/${info.kind}/${encodeURIComponent(named)}.json`);
-      found.push(...list(answer?.streams).filter((stream) => stream && typeof stream === "object"));
-    } catch (error) {
-      console.warn(`${named}: ${error.message}`);
+    const kinds = info.kind === "anime" ? ["anime", "series"] : [info.kind];
+    const resources = kinds.flatMap((kind) => [info.sid, ...list(info.also)].map((id) => ({ kind, id })));
+    for (const { kind, id } of resources) {
+      if (!serves(manifests[root], "stream", kind, id)) continue;
+      try {
+        const answer = await getJson(`${root}/stream/${kind}/${encodeURIComponent(id)}.json`);
+        const streams = list(answer?.streams).filter((stream) => stream && typeof stream === "object");
+        if (!streams.length) continue;
+        found.push(...streams);
+        break;
+      } catch (error) {
+        console.warn(`${id}: ${error.message}`);
+      }
     }
   }
   return found;
@@ -187,6 +195,7 @@ async function streamsFor(info, config) {
 
 function prune(value) {
   if (!value || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value;
   const kept = Object.entries(value)
     .map(([key, inner]) => [key, prune(inner)])
     .filter(([, inner]) => inner != null && inner !== "" && !(typeof inner === "object" && !Object.keys(inner).length));
@@ -224,6 +233,8 @@ export default {
           if (taken >= limit || !meta || typeof meta !== "object") continue;
           const own = typeof meta.id === "string" ? meta.id : "";
           const imdb = /^tt\d+$/.test(meta.imdb_id ?? "") ? meta.imdb_id : (/(?<![A-Za-z0-9])tt\d{5,}(?!\d)/.exec(own) ?? [""])[0];
+          const tmdb = /^[1-9]\d*$/.test(meta.tmdb_id ?? "") ? String(meta.tmdb_id) : /^tmdb:([1-9]\d*)$/.exec(own)?.[1];
+          const ids = imdb || tmdb ? { imdb: imdb || undefined, tmdb } : undefined;
           const year = /^\d{4}/.exec(String(meta.year ?? meta.releaseInfo ?? ""))?.[0];
           const show = { title: meta.name, summary: meta.description, poster: meta.poster, art: meta.background };
           if (catalog.type === "movie") {
@@ -231,29 +242,37 @@ export default {
             const id = `st-${name}-${imdb || own.replace(/[^A-Za-z0-9_-]/g, "-")}`;
             info[id] = prune({ kind: "movie", sid: imdb || own, also: own && own !== imdb ? [own] : undefined });
             items.push(prune({
-              id, path: `stremio/${name}/${id}.mkv`, kind: "movie", ids: imdb ? { imdb } : undefined,
+              id, path: `stremio/${name}/${id}.mkv`, kind: "movie", ids,
               name: meta.name || imdb || own, release: `stremio:${imdb || own}`,
               display: { title: meta.name, summary: meta.description, thumb: meta.poster, art: meta.background, date: released(meta.released) ?? year },
             }));
             taken += 1;
             continue;
           }
-          // ponytail: a series only its addon knows (no IMDb id) is left out; rex-stremio asks its own meta.
-          if (!imdb) continue;
-          const source = Object.entries(manifests).find(([, m]) => serves(m, "meta", "series", imdb))?.[0] ?? CINEMETA;
-          const full = (await getJson(`${source}/meta/series/${imdb}.json`))?.meta;
+          if (!imdb && !own) continue;
+          const kind = catalog.type;
+          const native = own && serves(manifest, "meta", kind, own);
+          const source = native ? root : Object.entries(manifests).find(([, m]) => serves(m, "meta", "series", imdb))?.[0] ?? CINEMETA;
+          if (!native && !imdb) continue;
+          const full = (await getJson(`${source}/meta/${native ? kind : "series"}/${encodeURIComponent(native ? own : imdb)}.json`))?.meta;
           const episodes = list(full?.videos)
-            .map((video) => ({ ...video, season: Number(video?.season), episode: Number(video?.episode ?? video?.number) }))
-            .filter((video) => video.season > 0 && video.episode > 0)
+            .map((video) => ({ ...video, season: Number(video?.season ?? undefined), episode: Number(video?.episode ?? video?.number) }))
+            .filter((video) => Number.isInteger(video.season) && video.season >= 0 && Number.isInteger(video.episode) && video.episode > 0)
             .sort((a, b) => a.season - b.season || a.episode - b.episode);
           for (const video of episodes) {
             if (taken >= limit) break;
             const { season, episode } = video;
-            const id = `st-${name}-${imdb}-${season}-${episode}`;
-            info[id] = prune({ kind: "series", sid: `${imdb}:${season}:${episode}`, also: own && own !== imdb ? [`${own}:${season}:${episode}`] : undefined });
+            const id = `st-${name}-${imdb || hash("sha256", own)}-${season}-${episode}`;
+            const nativeId = typeof video.id === "string" ? video.id : undefined;
+            const alias = own && own !== imdb ? `${own}:${season}:${episode}` : undefined;
+            const imdbId = imdb ? `${imdb}:${season}:${episode}` : undefined;
+            const sid = (native && nativeId) || imdbId || nativeId || alias;
+            const also = [...new Set([imdbId, nativeId, alias].filter((value) => value && value !== sid))];
+            info[id] = prune({ kind, sid, also });
             items.push(prune({
-              id, path: `stremio/${name}/${id}.mkv`, kind: "episode", season, episode, ids: { imdb },
-              name: full?.name || meta.name || imdb, release: `stremio:${imdb}`,
+              id, path: `stremio/${name}/${id}.mkv`, kind: "episode", season, episode, ids,
+              tmdb_episode: /^[1-9]\d*$/.test(video.tmdb_episode ?? "") ? Number(video.tmdb_episode) : undefined,
+              name: full?.name || meta.name || imdb || own, release: `stremio:${imdb || own}`,
               display: {
                 title: video.name || video.title, summary: video.overview || video.description, thumb: video.thumbnail,
                 date: released(video.released || video.firstAired),

@@ -1,0 +1,46 @@
+[
+  {
+    "type": "movie",
+    "movie": {
+      "ids": {
+        "imdb": "tt0111161",
+        "plex": {
+          "guid": "5d7768248a7581001f12bc77",
+          "slug": "the-shawshank-redemption"
+        },
+        "slug": "the-shawshank-redemption-1994",
+        "tmdb": 278,
+        "trakt": 234
+      },
+      "year": 1994,
+      "title": "The Shawshank Redemption"
+    },
+    "rank": 1,
+    "id": 1565129252,
+    "listed_at": "2026-12-06T09:12:42.000Z",
+    "notes": null,
+    "my_rating": null
+  },
+  {
+    "type": "movie",
+    "movie": {
+      "ids": {
+        "imdb": "tt0068646",
+        "plex": {
+          "guid": "5d7768248a7581001f12bc72",
+          "slug": "the-godfather"
+        },
+        "slug": "the-godfather-1972",
+        "tmdb": 238,
+        "trakt": 196
+      },
+      "year": 1972,
+      "title": "The Godfather"
+    },
+    "rank": 2,
+    "id": 1565129253,
+    "listed_at": "2026-12-06T09:12:42.000Z",
+    "notes": null,
+    "my_rating": null
+  }
+]
