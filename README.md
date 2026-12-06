@@ -93,8 +93,10 @@ song in several playlists is there once.
 Paste public channel links in **PeerTube channel links**, for example
 `https://framatube.org/c/joinpeertube`. Each channel becomes a show, with one season per
 publication year. The addon includes the latest 25 recordings per channel by default. Change
-**Latest videos per channel** to keep up to 200. Videos stream from their PeerTube server, using
-a direct video file when available or HLS otherwise. HLS playback needs FFmpeg on the rex server.
+**Latest videos per channel** to keep up to 200. Videos stream from their PeerTube server, from
+the largest file that has both picture and sound, which Plex apps play as it is. A video whose
+server keeps its sound apart plays as HLS at its best resolution, which needs FFmpeg on the rex
+server.
 
 ## Podcasts
 

@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "peertube",
   "name": "PeerTube",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Watch public PeerTube channels in Plex. Each channel becomes a show, with its videos as episodes.",
   "host": "0.6",
   "hosts": ["*"],
