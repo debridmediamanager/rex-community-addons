@@ -157,7 +157,8 @@ as XML, including with HTTP compression. A downloadable `.gz` archive isn't read
 sync without a guide and the app says why, as they do when the guide fails to load.
 
 Live playback uses FFmpeg on the rex server, at the best quality each stream offers. A stream that
-stops answering leaves the lineup at the next sync. Channels use their M3U numbers when supplied,
+stops answering leaves the lineup at the next sync, and is deleted in rex rather than kept in its
+trash (rex-addons from 2026-12-06 on). Channels use their M3U numbers when supplied,
 with unnumbered channels starting at 500 by default.
 
 Choose **Owncast Directory** under **Channel source** to browse the directory's public live streams.
@@ -171,7 +172,8 @@ Your albums, original audio and playlists appear in the **Navidrome** music libr
 order follows the source. Album covers from the server need a rex-addons build with the authenticated
 artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
 Switching between a password and an API key keeps your tracks and their history. WMA and MKA files
-are left out, and the addon's warnings say which.
+need rex-addons from 2026-12-06 on; a format rex can't take is left out, and the addon's warnings
+say which.
 
 ## Immich Home Videos
 
@@ -213,7 +215,9 @@ several episodes is placed on its first. A film split into several files plays i
 Enter a LibreTranslate server URL and its API key if it uses one. The addon host's
 [subtitle translation API](https://github.com/debridmediamanager/rex-addons/blob/main/docs/api.md#post-subtitlesidtranslate)
 accepts cues and returns the translated text under the same cue IDs, so the caller can keep
-the original timings. The addon also preserves line breaks and markup such as italics.
+the original timings. A subtitle of two rows is translated as one sentence and broken back into
+two rows, so its meaning holds. One with italics or other markup inside it, or a dialogue whose
+rows are two speakers, is translated row by row, its markup kept.
 
 ## NASA Video Library
 
