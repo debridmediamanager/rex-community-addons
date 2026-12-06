@@ -1,0 +1,22 @@
+{
+ "result": {
+  "results": [
+   {
+    "id": "AM4GjJ5+eiIr5KR92+tLWACcWR0KkepHsEvBm8fIew8=",
+    "channel": "ARTE.DE",
+    "topic": "Entdeckung der Welt - Kulinarik",
+    "title": "Zu Tisch - Oldenburger Land, Deutschland",
+    "description": "Grünkohl ist das traditionelle Wintergemüse im Oldenburger L",
+    "timestamp": 1796578243,
+    "url_video": "https://manifest-arte.akamaized.net/api/manifest/v1/Generate/7ce30a62-2d93-4f0a-a6ae-1839ec508228/VOA/XQ+KS+CHEV1/090579-005-A.m3u8",
+    "url_video_low": "",
+    "url_video_hd": ""
+   }
+  ],
+  "queryInfo": {
+   "filmlisteTimestamp": 1796569860,
+   "note": "first result, fields trimmed"
+  }
+ },
+ "err": null
+}

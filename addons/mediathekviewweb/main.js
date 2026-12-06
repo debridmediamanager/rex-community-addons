@@ -1,15 +1,118 @@
+function webUrl(value, base) {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  try {
+    const url = new URL(value, base);
+    if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) return url;
+  } catch {
+    // Ignore links that can't be opened.
+  }
+}
+
 function stream(entry) {
   for (const value of [entry.url_video_hd, entry.url_video, entry.url_video_low]) {
-    if (typeof value !== "string" || !value) continue;
-    try {
-      const url = new URL(value);
-      if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password && /\.(mp4|m3u8)$/i.test(url.pathname)) {
-        return { url: url.href, extension: url.pathname.toLowerCase().split(".").at(-1) };
-      }
-    } catch {
-      // Some catalog records have no direct stream link.
+    const url = webUrl(value);
+    if (url && /\.(mp4|m3u8)$/i.test(url.pathname)) {
+      return { url: url.href, extension: url.pathname.toLowerCase().split(".").at(-1) };
     }
   }
+}
+
+/**
+ * An HLS master playlist cut down to its best variant, with every link absolute. rex converts
+ * an HLS title through FFmpeg, which takes the master's first variant (768x432 on ARTE), so the
+ * master is never handed over whole. Audio kept apart (ARTE's `EXT-X-MEDIA` groups) stays.
+ * At the same size an H.264 variant beats HEVC, which fewer Plex clients play.
+ */
+function bestVariant(text, base) {
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines[0] !== "#EXTM3U") return undefined;
+  const kept = [];
+  let best;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.startsWith("#EXT-X-STREAM-INF:")) {
+      const uri = webUrl(lines[i + 1], base)?.href;
+      i += 1;
+      if (!uri) continue;
+      const [, width = 0, height = 0] = /RESOLUTION=(\d+)x(\d+)/.exec(line) ?? [];
+      const pixels = Number(width) * Number(height);
+      const bandwidth = Number(/BANDWIDTH=(\d+)/.exec(line)?.[1] ?? 0);
+      const avc = /CODECS="[^"]*avc1/i.test(line) || !/CODECS=/i.test(line) ? 1 : 0;
+      const rank = [pixels, avc, bandwidth];
+      const differs = best ? rank.findIndex((value, n) => value !== best.rank[n]) : -1;
+      if (!best || (differs >= 0 && rank[differs] > best.rank[differs])) best = { line, uri, rank };
+    } else if (line.startsWith("#EXT-X-MEDIA:")) {
+      const uri = /URI="([^"]*)"/.exec(line)?.[1];
+      if (uri === undefined) {
+        kept.push(line);
+        continue;
+      }
+      const absolute = webUrl(uri, base)?.href;
+      if (absolute) kept.push(line.replace(/URI="[^"]*"/, `URI="${absolute}"`));
+    } else if (/^#EXT-X-(VERSION|INDEPENDENT-SEGMENTS)\b/.test(line)) {
+      kept.push(line);
+    }
+  }
+  if (!best) return undefined;
+  return { playlist: ["#EXTM3U", ...kept, best.line, best.uri, ""].join("\n") };
+}
+
+/** Where an HLS title plays from: its master cut to the best variant, else the link itself. */
+async function playable(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+  return bestVariant(await response.text(), response.url || url) ?? { url };
+}
+
+// How long one sync spends probing new HLS titles; the rest are probed by the next sync.
+const PROBE_BUDGET_MS = 10 * 60 * 1000;
+
+/**
+ * An HLS title's probe, of exactly what open() hands rex. rex-addons keeps the probe it made of
+ * a title for good, and 1.0 handed over the whole master (six pictures and the sound at index
+ * 6), so a title probed then would ask the cut playlist for streams it no longer has. A probe
+ * the addon sends replaces it, as rex takes an `.m3u8` title's new streams.
+ */
+async function probeHls(items, links) {
+  const started = Date.now();
+  const wanted = new Set();
+  for (const item of items.values()) {
+    if (!item.path.endsWith(".m3u8")) continue;
+    const key = `probe:${item.id}`;
+    wanted.add(key);
+    let probe = storage.get(key);
+    if (!probe && Date.now() - started < PROBE_BUDGET_MS) {
+      try {
+        probe = await ffprobe(await playable(links[item.id]));
+        if (Array.isArray(probe?.streams) && probe.streams.length) storage.set(key, probe);
+        else probe = undefined;
+      } catch (error) {
+        console.warn(`${item.display.title}: ${error.message}`);
+      }
+    }
+    if (probe) item.media_info = probe;
+  }
+  for (const key of storage.keys("probe:")) if (!wanted.has(key)) storage.delete(key);
+}
+
+/** The last Sunday of a month (1-12) of a year, as a UTC day of the month. */
+function lastSunday(year, month) {
+  const last = new Date(Date.UTC(year, month, 0));
+  return last.getUTCDate() - last.getUTCDay();
+}
+
+/**
+ * The calendar day a broadcast aired in Germany, `YYYY-MM-DD`: Central European Time, and
+ * summer time from the last Sunday of March 01:00 UTC to the last Sunday of October 01:00 UTC.
+ * QuickJS has no Intl, so the EU rule is worked out here.
+ */
+function berlinDate(seconds) {
+  const utc = new Date(seconds * 1000);
+  const year = utc.getUTCFullYear();
+  const summerStart = Date.UTC(year, 2, lastSunday(year, 3), 1);
+  const summerEnd = Date.UTC(year, 9, lastSunday(year, 10), 1);
+  const offset = utc.getTime() >= summerStart && utc.getTime() < summerEnd ? 2 : 1;
+  return new Date(utc.getTime() + offset * 3600 * 1000).toISOString().slice(0, 10);
 }
 
 async function broadcasts(follow, count) {
@@ -19,57 +122,102 @@ async function broadcasts(follow, count) {
   if (!show) throw new Error("Each follow needs a show name");
   const queries = [{ fields: ["topic"], query: show }];
   if (channel) queries.push({ fields: ["channel"], query: channel });
+  // MediathekViewWeb matches the words of a topic, so "Terra X" also finds Terra Xplore and
+  // Terra X History. Ask for more than wanted and keep the show of exactly that name if it's there.
+  const size = Math.min(500, Math.max(200, count * 10));
   const response = await fetch("https://mediathekviewweb.de/api/query", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
-    body: JSON.stringify({ queries, sortBy: "timestamp", sortOrder: "desc", future: false, size: count }),
+    body: JSON.stringify({ queries, sortBy: "timestamp", sortOrder: "desc", future: false, size }),
   });
   if (!response.ok) throw new Error(`MediathekViewWeb answered ${response.status}`);
   const data = await response.json();
   if (!Array.isArray(data.result?.results)) throw new Error("MediathekViewWeb returned an invalid programme list");
-  return data.result.results;
+  const results = data.result.results;
+  const name = show.toLowerCase();
+  const exact = results.filter((entry) => typeof entry.topic === "string" && entry.topic.trim().toLowerCase() === name);
+  return (exact.length ? exact : results).slice(0, count);
+}
+
+/**
+ * Numbers each season's episodes in the order they aired. A season keeps the episodes it
+ * returns now (`aired`, id to air time) and `base`, how many older ones have left before them,
+ * so a show whose oldest episodes drop out keeps every other number. An older episode found
+ * late (a larger count) goes in at its place, and the later ones move up one.
+ */
+function numberEpisodes(items, airedAt) {
+  const seasons = new Map();
+  for (const item of items.values()) {
+    if (!seasons.has(item.release)) seasons.set(item.release, []);
+    seasons.get(item.release).push(item);
+  }
+  for (const [release, episodes] of seasons) {
+    const key = `season:${release}`;
+    const stored = storage.get(key);
+    const known = stored?.aired ?? {};
+    let base = stored?.base;
+    const current = new Set(episodes.map((item) => item.id));
+    const oldest = Math.min(...episodes.map((item) => airedAt.get(item.id)));
+    if (base === undefined) {
+      // Numbers from before the order was by air time: start from the lowest kept, so a show
+      // already numbered in air order keeps its numbers.
+      const earlier = episodes.map((item) => storage.get(`episode:${item.id}`)).filter(Number.isInteger);
+      base = earlier.length ? Math.min(...earlier) - 1 : 0;
+    }
+    for (const [id, aired] of Object.entries(known)) {
+      if (current.has(id)) continue;
+      if (aired <= oldest) base += 1;
+      delete known[id];
+    }
+    for (const item of episodes) known[item.id] = airedAt.get(item.id);
+    const order = Object.entries(known).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    order.forEach(([id], index) => {
+      items.get(id).episode = base + index + 1;
+    });
+    storage.set(key, { base, aired: known });
+  }
+  // Forget seasons, and the numbers of versions before 1.1, that nothing returned names.
+  for (const key of storage.keys("season:")) if (!seasons.has(key.slice("season:".length))) storage.delete(key);
+  for (const key of [...storage.keys("episode:"), ...storage.keys("counter:")]) storage.delete(key);
 }
 
 export default {
   async items({ config, last_sync }) {
     if (!Number.isInteger(config.count) || config.count < 1 || config.count > 50) throw new Error("Latest episodes per follow must be between 1 and 50");
     const items = new Map();
+    const airedAt = new Map();
     const links = {};
     for (const follow of new Set(config.shows.map((value) => value.trim()).filter(Boolean))) {
       const entries = await broadcasts(follow, config.count);
-      for (const entry of [...entries].reverse()) {
+      for (const entry of entries) {
         const media = stream(entry);
         if (!media || !entry.id || !entry.title || !entry.channel || !entry.topic || !(entry.timestamp > 0)) continue;
         const key = hash("sha256", `${entry.channel}\n${entry.topic}`);
         const id = `mv-${hash("sha256", entry.id)}`;
         if (items.has(id)) continue;
-        const date = new Date(entry.timestamp * 1000).toISOString().slice(0, 10);
+        const date = berlinDate(entry.timestamp);
         const season = Number(date.slice(0, 4));
-        const counter = `counter:${key}:${season}`;
-        let episode = storage.get(`episode:${id}`);
-        if (episode === undefined) {
-          episode = (storage.get(counter) ?? 0) + 1;
-          storage.set(counter, episode);
-          storage.set(`episode:${id}`, episode);
-        }
         links[id] = media.url;
+        airedAt.set(id, entry.timestamp);
         items.set(id, {
-          id, path: `mediathek/${key}/${id}.${media.extension}`, kind: "episode", name: key, season, episode,
+          id, path: `mediathek/${key}/${id}.${media.extension}`, kind: "episode", name: key, season,
           release: `mediathek:${key}:${season}`,
           display: { title: entry.title, summary: entry.description, date, show: { title: `${entry.topic} (${entry.channel})` } },
         });
       }
     }
     if (!items.size) throw new Error("No playable MediathekViewWeb episodes matched your follows");
+    numberEpisodes(items, airedAt);
+    await probeHls(items, links);
     const prior = storage.get("playback");
     storage.set("playback", { since: last_sync, current: links, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     return [...items.values()];
   },
 
-  open(id) {
+  async open(id) {
     const stored = storage.get("playback");
     const url = stored?.current[id] ?? stored?.previous?.[id];
     if (!url) throw new Error("This episode is no longer in the MediathekViewWeb listing");
-    return { url };
+    return /\.m3u8$/i.test(new URL(url).pathname) ? playable(url) : { url };
   },
 };

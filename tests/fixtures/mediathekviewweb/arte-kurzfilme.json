@@ -1,0 +1,22 @@
+{
+ "result": {
+  "results": [
+   {
+    "id": "LApSfZgVY64q81yxl/XcHCXgVwfic5gCUtNUih61C/4=",
+    "channel": "ARTE.DE",
+    "topic": "Kino - Kurzfilme",
+    "title": "Kurzschluss - Prinzip Stadt",
+    "description": "(1) Bad for a Moment (2) Begegnung: Daniel Soares (3) Acid C",
+    "timestamp": 1787783160,
+    "url_video": "https://arteptweb-a.akamaihd.net/am/ptweb/130000/130000/130048-006-A_EQ_0_VOA-STA_11449948_MP4-1500_AMM-PTWEB-101224031686950_tqSaj.mp4",
+    "url_video_low": "https://arteptweb-a.akamaihd.net/am/ptweb/130000/130000/130048-006-A_HQ_0_VOA-STA_11449945_MP4-800_AMM-PTWEB-101224031686950_1HXDjtqSah.mp4",
+    "url_video_hd": "https://arteptweb-a.akamaihd.net/am/ptweb/130000/130000/130048-006-A_SQ_0_VOA-STA_11449946_MP4-2200_AMM-PTWEB-101224031686950_tqSan.mp4"
+   }
+  ],
+  "queryInfo": {
+   "filmlisteTimestamp": 1796573460,
+   "note": "the 123rd of size 200, aired 2026-08-26 22:26 UTC, fields trimmed"
+  }
+ },
+ "err": null
+}

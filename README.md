@@ -173,8 +173,11 @@ Album covers use the authenticated artwork relay when the host provides it.
 ## MediathekViewWeb
 
 Follow topics such as `ARD: tagesschau` or `ZDF: Terra X` in the **Mediatheken** library. Include the
-broadcaster to narrow the match. The addon streams the episodes that the broadcaster currently
-lists through MediathekViewWeb. Availability follows the broadcaster's window and region.
+broadcaster to narrow the match. When a broadcaster has a show of exactly the name you enter, only
+that show is followed, not others whose names contain it (Terra X, not Terra Xplore). The addon
+streams the episodes that the broadcaster currently lists through MediathekViewWeb, in their best
+quality, and numbers each year's episodes in the order they aired, dated in German time.
+Availability follows the broadcaster's window and region.
 
 ## Audiobookshelf
 

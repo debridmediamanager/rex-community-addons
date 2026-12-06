@@ -2,13 +2,13 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "mediathekviewweb",
   "name": "MediathekViewWeb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Follow shows from German-language public broadcasters and watch their current episodes in Plex.",
   "host": "0.8",
   "hosts": ["*"],
   "directories": [{"name": "mediathek", "shows": "Mediatheken"}],
   "config": [
-    {"key": "shows", "label": "Shows to follow", "type": "list", "required": true, "default": ["ARD: tagesschau", "ZDF: Terra X", "ARTE.DE: Doku"], "help": "Enter a show name or CHANNEL: show name, for example ZDF: Terra X."},
+    {"key": "shows", "label": "Shows to follow", "type": "list", "required": true, "default": ["ARD: tagesschau", "ZDF: Terra X", "ARTE.DE: Entdeckung der Welt - Natur und Tiere"], "help": "Enter a show name or CHANNEL: show name, for example ZDF: Terra X. A show of exactly that name is preferred over others whose names contain it."},
     {"key": "count", "label": "Latest episodes per follow", "type": "number", "default": 10}
   ],
   "refresh_minutes": 360
