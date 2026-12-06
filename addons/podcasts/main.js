@@ -132,6 +132,84 @@ function audioFile(enclosures, base) {
   }
 }
 
+// rex-addons reads at most 16 MB of a body. A larger feed (The Daily's is 20 MB) is read as
+// its first and its last HEAD_BYTES, which hold its newest episodes whichever way it is ordered.
+const HEAD_BYTES = 8 * 1024 * 1024;
+const ITEM_START = /<item[\s>]/;
+
+/** The complete items in `part` of a feed, under `header`'s channel. */
+function itemsOf(header, part) {
+  const first = part.search(ITEM_START);
+  const last = part.lastIndexOf("</item>");
+  if (first < 0 || last < first) return [];
+  return readFeed(`${header}${part.slice(first, last + 7)}</channel></rss>`).episodes;
+}
+
+async function readPodcast(url) {
+  const head = await fetch(url, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` } });
+  if (!head.ok) throw new Error(`answered ${head.status}`);
+  const text = await head.text();
+  const base = head.url || url;
+  const total = Number(/\/(\d+)\s*$/.exec(head.headers["content-range"] ?? "")?.[1]);
+  if (head.status !== 206 || !(total > HEAD_BYTES)) return { feed: readFeed(text), base };
+
+  const at = text.search(ITEM_START);
+  if (at < 0) throw new Error("Expected a complete RSS 2.0 podcast feed");
+  const header = text.slice(0, at);
+  const feed = readFeed(`${header}</channel></rss>`);
+  feed.episodes = itemsOf(header, text);
+  const tail = await fetch(base, { headers: { Range: `bytes=-${HEAD_BYTES}` } });
+  if (tail.status !== 206) throw new Error(`answered ${tail.status} for the end of a ${total}-byte feed`);
+  feed.episodes.push(...itemsOf(header, await tail.text()));
+  console.log(`${new URL(url).hostname}: a ${total}-byte feed, read as its first and last ${HEAD_BYTES} bytes`);
+  return { feed, base };
+}
+
+/** A feed's latest `limit` episodes as titles, and where each plays from. */
+async function podcast(url, limit) {
+  const hostname = new URL(url).hostname;
+  let feed, base;
+  try {
+    ({ feed, base } = await readPodcast(url));
+  } catch (error) {
+    throw new Error(`${hostname}: ${error.message}`);
+  }
+  const key = hash("sha256", url);
+  const title = feed.title || hostname;
+  const author = feed["itunes:author"] || title;
+  const poster = webUrl(feed.cover, base)?.href ?? webUrl(feed.image, base)?.href;
+  const album = { title, poster, summary: summary(feed.description) };
+  const artist = { title: author, poster };
+  const episodes = feed.episodes.map((episode) => ({ ...episode, time: Date.parse(episode.pubDate) }))
+    .sort((a, b) => (Number.isFinite(b.time) ? b.time : -Infinity) - (Number.isFinite(a.time) ? a.time : -Infinity));
+  const items = [];
+  const links = {};
+  for (const episode of episodes) {
+    const audio = audioFile(episode.enclosures, base);
+    if (!audio) continue;
+    const id = `pod-${hash("sha256", `${key}\n${episode.guid || audio.url}`)}`;
+    if (Object.hasOwn(links, id)) continue;
+
+    links[id] = audio.url;
+    items.push({
+      id,
+      path: `podcasts/${hash("sha256", author)}/${key}/${id}.${audio.format}`,
+      kind: "track",
+      track: items.length + 1,
+      display: {
+        title: episode.title || "Untitled episode",
+        date: Number.isFinite(episode.time) ? new Date(episode.time).toISOString().slice(0, 10) : undefined,
+        summary: summary(episode.description),
+        artist,
+        album,
+      },
+    });
+    if (items.length === limit) break;
+  }
+  if (!items.length) throw new Error(`${hostname}: the feed has no supported audio enclosures`);
+  return { items, links };
+}
+
 export default {
   async items({ config, last_sync }) {
     const limit = config.count;
@@ -139,58 +217,46 @@ export default {
       throw new Error("Latest episodes per podcast must be a whole number between 1 and 200");
     }
 
-    const links = {};
-    const items = [];
     const feeds = new Set(config.feeds.map((link) => {
       const url = webUrl(link);
       if (!url) throw new Error("Use an HTTP or HTTPS link to a public podcast RSS feed");
       return `${url.origin}${url.pathname}${url.search}`;
     }));
+    // Each feed's titles as last read, so one feed that fails keeps its episodes rather than
+    // failing every podcast. Episode notes are left out of the copy (an absent field changes
+    // nothing in rex), which keeps it small.
+    const kept = storage.get("feeds") ?? {};
+    const keep = {};
+    const links = {};
+    const items = [];
+    const warnings = [];
     for (const url of feeds) {
-      const hostname = new URL(url).hostname;
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`${hostname} answered ${response.status}`);
-      let feed;
-      try {
-        feed = readFeed(await response.text());
-      } catch (error) {
-        throw new Error(`${hostname}: ${error.message}`);
-      }
-      const base = response.url || url;
       const key = hash("sha256", url);
-      const title = feed.title || hostname;
-      const author = feed["itunes:author"] || title;
-      const poster = webUrl(feed.cover, base)?.href ?? webUrl(feed.image, base)?.href;
-      const album = { title, poster, summary: summary(feed.description) };
-      const artist = { title: author, poster };
-      const episodes = feed.episodes.map((episode) => ({ ...episode, time: Date.parse(episode.pubDate) }))
-        .sort((a, b) => (Number.isFinite(b.time) ? b.time : -Infinity) - (Number.isFinite(a.time) ? a.time : -Infinity));
-      let track = 0;
-      for (const episode of episodes) {
-        const audio = audioFile(episode.enclosures, base);
-        if (!audio) continue;
-        const id = `pod-${hash("sha256", `${key}\n${episode.guid || audio.url}`)}`;
-        if (Object.hasOwn(links, id)) continue;
-
-        links[id] = audio.url;
-        track += 1;
-        items.push({
-          id,
-          path: `podcasts/${hash("sha256", author)}/${key}/${id}.${audio.format}`,
-          kind: "track",
-          track,
-          display: {
-            title: episode.title || "Untitled episode",
-            date: Number.isFinite(episode.time) ? new Date(episode.time).toISOString().slice(0, 10) : undefined,
-            summary: summary(episode.description),
-            artist,
-            album,
-          },
-        });
-        if (track === limit) break;
+      let got;
+      try {
+        got = await podcast(url, limit);
+        keep[key] = {
+          items: got.items.map(({ display: { summary: _, ...display }, ...item }) => ({ ...item, display })),
+          links: got.links,
+        };
+      } catch (error) {
+        const old = kept[key];
+        const line = old
+          ? `${error.message}; its ${old.items.length} episodes are kept from the last sync`
+          : `${error.message}; left out`;
+        console.warn(line);
+        warnings.push(line);
+        if (!old) continue;
+        got = keep[key] = old;
       }
-      if (!track) throw new Error(`${hostname}: the feed has no supported audio enclosures`);
+      for (const item of got.items) {
+        if (Object.hasOwn(links, item.id)) continue;
+        links[item.id] = got.links[item.id];
+        items.push(item);
+      }
     }
+    if (!items.length) throw new Error(warnings[0] ?? "No podcast has an episode");
+    storage.set("feeds", keep);
 
     // Keep playback links from the last successful sync if rex refuses the new snapshot.
     const previous = storage.get("playback");
@@ -199,7 +265,9 @@ export default {
       current: links,
       previous: previous?.since === last_sync ? previous?.previous : previous?.current,
     });
-    return items;
+    // rex-addons 0.10 shows the warnings in the app and syncs again in an hour; an older one
+    // takes the items and ignores the rest.
+    return warnings.length ? { items, warnings, sync_again_in: 3600 } : items;
   },
 
   open(id) {
