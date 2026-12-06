@@ -113,3 +113,23 @@ test("Jellyfin keeps the artwork of a title rex may still show, and forgets it a
   assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday", "artwork:from-1.0.0"].sort());
   assert.ok(jellyfin.artwork("left-yesterday", { config }), "the picture still answers");
 });
+
+// Every id held a hash of the address as typed: reaching the same server at another address
+// (Jellyfin 12.0.0 behind a forwarder on another port) replaced all 72 titles in rex, their watch
+// state left on rows in the trash. The address an install first synced is kept as its key.
+test("Jellyfin keeps every id when the server's address changes", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  const before = (await sync()).map((item) => `${item.id} ${item.path}`);
+  assert.ok(before.every((line) => line.startsWith(`${SCOPE}:`)), "an install from before keeps the ids it had");
+  const moved = { ...config, server: "https://jellyfin.example.lan:8920/" };
+  const after = [];
+  let cursor;
+  do {
+    const page = await jellyfin.items({ config: moved, cursor });
+    after.push(...page.items.map((item) => `${item.id} ${item.path}`));
+    cursor = page.next;
+  } while (cursor);
+  assert.deepEqual(after, before);
+  assert.match(jellyfin.open(before[0].split(" ")[0], { config: moved }).url, /^https:\/\/jellyfin\.example\.lan:8920\/Videos\//);
+});

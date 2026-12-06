@@ -175,7 +175,8 @@ Enter your music server's URL and either an OpenSubsonic API key or your usernam
 Your albums, original audio and playlists appear in the **Navidrome** music library. Playlist
 order follows the source. Album covers from the server need a rex-addons build with the authenticated
 artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
-Switching between a password and an API key keeps your tracks and their history. WMA and MKA files
+Switching between a password and an API key, or to a new address for the same server, keeps your
+tracks and their history. WMA and MKA files
 need rex-addons from 2026-12-06 on; a format rex can't take is left out, and the addon's warnings
 say which.
 
@@ -188,7 +189,8 @@ the file it was first imported with: a key given `asset.download` later plays or
 videos only, and a key that loses it can't play the videos imported with it, which the addon's
 warnings and the error on play say. Each album becomes a show with its videos grouped by recording year.
 The first import numbers videos in date order. Subsequent imports keep the existing episode numbers.
-Album covers use the authenticated artwork relay when the host provides it.
+Album covers use the authenticated artwork relay when the host provides it. A new address for the
+same server keeps your videos and their history.
 
 ## MediathekViewWeb
 
@@ -208,7 +210,7 @@ Enter the server URL and an API key. Choose exact book library names or IDs, or 
 empty to import every accessible book library. Each book becomes an album, with its audio files in
 the source's track order. A single M4B stays one seekable track. Enable **Store track progress**
 in the library's advanced settings to save your place. Covers use the authenticated artwork relay
-when the host provides it.
+when the host provides it. A new address for the same server keeps your books and their progress.
 
 ## Jellyfin
 
@@ -218,6 +220,7 @@ Shows**. Rex reads the media bytes from Jellyfin when you play. Plex manages vie
 the imported titles. Films in collections are imported too. A title Jellyfin has in several
 versions arrives as one title with each version, when it has TMDB or IMDb ids; a file holding
 several episodes is placed on its first. A film split into several files plays its first file only.
+A new address for the same server keeps your titles and their history.
 
 ## LibreTranslate Subtitles
 

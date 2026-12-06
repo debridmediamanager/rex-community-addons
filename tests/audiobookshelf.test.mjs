@@ -93,3 +93,23 @@ test("Audiobookshelf keeps the cover of a book rex may still show, and forgets i
   assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday"].sort());
   assert.ok(abs.artwork("left-yesterday", { config }), "the cover still answers");
 });
+
+// Every id held a hash of the address as typed, so a new address for the same server replaced
+// every track in rex. The address an install first synced is kept as its key.
+test("Audiobookshelf keeps every id when the server's address changes", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  const scope = hash("sha256", `http://${config.server}/api`);
+  const before = (await sync()).map((item) => `${item.id} ${item.path}`);
+  assert.ok(before.every((line) => line.startsWith(`${scope}:`)), "an install from before keeps the ids it had");
+  const moved = { ...config, server: "https://books.example.lan/" };
+  const after = [];
+  let cursor;
+  do {
+    const page = await abs.items({ config: moved, cursor });
+    after.push(...page.items.map((item) => `${item.id} ${item.path}`));
+    cursor = page.next;
+  } while (cursor);
+  assert.deepEqual(after, before);
+  assert.match(abs.open(before[0].split(" ")[0], { config: moved }).url, /^https:\/\/books\.example\.lan\/api\/items\//);
+});

@@ -114,3 +114,30 @@ test("Immich's help text names every permission the addon uses", async () => {
   const help = manifest.config.find((setting) => setting.key === "api_key").help;
   for (const permission of ["album.read", "asset.read", "asset.view", "asset.download"]) assert.ok(help.includes(permission), permission);
 });
+
+// Every id held a hash of the address as typed, so a new address for the same server replaced
+// every video in rex. The address an install first synced is kept as its key.
+test("Immich keeps every id and episode when the server's address changes", async (t) => {
+  await server(t, { download: true });
+  globalThis.storage = memory();
+  const line = (item) => `${item.id} ${item.path} ${item.season} ${item.episode}`;
+  const before = (await immich.items({ config })).items.map(line);
+  assert.ok(before.every((entry) => entry.startsWith(`${SCOPE}:`)), "an install from before keeps the ids it had");
+  t.mock.restoreAll();
+  // Another host of the same length, so the recorded server above answers it too.
+  const moved = { ...config, server: "192.168.88.245:18602" };
+  const { album, search } = await server(t, { download: true });
+  t.mock.restoreAll();
+  const [albums, , , refused] = await Promise.all(
+    ["albums.json", "album.json", "search-metadata.json", "original-without-asset-download.json"].map(fixture));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    assert.ok(link.startsWith("http://192.168.88.245:18602/api"), link);
+    const path = link.slice(API.length);
+    const body = { "/albums": albums, [`/albums/${album.id}`]: album, "/search/metadata": search }[path];
+    if (body) return { ok: true, status: 200, json: async () => body };
+    if (path.endsWith("/original")) return { ok: true, status: 206 };
+    return { ok: false, status: refused.status, json: async () => refused.body };
+  });
+  const after = (await immich.items({ config: moved })).items.map(line);
+  assert.deepEqual(after, before);
+});

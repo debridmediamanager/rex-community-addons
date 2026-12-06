@@ -4,7 +4,10 @@ function connection(config) {
   const address = config.server.trim();
   const base = (address.includes("://") ? address : `http://${address}`).replace(/\/+$/, "").replace(/\/api$/, "");
   const api = `${base}/api`;
-  const scope = hash("sha256", api);
+  // The key of this server in every id: the address as first synced, kept in storage so that a
+  // new address for the same server (another IP, a name, a proxy) keeps every id. Another server
+  // has other item ids, so its titles get ids of their own under the same key all the same.
+  const scope = storage.get("server") ?? hash("sha256", api);
   const headers = { "x-api-key": config.api_key };
   async function request(path, body) {
     const response = await fetch(`${api}${path}`, body ? {
@@ -66,6 +69,7 @@ export default {
     const [selected, ...next] = remaining;
     if (!selected) return { items: [] };
     const album = await request(`/albums/${selected}`);
+    if (storage.get("server") === undefined) storage.set("server", scope);
     let assets = album.assets;
     let nextPage;
     if (!Array.isArray(assets)) {

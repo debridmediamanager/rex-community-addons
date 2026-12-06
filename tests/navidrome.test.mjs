@@ -104,3 +104,19 @@ test("Navidrome keeps a cover rex may still show, and forgets it after 30 days",
   assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday"].sort());
   assert.ok(navidrome.artwork("left-yesterday", { config: password }), "the cover still answers");
 });
+
+// Every id held a hash of the address as typed: a new address for the same server replaced every
+// track in rex. The key an install first synced with is kept, also from 1.2.0's scope:<address>.
+test("Navidrome keeps every id when the server's address changes", async (t) => {
+  await serve(t);
+  globalThis.storage = memory();
+  const before = ids(await sync(password));
+  const legacy = hash("sha256", `http://${server}\nadmin`);
+  assert.ok(before.every((line) => line.startsWith(`${legacy}:`)), "an install from before keeps the ids it had");
+  assert.deepEqual(ids(await sync({ ...password, server: "https://music.example.lan/navidrome/" })), before);
+  // An install 1.2.0 synced, its key under scope:<address>, keeps it.
+  globalThis.storage = memory();
+  storage.set(`scope:http://${server}`, "from-1.2.0");
+  assert.ok(ids(await sync(password)).every((line) => line.startsWith("from-1.2.0:")));
+  assert.equal(storage.get("scope"), "from-1.2.0");
+});

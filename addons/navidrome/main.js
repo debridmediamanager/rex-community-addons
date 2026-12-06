@@ -12,10 +12,11 @@ function connection(config) {
   const base = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
   const username = config.username?.trim();
   if (!config.api_key && (!username || !config.password)) throw new Error("Set your OpenSubsonic API key or username and password");
-  // The key of this server in every id. It was made from the user name, which an API key leaves
-  // out, so the first one made is kept: switching between a password and an API key keeps the ids.
-  const scopeKey = `scope:${base}`;
-  const scope = storage.get(scopeKey) ?? hash("sha256", `${base}\n${username ?? ""}`);
+  // The key of this server in every id, made from the address and user name as first synced and
+  // kept in storage: switching between a password and an API key, or to a new address for the
+  // same server, keeps every id. 1.2.0 kept one per address, under scope:<address>. Another
+  // server has other song ids, so its tracks get ids of their own under the same key all the same.
+  const scope = storage.get("scope") ?? storage.get(`scope:${base}`) ?? hash("sha256", `${base}\n${username ?? ""}`);
 
   function endpoint(method, query = {}) {
     const params = new URLSearchParams({ v: "1.16.1", c: "rex-addons", f: "json", ...query });
@@ -38,7 +39,7 @@ function connection(config) {
     return data;
   }
 
-  return { scope, scopeKey, endpoint, get };
+  return { scope, endpoint, get };
 }
 
 async function playlistPositions(get) {
@@ -86,8 +87,7 @@ function formatFor(song) {
 
 export default {
   async items({ config, cursor, artwork_url }) {
-    const { scope, scopeKey, get } = connection(config);
-    if (storage.get(scopeKey) === undefined) storage.set(scopeKey, scope);
+    const { scope, get } = connection(config);
     const offset = typeof cursor === "number" ? cursor : cursor?.offset ?? 0;
     const sync = cursor?.sync ?? Date.now();
     const positionsKey = `playlists:${scope}`;
@@ -98,6 +98,10 @@ export default {
     }
     const result = await get("getAlbumList2", { type: "alphabeticalByArtist", size: PAGE_SIZE, offset });
     if (!result.albumList2) throw new Error("OpenSubsonic returned an invalid album list");
+    if (storage.get("scope") === undefined) {
+      storage.set("scope", scope);
+      for (const key of storage.keys("scope:")) storage.delete(key);
+    }
     const albums = result.albumList2.album ?? [];
     const items = [];
     const warnings = [];

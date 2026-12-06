@@ -4,7 +4,10 @@ const ITEM_ID = /^(?:[\da-f]{32}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})$/i;
 function connection(config) {
   const address = config.server.trim();
   const base = (address.includes("://") ? address : `http://${address}`).replace(/\/+$/, "");
-  const scope = hash("sha256", base);
+  // The key of this server in every id: the address as first synced, kept in storage so that a
+  // new address for the same server (another IP, a name, a proxy) keeps every id. Another server
+  // has other item ids, so its titles get ids of their own under the same key all the same.
+  const scope = storage.get("server") ?? hash("sha256", base);
   const headers = { Authorization: `MediaBrowser Token="${encodeURIComponent(config.token.trim())}"` };
   async function get(path, params) {
     const query = params ? `?${new URLSearchParams(params)}` : "";
@@ -78,6 +81,7 @@ export default {
       CollapseBoxSetItems: "false",
     });
     if (!Array.isArray(listing.Items)) throw new Error("Jellyfin returned an invalid title list");
+    if (storage.get("server") === undefined) storage.set("server", scope);
     const shows = new Map();
     const ids = [...new Set(listing.Items.map((item) => item.SeriesId).filter((id) => ITEM_ID.test(id ?? "")))];
     if (ids.length) {
