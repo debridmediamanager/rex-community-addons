@@ -25,27 +25,33 @@ function label(value) {
   return entries.find((entry) => typeof entry === "string" && entry.trim())?.trim();
 }
 
-async function artistConcerts(artist, limit) {
+/**
+ * An artist's latest shows, newest first: for each show date, the recordings of it the
+ * Archive has (often several tapes of one night, and sometimes an upload still empty).
+ */
+async function artistShows(artist, limit) {
   const quoted = artist.replace(/["\\]/g, "\\$&");
-  const matches = [];
+  const shows = new Map();
   const rows = 50;
-  for (let page = 1; page <= 20 && matches.length < limit; page += 1) {
+  // A few dates more than asked, for shows whose every recording turns out to have no audio.
+  for (let page = 1; page <= 20 && shows.size <= limit + 2; page += 1) {
     const query = new URLSearchParams([
       ["q", `collection:etree AND creator:"${quoted}"`], ["rows", rows], ["page", page],
-      ["fl[]", "identifier"], ["fl[]", "creator"], ["sort[]", "date desc"], ["sort[]", "identifier asc"], ["output", "json"],
+      ["fl[]", "identifier"], ["fl[]", "creator"], ["fl[]", "date"],
+      ["sort[]", "date desc"], ["sort[]", "identifier asc"], ["output", "json"],
     ]);
     const { response } = await archiveJson(`/advancedsearch.php?${query}`);
     if (!Array.isArray(response?.docs)) throw new Error("Internet Archive returned an invalid concert search response");
     for (const hit of response.docs) {
       const creators = Array.isArray(hit.creator) ? hit.creator : [hit.creator];
-      if (IDENTIFIER.test(hit.identifier ?? "") && creators.some((name) => label(name)?.toLowerCase() === artist.toLowerCase())) {
-        matches.push(hit.identifier);
-        if (matches.length === limit) break;
-      }
+      if (!IDENTIFIER.test(hit.identifier ?? "") || !creators.some((name) => label(name)?.toLowerCase() === artist.toLowerCase())) continue;
+      const date = label(hit.date)?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? hit.identifier;
+      if (!shows.has(date)) shows.set(date, []);
+      shows.get(date).push({ identifier: hit.identifier });
     }
     if (response.docs.length < rows) break;
   }
-  return matches;
+  return [...shows].map(([date, recordings]) => ({ date, recordings }));
 }
 
 function audioFiles(files) {
@@ -69,37 +75,78 @@ function audioFiles(files) {
   });
 }
 
+/** A concert's metadata and tracks, or why it has none to play. */
+async function concert(id) {
+  const { metadata, files } = await archiveJson(`/metadata/${id}`);
+  if (!metadata) return { missing: `Internet Archive has no item ${id}, or it was taken down` };
+  const collections = Array.isArray(metadata.collection) ? metadata.collection : [metadata.collection];
+  if (!collections.includes("etree") || !Array.isArray(files)) return { missing: `Internet Archive item ${id} is not a Live Music Archive concert` };
+  const tracks = audioFiles(files);
+  if (!tracks.length) return { missing: `Internet Archive item ${id} has no playable MP3 or FLAC tracks` };
+  return { metadata, tracks };
+}
+
 export default {
   async items({ config }) {
     const limit = config.count;
     if (!Number.isInteger(limit) || limit < 1 || limit > 25) throw new Error("Latest concerts per artist must be between 1 and 25");
-    const selected = new Set(config.concerts.map(concertId));
-    for (const artist of new Set(config.artists.map((entry) => entry.trim()).filter(Boolean))) {
-      for (const concert of await artistConcerts(artist, limit)) selected.add(concert);
+    const pasted = new Set(config.concerts.map(concertId));
+    const artists = new Set(config.artists.map((entry) => entry.trim()).filter(Boolean));
+    const chosen = new Map();
+    const warnings = [];
+    const kept = new Set();
+    for (const id of pasted) {
+      const found = await concert(id);
+      if (found.missing) warnings.push(`${found.missing}, left out`);
+      else chosen.set(id, found);
     }
-    if (!selected.size) throw new Error("Enter a Live Music Archive concert link or a matching artist name");
+    for (const artist of artists) {
+      let count = 0;
+      const prefix = `show:${hash("sha256", artist.toLowerCase())}:`;
+      const shows = await artistShows(artist, limit);
+      // A search that found nothing this time forgets no choice.
+      if (!shows.length) for (const key of storage.keys(prefix)) kept.add(key);
+      for (const show of shows) {
+        if (count === limit) break;
+        // One recording per show: the one chosen before while the Archive still has it, so its
+        // tracks keep their ids, else the first with audio in the Archive's order (by
+        // identifier). Version 1.0 listed every recording in that order, so an update keeps the
+        // first album it had of each show.
+        const key = `${prefix}${show.date}`;
+        const before = storage.get(key);
+        const order = [...show.recordings].sort((a, b) => (b.identifier === before) - (a.identifier === before));
+        for (const { identifier } of order) {
+          const found = chosen.get(identifier) ?? await concert(identifier);
+          if (found.missing) continue;
+          chosen.set(identifier, found);
+          storage.set(key, identifier);
+          kept.add(key);
+          count += 1;
+          break;
+        }
+      }
+    }
+    for (const key of storage.keys("show:")) if (!kept.has(key)) storage.delete(key);
+    for (const line of warnings) console.warn(line);
+    if (!chosen.size && !warnings.length) throw new Error("Enter a Live Music Archive concert link or a matching artist name");
 
     const items = [];
-    for (const concert of selected) {
-      const { metadata, files } = await archiveJson(`/metadata/${concert}`);
-      const collections = Array.isArray(metadata?.collection) ? metadata.collection : [metadata?.collection];
-      if (!collections.includes("etree") || !Array.isArray(files)) throw new Error(`Internet Archive item ${concert} is not a Live Music Archive concert`);
+    for (const [id, { metadata, tracks }] of chosen) {
       const artist = label(metadata.creator) || "Unknown artist";
-      const title = label(metadata.title) || concert;
+      const title = label(metadata.title) || id;
       const date = label(metadata.date)?.match(/^\d{4}(?:-\d{2}-\d{2})?$/)?.[0];
-      const album = { title, date, poster: `${ARCHIVE}/services/img/${concert}` };
-      for (const [index, file] of audioFiles(files).entries()) {
-        const id = `${concert}/${file.name}`;
+      const album = { title, date, poster: `${ARCHIVE}/services/img/${id}` };
+      for (const [index, file] of tracks.entries()) {
+        const track = `${id}/${file.name}`;
         const extension = file.name.toLowerCase().split(".").at(-1);
         items.push({
-          id, path: `concerts/${hash("sha256", artist)}/${concert}/${hash("sha256", id)}.${extension}`,
+          id: track, path: `concerts/${hash("sha256", artist)}/${id}/${hash("sha256", track)}.${extension}`,
           kind: "track", track: index + 1,
           display: { title: label(file.title) || file.name.replace(/\.[^.]+$/, ""), artist: { title: artist }, album },
         });
       }
     }
-    if (!items.length) throw new Error("The selected concerts have no playable MP3 or FLAC tracks");
-    return items;
+    return { items, warnings };
   },
 
   open(id) {

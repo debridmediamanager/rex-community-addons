@@ -1,0 +1,280 @@
+{
+ "metadata": {
+  "identifier": "billystrings2026-11-20",
+  "collection": [
+   "BillyStrings",
+   "etree",
+   "etree"
+  ],
+  "creator": "Billy Strings",
+  "date": "2026-11-20",
+  "title": "Billy Strings Live at DCU Center on 2026-11-20"
+ },
+ "files": [
+  {
+   "name": "TABilly20261120S01T01.flac",
+   "format": "Flac",
+   "title": "Intro",
+   "track": "01"
+  },
+  {
+   "name": "TABilly20261120S01T01.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T01.flac"
+  },
+  {
+   "name": "TABilly20261120S01T02.flac",
+   "format": "Flac",
+   "title": "Hangin' Around",
+   "track": "02"
+  },
+  {
+   "name": "TABilly20261120S01T02.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T02.flac"
+  },
+  {
+   "name": "TABilly20261120S01T03.flac",
+   "format": "Flac",
+   "title": "Sand",
+   "track": "03"
+  },
+  {
+   "name": "TABilly20261120S01T03.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T03.flac"
+  },
+  {
+   "name": "TABilly20261120S01T04.flac",
+   "format": "Flac",
+   "title": "Meet Me At The Creek",
+   "track": "04"
+  },
+  {
+   "name": "TABilly20261120S01T04.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T04.flac"
+  },
+  {
+   "name": "TABilly20261120S01T05.flac",
+   "format": "Flac",
+   "title": "Mozambique",
+   "track": "05"
+  },
+  {
+   "name": "TABilly20261120S01T05.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T05.flac"
+  },
+  {
+   "name": "TABilly20261120S01T06.flac",
+   "format": "Flac",
+   "title": "Moma Dance",
+   "track": "06"
+  },
+  {
+   "name": "TABilly20261120S01T06.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T06.flac"
+  },
+  {
+   "name": "TABilly20261120S01T07.flac",
+   "format": "Flac",
+   "title": "Seven Weeks In County",
+   "track": "07"
+  },
+  {
+   "name": "TABilly20261120S01T07.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T07.flac"
+  },
+  {
+   "name": "TABilly20261120S01T08.flac",
+   "format": "Flac",
+   "title": "Camel Walk",
+   "track": "08"
+  },
+  {
+   "name": "TABilly20261120S01T08.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T08.flac"
+  },
+  {
+   "name": "TABilly20261120S01T09.flac",
+   "format": "Flac",
+   "title": "Back On The Train",
+   "track": "09"
+  },
+  {
+   "name": "TABilly20261120S01T09.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T09.flac"
+  },
+  {
+   "name": "TABilly20261120S01T10.flac",
+   "format": "Flac",
+   "title": "Stash",
+   "track": "10"
+  },
+  {
+   "name": "TABilly20261120S01T10.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T10.flac"
+  },
+  {
+   "name": "TABilly20261120S01T11.flac",
+   "format": "Flac",
+   "title": "What's Going Through Your Mind",
+   "track": "11"
+  },
+  {
+   "name": "TABilly20261120S01T11.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S01T11.flac"
+  },
+  {
+   "name": "TABilly20261120S02T01.flac",
+   "format": "Flac",
+   "title": "Intro",
+   "track": "12"
+  },
+  {
+   "name": "TABilly20261120S02T01.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T01.flac"
+  },
+  {
+   "name": "TABilly20261120S02T02.flac",
+   "format": "Flac",
+   "title": "Everything's Right",
+   "track": "13"
+  },
+  {
+   "name": "TABilly20261120S02T02.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T02.flac"
+  },
+  {
+   "name": "TABilly20261120S02T03.flac",
+   "format": "Flac",
+   "title": "Hide And Seek",
+   "track": "14"
+  },
+  {
+   "name": "TABilly20261120S02T03.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T03.flac"
+  },
+  {
+   "name": "TABilly20261120S02T04.flac",
+   "format": "Flac",
+   "title": "Possum",
+   "track": "15"
+  },
+  {
+   "name": "TABilly20261120S02T04.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T04.flac"
+  },
+  {
+   "name": "TABilly20261120S02T05.flac",
+   "format": "Flac",
+   "title": "Oblivion",
+   "track": "16"
+  },
+  {
+   "name": "TABilly20261120S02T05.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T05.flac"
+  },
+  {
+   "name": "TABilly20261120S02T06.flac",
+   "format": "Flac",
+   "title": "Gild TheLily",
+   "track": "17"
+  },
+  {
+   "name": "TABilly20261120S02T06.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T06.flac"
+  },
+  {
+   "name": "TABilly20261120S02T07.flac",
+   "format": "Flac",
+   "title": "No Man In No Man's Land",
+   "track": "18"
+  },
+  {
+   "name": "TABilly20261120S02T07.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T07.flac"
+  },
+  {
+   "name": "TABilly20261120S02T08.flac",
+   "format": "Flac",
+   "title": "Ghost",
+   "track": "19"
+  },
+  {
+   "name": "TABilly20261120S02T08.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T08.flac"
+  },
+  {
+   "name": "TABilly20261120S02T09.flac",
+   "format": "Flac",
+   "title": "All I Have To Do Is Dream",
+   "track": "20"
+  },
+  {
+   "name": "TABilly20261120S02T09.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T09.flac"
+  },
+  {
+   "name": "TABilly20261120S02T10.flac",
+   "format": "Flac",
+   "title": "Love And Regret",
+   "track": "21"
+  },
+  {
+   "name": "TABilly20261120S02T10.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T10.flac"
+  },
+  {
+   "name": "TABilly20261120S02T11.flac",
+   "format": "Flac",
+   "title": "Waste",
+   "track": "22"
+  },
+  {
+   "name": "TABilly20261120S02T11.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T11.flac"
+  },
+  {
+   "name": "TABilly20261120S02T12.flac",
+   "format": "Flac",
+   "title": "Master Of Puppets",
+   "track": "23"
+  },
+  {
+   "name": "TABilly20261120S02T12.mp3",
+   "format": "VBR MP3",
+   "original": "TABilly20261120S02T12.flac"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "format": "Item Tile"
+  },
+  {
+   "name": "billystrings2026-11-20_files.xml",
+   "format": "Metadata"
+  },
+  {
+   "name": "billystrings2026-11-20_meta.xml",
+   "format": "Metadata"
+  }
+ ]
+}

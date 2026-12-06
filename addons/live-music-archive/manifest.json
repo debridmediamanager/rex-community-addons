@@ -2,9 +2,9 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "live-music-archive",
   "name": "Live Music Archive",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Concert recordings from the Internet Archive as albums in Plex and Plexamp, with their original set order.",
-  "host": "0.6",
+  "host": "0.10",
   "hosts": ["archive.org", "*.archive.org"],
   "directories": [{"name": "concerts", "music": "Live Music Archive"}],
   "config": [

@@ -1,0 +1,328 @@
+{
+ "metadata": {
+  "identifier": "billystrings2026-11-21.Chase.AKGMatrix.Flac24",
+  "collection": [
+   "BillyStrings",
+   "etree",
+   "etree",
+   "etree"
+  ],
+  "creator": "Billy Strings",
+  "date": "2026-11-21",
+  "title": "Billy Strings Live at DCU Center on 2026-11-21"
+ },
+ "files": [
+  {
+   "name": "Cover1.jpg",
+   "format": "JPEG"
+  },
+  {
+   "name": "Cover1_thumb.jpg",
+   "format": "JPEG Thumb",
+   "original": "Cover1.jpg"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-01.flac",
+   "format": "24bit Flac",
+   "title": "Set Your Soul Free [1]",
+   "track": "01"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-01.mp3",
+   "format": "VBR MP3",
+   "title": "Set Your Soul Free [1]",
+   "track": "01",
+   "original": "TreyBilly2026-11-21-s1-t-01.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-02.flac",
+   "format": "24bit Flac",
+   "title": "Mill Town Flood [2]",
+   "track": "02"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-02.mp3",
+   "format": "VBR MP3",
+   "title": "Mill Town Flood [2]",
+   "track": "02",
+   "original": "TreyBilly2026-11-21-s1-t-02.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-03.flac",
+   "format": "24bit Flac",
+   "title": "Slinky [3]",
+   "track": "03"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-03.mp3",
+   "format": "VBR MP3",
+   "title": "Slinky [3]",
+   "track": "03",
+   "original": "TreyBilly2026-11-21-s1-t-03.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-04.flac",
+   "format": "24bit Flac",
+   "title": "46 Days[1]",
+   "track": "04"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-04.mp3",
+   "format": "VBR MP3",
+   "title": "46 Days[1]",
+   "track": "04",
+   "original": "TreyBilly2026-11-21-s1-t-04.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-05.flac",
+   "format": "24bit Flac",
+   "title": "Burlap Sack and Pumps[1]",
+   "track": "05"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-05.mp3",
+   "format": "VBR MP3",
+   "title": "Burlap Sack and Pumps[1]",
+   "track": "05",
+   "original": "TreyBilly2026-11-21-s1-t-05.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-06.flac",
+   "format": "24bit Flac",
+   "title": "It Makes No Difference [4]",
+   "track": "06"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-06.mp3",
+   "format": "VBR MP3",
+   "title": "It Makes No Difference [4]",
+   "track": "06",
+   "original": "TreyBilly2026-11-21-s1-t-06.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-07.flac",
+   "format": "24bit Flac",
+   "title": "Nellie Kane [5]",
+   "track": "07"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-07.mp3",
+   "format": "VBR MP3",
+   "title": "Nellie Kane [5]",
+   "track": "07",
+   "original": "TreyBilly2026-11-21-s1-t-07.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-08.flac",
+   "format": "24bit Flac",
+   "title": "Drifting[1]",
+   "track": "08"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-08.mp3",
+   "format": "VBR MP3",
+   "title": "Drifting[1]",
+   "track": "08",
+   "original": "TreyBilly2026-11-21-s1-t-08.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-09.flac",
+   "format": "24bit Flac",
+   "title": "It Hurts Me Too [6]",
+   "track": "09"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-09.mp3",
+   "format": "VBR MP3",
+   "title": "It Hurts Me Too [6]",
+   "track": "09",
+   "original": "TreyBilly2026-11-21-s1-t-09.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-10.flac",
+   "format": "24bit Flac",
+   "title": "Wolfman's Brother[1]",
+   "track": "10"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-10.mp3",
+   "format": "VBR MP3",
+   "title": "Wolfman's Brother[1]",
+   "track": "10",
+   "original": "TreyBilly2026-11-21-s1-t-10.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-11.flac",
+   "format": "24bit Flac",
+   "title": "Push On 'Til the Day[1]",
+   "track": "11"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s1-t-11.mp3",
+   "format": "VBR MP3",
+   "title": "Push On 'Til the Day[1]",
+   "track": "11",
+   "original": "TreyBilly2026-11-21-s1-t-11.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-01.flac",
+   "format": "24bit Flac",
+   "title": "S2: Blaze On[1]",
+   "track": "12"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-01.mp3",
+   "format": "VBR MP3",
+   "title": "S2: Blaze On[1]",
+   "track": "12",
+   "original": "TreyBilly2026-11-21-s2-t-01.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-02.flac",
+   "format": "24bit Flac",
+   "title": "Heartbeat Of America[6]",
+   "track": "13"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-02.mp3",
+   "format": "VBR MP3",
+   "title": "Heartbeat Of America[6]",
+   "track": "13",
+   "original": "TreyBilly2026-11-21-s2-t-02.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-03.flac",
+   "format": "24bit Flac",
+   "title": "Dark And Down[1]",
+   "track": "14"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-03.mp3",
+   "format": "VBR MP3",
+   "title": "Dark And Down[1]",
+   "track": "14",
+   "original": "TreyBilly2026-11-21-s2-t-03.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-04.flac",
+   "format": "24bit Flac",
+   "title": "Mr. Completely[1] >",
+   "track": "15"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-04.mp3",
+   "format": "VBR MP3",
+   "title": "Mr. Completely[1] >",
+   "track": "15",
+   "original": "TreyBilly2026-11-21-s2-t-04.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-05.flac",
+   "format": "24bit Flac",
+   "title": "A Life Beyond The Dream[1]",
+   "track": "16"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-05.mp3",
+   "format": "VBR MP3",
+   "title": "A Life Beyond The Dream[1]",
+   "track": "16",
+   "original": "TreyBilly2026-11-21-s2-t-05.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-06.flac",
+   "format": "24bit Flac",
+   "title": "First Tube[1]",
+   "track": "17"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s2-t-06.mp3",
+   "format": "VBR MP3",
+   "title": "First Tube[1]",
+   "track": "17",
+   "original": "TreyBilly2026-11-21-s2-t-06.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-01.flac",
+   "format": "24bit Flac",
+   "title": "E: Carry Us Home [7]",
+   "track": "18"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-01.mp3",
+   "format": "VBR MP3",
+   "title": "E: Carry Us Home [7]",
+   "track": "18",
+   "original": "TreyBilly2026-11-21-s3-t-01.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-02.flac",
+   "format": "24bit Flac",
+   "title": "Strange Design [8]",
+   "track": "19"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-02.mp3",
+   "format": "VBR MP3",
+   "title": "Strange Design [8]",
+   "track": "19",
+   "original": "TreyBilly2026-11-21-s3-t-02.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-03.flac",
+   "format": "24bit Flac",
+   "title": "Here Comes The Sun[7]",
+   "track": "20"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-03.mp3",
+   "format": "VBR MP3",
+   "title": "Here Comes The Sun[7]",
+   "track": "20",
+   "original": "TreyBilly2026-11-21-s3-t-03.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-04.flac",
+   "format": "24bit Flac",
+   "title": "Roundabout[3]",
+   "track": "21"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-04.mp3",
+   "format": "VBR MP3",
+   "title": "Roundabout[3]",
+   "track": "21",
+   "original": "TreyBilly2026-11-21-s3-t-04.flac"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-05.flac",
+   "format": "24bit Flac",
+   "title": "Carini [9]",
+   "track": "22"
+  },
+  {
+   "name": "TreyBilly2026-11-21-s3-t-05.mp3",
+   "format": "VBR MP3",
+   "title": "Carini [9]",
+   "track": "22",
+   "original": "TreyBilly2026-11-21-s3-t-05.flac"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "format": "Item Tile"
+  },
+  {
+   "name": "billystrings2026-11-21.Chase.AKGMatrix.Flac24.thumbs/Cover2_000001.jpg",
+   "format": "Thumbnail",
+   "original": "Cover2.jfif"
+  },
+  {
+   "name": "billystrings2026-11-21.Chase.AKGMatrix.Flac24_files.xml",
+   "format": "Metadata"
+  },
+  {
+   "name": "billystrings2026-11-21.Chase.AKGMatrix.Flac24_meta.xml",
+   "format": "Metadata"
+  }
+ ]
+}
