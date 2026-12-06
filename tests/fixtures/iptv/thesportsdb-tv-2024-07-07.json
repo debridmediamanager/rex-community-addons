@@ -1,0 +1,24 @@
+{
+  "tvevents": [
+    {
+      "id": "808304",
+      "idEvent": "2009058",
+      "intDivision": "1",
+      "strSport": "American Football",
+      "strEvent": "Hamilton Tiger-Cats vs BC Lions",
+      "strEventThumb": null,
+      "strEventPoster": null,
+      "strEventBanner": null,
+      "strEventSquare": null,
+      "idChannel": "5715",
+      "strCountry": "Canada",
+      "strEventCountry": null,
+      "strLogo": "https://r2.thesportsdb.com/images/media/channel/logo/upsspx1433379567.png",
+      "strChannel": "TSN 1",
+      "strSeason": "2024",
+      "strTime": "23:00:00",
+      "dateEvent": "2024-07-07",
+      "strTimeStamp": "2024-07-07 23:00:00"
+    }
+  ]
+}

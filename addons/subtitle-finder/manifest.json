@@ -1,0 +1,13 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "subtitle-finder",
+  "name": "Subtitle Finder",
+  "version": "1.0.0",
+  "description": "Find release-matched subtitles from SubDL and SubSource.",
+  "host": "0.10",
+  "hosts": ["api.subdl.com", "dl.subdl.com", "api.subsource.net"],
+  "config": [
+    {"key": "subdl_key", "label": "SubDL API key", "type": "secret"},
+    {"key": "subsource_key", "label": "SubSource API key", "type": "secret"}
+  ]
+}

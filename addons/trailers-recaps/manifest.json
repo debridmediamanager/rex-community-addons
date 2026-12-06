@@ -1,0 +1,16 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "trailers-recaps",
+  "name": "Trailers and Recaps",
+  "version": "1.0.0",
+  "description": "Attach official trailers and season recaps to titles already in Plex.",
+  "host": "0.11",
+  "hosts": ["api.themoviedb.org", "*.googlevideo.com"],
+  "requires": ["youtube"],
+  "refresh_minutes": 1440,
+  "config": [
+    {"key": "token", "label": "TMDB API read access token", "type": "secret", "required": true},
+    {"key": "titles", "label": "Titles to add extras to", "type": "list", "default": [], "help": "Enter TMDB IDs as movie 550, show 1396, or show 1396 season 1. Sign in to the YouTube addon for playback."},
+    {"key": "language", "label": "Preferred trailer language", "type": "text", "default": "en-US"}
+  ]
+}

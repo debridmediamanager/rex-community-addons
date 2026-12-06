@@ -1,0 +1,16 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "regional-discovery",
+  "name": "Regional Discovery",
+  "version": "1.0.0",
+  "description": "Make Plex collections from popular, recent and free titles in the countries you choose.",
+  "host": "0.11",
+  "hosts": ["api.themoviedb.org"],
+  "refresh_minutes": 720,
+  "config": [
+    {"key": "token", "label": "TMDB API read access token", "type": "secret", "required": true},
+    {"key": "regions", "label": "Countries", "type": "list", "default": ["DE", "PH"], "help": "Two-letter country codes, for example DE, PH, or US."},
+    {"key": "providers", "label": "TMDB streaming provider IDs", "type": "list", "default": [], "help": "Optional. For example, 8 selects Netflix where it is available."},
+    {"key": "count", "label": "Titles per type and collection", "type": "number", "default": 40}
+  ]
+}

@@ -1,0 +1,93 @@
+function listSource(link, config) {
+  const url = new URL(link);
+  const path = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const segment = (index) => encodeURIComponent(path[index] ?? "");
+  const host = url.hostname.replace(/^www\./, "");
+  if (host === "trakt.tv" && path[0] === "users" && path[1]) {
+    if (!config.trakt_id) throw new Error("Set Trakt app client ID first");
+    const tail = path[2] === "lists" && path[3] ? `lists/${segment(3)}/items` : (path[2] === "watchlist" ? "watchlist" : null);
+    if (!tail) throw new Error("Use a Trakt list or watchlist link");
+    const headers = { "trakt-api-key": config.trakt_id, "trakt-api-version": "2" };
+    if (config.trakt_token) headers.Authorization = `Bearer ${config.trakt_token}`;
+    return { base: `https://api.trakt.tv/users/${segment(1)}/${tail}`, headers, host, perPage: 100 };
+  }
+  if (host === "mdblist.com" && path[0] === "lists" && path[1] && path[2]) {
+    if (!config.mdblist_key) throw new Error("Set MDBList API key first");
+    return { base: `https://api.mdblist.com/lists/${segment(1)}/${segment(2)}/items`, query: { apikey: config.mdblist_key }, host, perPage: 100 };
+  }
+  if (host === "simkl.com" && ((path[0] === "lists" && /^\d+$/.test(path[1] ?? "")) ||
+    (path[1] === "list" && /^\d+$/.test(path[2] ?? "")))) {
+    if (!config.simkl_id || !config.simkl_token) throw new Error("Set Simkl app client ID and PRO or VIP access token first");
+    const query = { client_id: config.simkl_id, "app-name": "rex-watchlists", "app-version": "1.0.0", metadata: "full" };
+    const headers = { Authorization: `Bearer ${config.simkl_token}`, "User-Agent": "rex-watchlists/1.0.0" };
+    return { base: `https://api.simkl.com/lists/${path[1] === "list" ? segment(2) : segment(1)}`, headers, query, host, perPage: 50 };
+  }
+  throw new Error("Use a Trakt, MDBList or Simkl custom-list link");
+}
+
+function itemOf(row) {
+  const entry = row.movie ?? row.show ?? row.anime ?? row;
+  const type = row.type ?? row.mediatype ?? row.media_type ?? entry.type;
+  const kind = row.movie || ["movie", "movies"].includes(type) ? "movie" :
+    row.show || row.anime || ["show", "tv", "series", "anime"].includes(type) ? "show" : null;
+  const ids = {};
+  const imdb = entry.ids?.imdb ?? entry.imdb_id ?? entry.imdbid ?? entry.imdb;
+  if (/^tt\d+$/.test(imdb ?? "")) ids.imdb = imdb;
+  for (const field of ["tmdb", "tvdb"]) {
+    const id = entry.ids?.[field] ?? entry[`${field}_id`] ?? entry[`${field}id`] ?? entry[field];
+    if (/^[1-9]\d*$/.test(id ?? "")) ids[field] = String(id);
+  }
+  return kind && Object.keys(ids).length ? { kind, ids } : null;
+}
+
+function entries(answer) {
+  if (Array.isArray(answer)) return answer;
+  if (Array.isArray(answer?.items)) return answer.items;
+  if (Array.isArray(answer?.movies) && Array.isArray(answer?.shows)) {
+    return [...answer.movies.map((entry) => ({ ...entry, type: "movie" })), ...answer.shows.map((entry) => ({ ...entry, type: "show" }))]
+      .sort((a, b) => (a.rank ?? a.position ?? Infinity) - (b.rank ?? b.position ?? Infinity));
+  }
+  throw new Error("The list provider returned an unsupported list response");
+}
+
+async function follow(source, limit) {
+  const items = [];
+  let page = 1;
+  let cursor;
+  while (items.length < limit) {
+    const query = new URLSearchParams({ ...source.query, limit: source.perPage });
+    if (source.host === "mdblist.com") {
+      if (cursor) query.set("cursor", cursor);
+    } else query.set("page", page);
+    const response = await fetch(`${source.base}?${query}`, { headers: source.headers });
+    if (!response.ok) throw new Error(`${source.host} list answered HTTP ${response.status}`);
+    const answer = await response.json();
+    if (answer?.premium_only) throw new Error("This Simkl list requires a PRO or VIP account");
+    const rows = entries(answer);
+    items.push(...rows.map(itemOf).filter(Boolean));
+    if (!rows.length) break;
+    if (source.host === "mdblist.com") {
+      const next = response.headers["x-pagination-next-cursor"] ?? answer.next_cursor ?? answer.pagination?.next_cursor;
+      if (!next || next === cursor) break;
+      cursor = next;
+    } else {
+      const pages = Number(response.headers["x-pagination-page-count"] ?? answer.pagination?.total_pages);
+      if (Number.isFinite(pages) ? page >= pages : rows.length < source.perPage) break;
+    }
+    if (page++ >= 20) break;
+  }
+  return items.slice(0, limit);
+}
+
+export default {
+  async collections({ config }) {
+    if (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 500) throw new Error("Titles per collection must be between 1 and 500");
+    const result = [];
+    for (const entry of config.lists) {
+      const [title, link] = entry.split("|").map((part) => part.trim());
+      if (!title || !link) throw new Error("Enter a collection name followed by | and its list URL");
+      result.push({ title, items: await follow(listSource(link, config), config.limit) });
+    }
+    return result;
+  },
+};

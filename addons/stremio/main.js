@@ -65,21 +65,71 @@ function streamKey(stream) {
   return hints.filename || hints.bingeGroup || stream.url;
 }
 
+const LANGUAGE_CODES = { eng: "en", deu: "de", ger: "de", jpn: "ja", spa: "es", fra: "fr", fre: "fr",
+  ita: "it", por: "pt", kor: "ko", zho: "zh", chi: "zh", hin: "hi", rus: "ru", tgl: "tl" };
+
+function audioRank(languages, configured) {
+  if (!configured.length) return 0;
+  const code = (value) => {
+    const tag = String(value).trim().toLowerCase().split(/[-_]/)[0];
+    return LANGUAGE_CODES[tag] ?? tag;
+  };
+  const offered = new Set(list(languages).flatMap((value) => String(value).split(/[,/]/)).map(code).filter(Boolean));
+  const first = configured.findIndex((value) => offered.has(code(value)));
+  return first >= 0 ? first : offered.size ? configured.length + 1 : configured.length;
+}
+
+function streamAudio(stream) {
+  return stream.behaviorHints?.audioLanguages ?? stream.audioLanguages ?? stream.behaviorHints?.audioLanguage;
+}
+
 /** The streams rex can read, best first: an http(s) link (a torrent's infoHash is no file), within
  * the limits, highest resolution first, the addons' own order breaking ties. The stream the item
  * was probed from goes first, so what plays is what rex was told about. */
 function ranked(streams, config, pinned) {
   const cap = Number(config.max_resolution) || 0;
   const biggest = (Number(config.max_size_gb) || 0) * 2 ** 30;
+  const preferred = list(config.audio_languages);
   return streams
     .map((stream, at) => ({ stream, at, quality: quality(stream) }))
     .filter(({ stream, quality: [resolution, size] }) =>
       typeof stream.url === "string" && /^https?:\/\//.test(stream.url) &&
-      !(cap && resolution > cap) && !(biggest && size && size > biggest))
+      !(cap && resolution > cap && !config.measure_streams) && !(biggest && size && size > biggest))
     .sort((a, b) =>
       (pinned ? Number(streamKey(a.stream) !== pinned) - Number(streamKey(b.stream) !== pinned) : 0) ||
+      audioRank(streamAudio(a.stream), preferred) - audioRank(streamAudio(b.stream), preferred) ||
       b.quality[0] - a.quality[0] || a.at - b.at)
     .map(({ stream }) => stream);
+}
+
+async function playableStreams(streams, config, pinned) {
+  const measured = [];
+  const preferred = list(config.audio_languages);
+  const cap = Number(config.max_resolution) || 0;
+  for (const stream of ranked(streams, config, pinned)) {
+    const headers = requestHeaders(stream);
+    const url = await opens(stream.url, headers);
+    if (!url) continue;
+    const key = streamKey(stream);
+    const answer = Object.keys(headers).length ? { url, headers } : { url };
+    if (key === pinned || !config.measure_streams) return { key, answer };
+    let resolution = quality(stream)[0];
+    let audio = streamAudio(stream);
+    try {
+      const { streams: tracks } = await ffprobe(url, { headers });
+      const video = list(tracks).filter((track) => track.codec_type === "video" && !track.disposition?.attached_pic);
+      if (video.length) resolution = Math.max(...video.map((track) => Number(track.height) || 0));
+      const languages = list(tracks).filter((track) => track.codec_type === "audio")
+        .map((track) => track.tags?.language).filter((tag) => tag && tag !== "und");
+      if (languages.length) audio = languages;
+    } catch (error) {
+      console.warn(`${host(url)}: stream measurement failed`);
+    }
+    measured.push({ key, answer, resolution, language: audioRank(audio, preferred) });
+    if (measured.length === 3) break;
+  }
+  return measured.filter((stream) => !cap || stream.resolution <= cap)
+    .sort((a, b) => a.language - b.language || b.resolution - a.resolution)[0];
 }
 
 /** The headers a link must be asked with (Stremio's proxyHeaders); without its Referer a host can refuse. */
@@ -228,17 +278,11 @@ export default {
     const info = (storage.get("info") ?? {})[id];
     if (!info) throw new Error(`${id} is not in the last sync`);
     const pinned = storage.get(`pin:${id}`);
-    for (const stream of ranked(await streamsFor(info, ctx.config), ctx.config, pinned)) {
-      const headers = requestHeaders(stream);
-      const url = await opens(stream.url, headers);
-      if (!url) continue;
-      const key = streamKey(stream);
-      if (pinned && key !== pinned) {
-        // rex was told about the pinned stream; this one can differ (codec, container).
-        console.warn(`${id}: the stream it was checked with stopped opening; playing the next one`);
-      }
-      if (key !== pinned) storage.set(`pin:${id}`, key);
-      return Object.keys(headers).length ? { url, headers } : { url };
+    const chosen = await playableStreams(await streamsFor(info, ctx.config), ctx.config, pinned);
+    if (chosen) {
+      if (pinned && chosen.key !== pinned) console.warn(`${id}: the checked stream stopped opening; playing the next one`);
+      if (chosen.key !== pinned) storage.set(`pin:${id}`, chosen.key);
+      return chosen.answer;
     }
     throw new Error(`${id}: no stream addon has a stream that opens`);
   },

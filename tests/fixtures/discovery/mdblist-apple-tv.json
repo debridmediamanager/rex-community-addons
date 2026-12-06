@@ -1,0 +1,104 @@
+{
+  "movies": [],
+  "shows": [
+    {
+      "id": 213375,
+      "mediatype": "show",
+      "imdb_id": "tt23112594",
+      "tvdb_id": 426606,
+      "ids": {
+        "mdblist": "2ydxb",
+        "imdb": "tt23112594",
+        "tmdb": 213375,
+        "tvdb": 426606
+      },
+      "title": "VisionQuest",
+      "language": "en",
+      "spoken_language": "en",
+      "country": "us",
+      "release_year": 2026,
+      "adult": 0,
+      "release_date": "2026-10-13",
+      "status": "Ended",
+      "runtime": 451,
+      "added_at": "2026-10-09T15:00:24",
+      "rank": 1000
+    },
+    {
+      "id": 208921,
+      "mediatype": "show",
+      "imdb_id": "tt21906238",
+      "tvdb_id": 429920,
+      "ids": {
+        "mdblist": "32dba",
+        "imdb": "tt21906238",
+        "tmdb": 208921,
+        "tvdb": 429920
+      },
+      "title": "Rivals",
+      "language": "en",
+      "spoken_language": "en",
+      "country": "gb",
+      "release_year": 2024,
+      "adult": 0,
+      "release_date": "2024-10-18",
+      "status": "Returning Series",
+      "runtime": 1107,
+      "added_at": "2026-04-25T15:01:00",
+      "rank": 2000
+    },
+    {
+      "id": 84958,
+      "mediatype": "show",
+      "imdb_id": "tt9140554",
+      "tvdb_id": 362472,
+      "ids": {
+        "mdblist": "2yqq",
+        "imdb": "tt9140554",
+        "tmdb": 84958,
+        "tvdb": 362472
+      },
+      "title": "Loki",
+      "language": "en",
+      "spoken_language": "en",
+      "country": "us",
+      "release_year": 2021,
+      "adult": 0,
+      "release_date": "2021-06-09",
+      "status": "Ended",
+      "runtime": 615,
+      "added_at": "2026-04-27T15:07:20",
+      "rank": 3000
+    },
+    {
+      "id": 279246,
+      "mediatype": "show",
+      "imdb_id": "tt39325975",
+      "tvdb_id": 455351,
+      "ids": {
+        "mdblist": "3q90c",
+        "imdb": "tt39325975",
+        "tmdb": 279246,
+        "tvdb": 455351
+      },
+      "title": "The Remarried Empress",
+      "language": "ko",
+      "spoken_language": "ko",
+      "country": "kr",
+      "release_year": 2026,
+      "adult": 0,
+      "release_date": "2026-11-03",
+      "status": "Ended",
+      "runtime": 537,
+      "added_at": "2026-09-16T15:00:21",
+      "rank": 4000
+    }
+  ],
+  "pagination": {
+    "limit": 4,
+    "offset": 0,
+    "total": 399,
+    "has_more": true,
+    "next_cursor": "eyJzIjogNDAwMCwgImkiOiA0MDU2NzYzMzYxMywgInIiOiA0MDAwfQ=="
+  }
+}

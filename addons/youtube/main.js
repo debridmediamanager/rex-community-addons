@@ -1002,6 +1002,29 @@ export default {
   findSong,
   songAudio,
 
+  playlistVideos(id, count) {
+    if (typeof id !== "string" || !/^[\w-]{10,100}$/.test(id)) throw new Error("Give a public YouTube playlist ID");
+    if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("Playlist count must be between 1 and 100");
+    return listPlaylist(id, count);
+  },
+
+  async playVideo(id) {
+    if (typeof id !== "string" || !/^[\w-]{11}$/.test(id)) throw new Error("Give a YouTube video ID");
+    const script = await playerScript();
+    const answer = await player(id, script);
+    const refused = refusal(answer);
+    if (refused) throw new Error(`${id} does not play: ${refused.why}`);
+    const transform = transformer(script.code);
+    const file = muxed(answer);
+    if (file) {
+      const url = link(file, transform);
+      if (await serves(url)) return { url };
+    }
+    const chosen = pair(answer, 1080);
+    if (!chosen) throw new Error(`${id} does not have a playable picture and sound`);
+    return presentation(chosen, transform);
+  },
+
   async signIn() {
     const device = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
     const answer = await oauth("device/code", { client_id: OAUTH.client_id, scope: OAUTH.scope, device_id: device, device_model: "ytlr::" });

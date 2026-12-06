@@ -33,6 +33,7 @@ async function rig(t, overrides = {}) {
       ok: status === 200, status, url, headers: {},
       text: async () => bytes.toString("utf8"),
       bytes: async () => new Uint8Array(bytes),
+      json: async () => JSON.parse(bytes.toString("utf8")),
     };
   });
 }
@@ -67,6 +68,40 @@ function storing() {
 
 const config = (extra = {}) => ({ source: "custom", playlist: PLAYLIST, first_number: 500, count: 30, ...extra });
 const byTitle = (items, start) => items.find((item) => item.name.startsWith(start));
+
+test("TV catalog times with fractional seconds fit the Rex guide and resolve by channel ID", async (t) => {
+  const root = "https://example.net/configured";
+  const day = new Date().toISOString().slice(0, 10);
+  const start = `${day}T08:00:00.490Z`;
+  await rig(t, {
+    [`${root}/manifest.json`]: JSON.stringify({ id: "community.fixture", catalogs: [{ type: "tv", id: "all", extra: [{ name: "date" }] }] }),
+    [`${root}/catalog/tv/all/date=${day}.json`]: JSON.stringify({ metasDetailed: [{ id: "tv:station", name: "Native channel",
+      videos: [{ title: "Morning news", startTime: start, endTime: `${day}T09:00:00.040Z` }] }] }),
+    [`${root}/stream/tv/tv%3Astation.json`]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }),
+  });
+  storing();
+  probing();
+  const { items } = await iptv.items({ config: config({ playlist: "", live_addons: [`${root}/manifest.json`] }), last_sync: null });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].channel.guide[0].start, Math.floor(Date.parse(start) / 1000));
+  assert.match((await iptv.open(items[0].id)).playlist, /master1080p5000\.m3u8/);
+});
+
+test("a matching TheSportsDB broadcast fills a channel's guide", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2024-07-07T22:00:00Z"));
+  const base = "https://www.thesportsdb.com/api/v1/json/123/eventstv.php?d=";
+  await rig(t, {
+    [`${base}2024-07-07`]: await fixture("thesportsdb-tv-2024-07-07.json"),
+    [`${base}2024-07-08`]: '{"tvevents":null}', [`${base}2024-07-09`]: '{"tvevents":null}',
+  });
+  storing();
+  probing();
+  const { items } = await iptv.items({ config: config({ sports_key: "123", sports_channels: ["TSN 1 | 500"], sports_follows: ["Hamilton Tiger-Cats"] }), last_sync: null });
+  const sports = items.find((item) => item.channel.number === "500").channel.guide[0];
+  assert.equal(sports.title, "Hamilton Tiger-Cats vs BC Lions");
+  assert.equal(sports.start, Date.parse("2024-07-07T23:00:00Z") / 1000);
+  assert.deepEqual(sports.categories, ["Sports", "American Football"]);
+});
 
 test("Das Erste plays its 1080p variant, not the 360p one its master lists first", async (t) => {
   await rig(t);

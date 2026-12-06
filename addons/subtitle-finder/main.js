@@ -1,0 +1,122 @@
+const LANGUAGES = {
+  en: ["EN", "english"], es: ["ES", "spanish"], de: ["DE", "german"], fr: ["FR", "french"],
+  it: ["IT", "italian"], pt: ["PT", "portuguese"], "pt-br": ["BR", "brazilian_portuguese"],
+  ja: ["JA", "japanese"], ko: ["KO", "korean"], zh: ["ZH", "chinese_bg_code"], ar: ["AR", "arabic"],
+  fa: ["FA", "farsi_persian"], nl: ["NL", "dutch"], pl: ["PL", "polish"], sv: ["SV", "swedish"],
+  ru: ["RU", "russian"], uk: ["UK", "ukrainian"], tr: ["TR", "turkish"], id: ["ID", "indonesian"],
+  vi: ["VI", "vietnamese"], th: ["TH", "thai"], hi: ["HI", "hindi"], he: ["HE", "hebrew"],
+  cs: ["CS", "czech"], el: ["EL", "greek"], ro: ["RO", "romanian"], hu: ["HU", "hungarian"],
+  da: ["DA", "danish"], fi: ["FI", "finnish"], no: ["NO", "norwegian"], nb: ["NO", "norwegian"],
+};
+const ALIASES = { eng: "en", spa: "es", deu: "de", ger: "de", fra: "fr", fre: "fr", por: "pt",
+  pob: "pt-br", jpn: "ja", kor: "ko", zho: "zh", chi: "zh", fas: "fa", per: "fa", ara: "ar",
+  pol: "pl", rus: "ru", tha: "th", vie: "vi", ind: "id", tur: "tr", ita: "it", nld: "nl", dut: "nl" };
+
+function languages(tags) {
+  return [...new Set((tags.length ? tags : ["en"]).map((code) => {
+    const tag = code.toLowerCase();
+    const primary = tag.split("-")[0];
+    return LANGUAGES[tag] ? tag : ALIASES[primary] ?? primary;
+  }).filter((tag) => LANGUAGES[tag]))].slice(0, 3);
+}
+
+async function get(url, headers = {}) {
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error(`subtitle provider answered HTTP ${response.status}`);
+  return response.json();
+}
+
+function episodeMatch(entry, query) {
+  if (query.type !== "episode") return true;
+  const season = entry.season ?? entry.seasonNumber;
+  const first = entry.episode_from ?? entry.episode ?? entry.episodeNumber;
+  const end = entry.episode_end ?? first;
+  if (season != null && Number(season) !== query.season) return false;
+  return first == null || (Number(first) <= query.episode && Number(end) >= query.episode);
+}
+
+async function subdl(query, selected, key) {
+  const params = new URLSearchParams({ api_key: key, type: query.type === "episode" ? "tv" : "movie",
+    languages: selected.map((tag) => LANGUAGES[tag][0]).join(","), subs_per_page: 30, unpack: 1 });
+  if (query.imdb) params.set("imdb_id", query.imdb);
+  else if (query.tmdb) params.set("tmdb_id", query.tmdb);
+  else if (query.filename) params.set("file_name", query.filename);
+  else return [];
+  if (query.type === "episode") {
+    params.set("season_number", query.season);
+    params.set("episode_number", query.episode);
+  }
+  const answer = await get(`https://api.subdl.com/api/v1/subtitles?${params}`);
+  if (!Array.isArray(answer.subtitles)) throw new Error("SubDL returned an invalid subtitle list");
+  return answer.subtitles.flatMap((entry) => {
+    if (!episodeMatch(entry, query)) return [];
+    const files = Array.isArray(entry.unpack_files) && entry.unpack_files.length ? entry.unpack_files : [entry];
+    return files.flatMap((file) => {
+      const lang = selected.find((tag) => LANGUAGES[tag][0] === String(file.language ?? file.lang ?? entry.lang).toUpperCase());
+      if (!lang || !episodeMatch(file, query) || !/^\/subtitle\/[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(file.url ?? "")) return [];
+      return [{ id: `subdl:${file.url.slice(10)}`, lang, provider: "SubDL", release: file.release_name ?? entry.release_name,
+        format: file.format, hi: Boolean(file.hi ?? entry.hi), fps: entry.fps ? Number(entry.fps) : undefined }];
+    });
+  });
+}
+
+async function subsource(query, selected, key) {
+  if (!query.imdb) return [];
+  const base = "https://api.subsource.net/api/v1";
+  const headers = { "X-API-Key": key };
+  const found = await get(`${base}/movies/search?${new URLSearchParams({ searchType: "imdb", q: query.imdb })}`, headers);
+  const movies = found.data ?? found.results;
+  if (!Array.isArray(movies)) throw new Error("SubSource returned an invalid movie search");
+  const title = movies.find((movie) => {
+    const season = movie.season ?? movie.seasonNumber;
+    const imdb = movie.imdbId ?? movie.imdb_id;
+    return (!imdb || imdb === query.imdb) && (query.type === "episode" ? Number(season) === query.season : !season);
+  });
+  const id = title?.movieId ?? title?.id;
+  if (!/^\d+$/.test(id ?? "")) return [];
+  const candidates = [];
+  for (const lang of selected) {
+    const queryParams = new URLSearchParams({ movieId: id, language: LANGUAGES[lang][1], limit: 30 });
+    if (query.type === "episode") {
+      queryParams.set("seasonNumber", query.season);
+      queryParams.set("episodeNumber", query.episode);
+    }
+    const answer = await get(`${base}/subtitles?${queryParams}`, headers);
+    const entries = answer.data ?? answer.subtitles;
+    if (!Array.isArray(entries)) throw new Error("SubSource returned an invalid subtitle list");
+    for (const entry of entries) {
+      const id = entry.subtitleId ?? entry.id;
+      if (!/^\d+$/.test(id ?? "") || !episodeMatch(entry, query)) continue;
+      const release = Array.isArray(entry.releaseInfo) ? entry.releaseInfo[0] : entry.releaseInfo ?? entry.release_name;
+      candidates.push({ id: `subsource:${id}`, lang, provider: "SubSource", release,
+        hi: Boolean(entry.hearingImpaired), downloads: entry.downloadCount });
+    }
+  }
+  return candidates;
+}
+
+export default {
+  async subtitles(query, { config }) {
+    const selected = languages(query.languages);
+    if (!selected.length) return [];
+    const providers = [];
+    if (config.subdl_key) providers.push(subdl(query, selected, config.subdl_key));
+    if (config.subsource_key) providers.push(subsource(query, selected, config.subsource_key));
+    if (!providers.length) throw new Error("Set a SubDL or SubSource API key first");
+    const results = await Promise.allSettled(providers);
+    const available = results.filter((result) => result.status === "fulfilled");
+    if (!available.length) throw new Error(results.map((result) => result.reason.message).join("; "));
+    return available.flatMap((result) => result.value);
+  },
+
+  subtitle(id, { config }) {
+    const [provider, key] = id.split(":");
+    if (provider === "subdl" && /^[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(key ?? "")) {
+      return { url: `https://dl.subdl.com/subtitle/${key}` };
+    }
+    if (provider === "subsource" && /^\d+$/.test(key ?? "") && config.subsource_key) {
+      return { url: `https://api.subsource.net/api/v1/subtitles/${key}/download`, headers: { "X-API-Key": config.subsource_key } };
+    }
+    throw new Error("Unknown subtitle ID");
+  },
+};

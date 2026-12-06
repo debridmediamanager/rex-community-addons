@@ -35,8 +35,18 @@ app, or remove the addon and install it from here.
 | Jellyfin | Movies and series from your Jellyfin libraries, played directly from that server |
 | LibreTranslate Subtitles | Translate an existing subtitle through your LibreTranslate server |
 | NASA Video Library | NASA footage and documentaries grouped by mission or topic |
+| Watchlist Sync | Follow Trakt, MDBList and Simkl lists as Plex collections |
+| Regional Discovery | Popular, recent and free titles available in your country |
+| Anime and Asian Drama | Airing anime and drama collections in the languages you choose |
+| Trailers and Recaps | Official YouTube extras for selected movies and shows |
+| Sports Highlights | Highlights from the team and league playlists you follow |
+| Subtitle Finder | Search SubDL and SubSource for your release |
 
 ## Stremio addons
+
+Set **Preferred audio languages** to rank streams by language. **Check video resolution and audio
+tracks** probes up to three candidates when first choosing a source. The chosen source stays pinned
+while it can still open on subsequent requests.
 
 Paste your Stremio addons' manifest links in the addon's settings: catalog addons (such as
 Cinemeta) give the films and series, stream addons give what plays. Each title goes to rex with its
@@ -165,6 +175,11 @@ Choose **Owncast Directory** under **Channel source** to browse the directory's 
 You can filter by an Owncast tag such as `music` or `streaming`. The directory provides a live
 lineup, so stations appear as they go online and leave when the lineup changes.
 
+Use **Additional M3U playlists** and **Additional XMLTV guides** to combine lineups. Streams that
+share a `tvg-id` become backups for the same channel. **Stremio Live TV manifest URLs** accepts a
+configured Stremio TV add-on link, with a choice of TV catalog IDs and native EPG support. TheSportsDB
+channel matches add sports fixtures when the existing guide leaves that time open.
+
 ## Navidrome / OpenSubsonic
 
 Enter your music server's URL and either an OpenSubsonic API key or your username and password.
@@ -225,6 +240,44 @@ Open the **NASA Video Library** in Plex. The addon defaults to Artemis, Apollo a
 Space Station collections. Edit **Topics and missions** to follow others. English captions that
 NASA lists for a video are available through the addon host's
 [subtitle search API](https://github.com/debridmediamanager/rex-addons/blob/main/docs/api.md#subtitles).
+
+## Watchlist Sync
+
+Enter each list as `Collection name | list URL`. Supply the credentials for the services you use.
+Trakt uses an app client ID and an access token for lists that need sign-in. MDBList uses an API
+key. Simkl custom lists use an app client ID and a PRO or VIP access token. Each collection updates
+as the list changes. Movies and shows go into their own libraries and use the order from the list.
+
+## Regional Discovery
+
+Enter a TMDB read access token or API key and choose country codes such as `DE` and `PH`. The addon
+creates **Popular**, **Recent** and **Free to watch** collections from titles in your Rex library
+with matching TMDB IDs. Availability is sourced from TMDB and JustWatch.
+
+## Anime and Asian Drama
+
+**Anime airing this week** follows AniList schedules and uses AniZip to match shows already in Rex.
+Add a TMDB read access token or API key for language-based drama collections such as **Korean drama**
+or **South Indian drama**. Anime collections group whole shows.
+
+## Trailers and Recaps
+
+Sign in to the YouTube addon and enter a TMDB read access token or API key. Select titles by TMDB ID,
+for example `movie 27205` or `show 1396 season 5`. Trailers and available season recaps appear in the
+matching title's **Extras**. The language setting prefers localized videos and falls back to English.
+
+## Sports Highlights
+
+Sign in to the YouTube addon and paste the official YouTube playlists for your teams or leagues.
+You can add a collection name before a link, for example `Weekend highlights | playlist URL`.
+For live fixtures, configure TheSportsDB in **IPTV** and map its broadcasters to existing channels.
+
+## Subtitle Finder
+
+Enter a SubDL key, a SubSource key, or both. Search for a language in the Plex subtitle picker on a
+Rex build with add-on subtitle search. If LibreTranslate is configured and the title already has an
+external SRT track, the results can also include an option to translate that track into the requested
+language.
 
 ## Writing addons
 

@@ -169,6 +169,126 @@ async function readGuide(value, channelIds) {
   return guideByChannel(new TextDecoder().decode(bytes), channelIds, response.url || url);
 }
 
+function manifestRoot(link) {
+  const url = webLink(link.trim().replace(/^stremio:\/\//i, "https://"));
+  if (!url || /[?#]/.test(url)) throw new Error("Use a configured Stremio manifest URL");
+  return url.replace(/\/+$/, "").replace(/\/manifest\.json$/, "");
+}
+
+async function stremioJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function stremioChannels(link, limit, chosen) {
+  const root = manifestRoot(link);
+  const manifest = await stremioJson(`${root}/manifest.json`);
+  const guideDay = new Date().toISOString().slice(0, 10);
+  const channels = new Map();
+  const catalogs = (manifest.catalogs ?? []).filter((catalog) => catalog.type === "tv" && catalog.id &&
+    !(catalog.extra ?? []).some((extra) => extra.isRequired && extra.name !== "date"));
+  const wanted = chosen.length ? catalogs.filter((catalog) => chosen.includes(catalog.id)) :
+    [catalogs.find((catalog) => catalog.id === "all") ?? catalogs[0]].filter(Boolean);
+  if (!wanted.length) throw new Error("This manifest has no matching TV catalog");
+  for (const catalog of wanted) {
+    const extras = catalog.extra ?? [];
+    const epg = extras.some((extra) => extra.name === "date");
+    const route = `${root}/catalog/tv/${encodeURIComponent(catalog.id)}`;
+    const result = await stremioJson(`${route}${epg ? `/date=${guideDay}` : ""}.json`);
+    for (const entry of result.metasDetailed ?? result.metas ?? []) {
+      if (!entry.id || !entry.name) continue;
+      const guide = (entry.videos ?? []).flatMap((programme) => {
+        const start = Math.floor(Date.parse(programme.startTime) / 1000);
+        const end = Math.floor(Date.parse(programme.endTime) / 1000);
+        const title = programme.title || programme.name;
+        return start < end && title ? [{ start, end, title, summary: programme.overview, thumb: webLink(programme.thumbnail, root) }] : [];
+      });
+      const older = channels.get(entry.id);
+      const channel = {
+        title: entry.name, guideId: entry.epgChannelId, group: catalog.name, tags: entry.genres,
+        logo: webLink(entry.logo || entry.poster, root), number: String(entry.channelNumber ?? ""),
+        key: `stremio:${new URL(root).hostname}:${manifest.id}:${entry.id}`, root, entry: entry.id,
+        guide: guide.length ? guide : older?.guide,
+      };
+      if (older) channels.set(entry.id, { ...older, guide: channel.guide });
+      else if (channels.size < limit) channels.set(entry.id, channel);
+    }
+  }
+  return [...channels.values()];
+}
+
+async function channelLinks(channel) {
+  if (channel.url) return [{ url: channel.url }];
+  const { streams } = await stremioJson(`${channel.root}/stream/tv/${encodeURIComponent(channel.entry)}.json`);
+  return (streams ?? []).flatMap((stream) => {
+    const url = webLink(stream.url);
+    const headers = stream.behaviorHints?.proxyHeaders?.request ?? {};
+    // A rewritten HLS playlist hands its child links to FFmpeg without private headers.
+    return url && !Object.keys(headers).length ? [{ url }] : [];
+  });
+}
+
+function channelGroups(channels, owncast) {
+  const result = new Map();
+  for (const channel of channels) {
+    const key = owncast ? `owncast:${channel.url}` : channel.guideId || channel.key || channel.url;
+    const group = result.get(key);
+    if (group) group.push(channel);
+    else result.set(key, [channel]);
+  }
+  return result;
+}
+
+async function sportsGuide(config, warnings) {
+  const schedule = new Map();
+  if (!config.sports_key || !config.sports_channels?.length) return schedule;
+  const names = new Map();
+  for (const entry of config.sports_channels) {
+    const [external, local] = entry.split("|").map((part) => part.trim().toLowerCase());
+    if (!external || !local) throw new Error("Each sports channel match needs its broadcaster and Rex channel separated by |");
+    names.set(external, local);
+  }
+  const follows = (config.sports_follows ?? []).map((name) => name.trim().toLowerCase()).filter(Boolean);
+  const base = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(config.sports_key)}`;
+  const eventNames = new Map();
+  for (let day = 0; day < 3; day += 1) {
+    const date = new Date(Date.now() + day * 86400000).toISOString().slice(0, 10);
+    try {
+      const { tvevents } = await stremioJson(`${base}/eventstv.php?d=${date}`);
+      for (const row of tvevents ?? []) {
+        const key = names.get(String(row.idChannel)) ?? names.get(row.strChannel?.toLowerCase());
+        const title = row.strEvent;
+        if (!key || !title) continue;
+        if (follows.length) {
+          let words = title.toLowerCase();
+          if (!follows.some((follow) => words.includes(follow)) && /^\d+$/.test(row.idEvent)) {
+            if (!eventNames.has(row.idEvent)) {
+              const { events } = await stremioJson(`${base}/lookupevent.php?id=${row.idEvent}`);
+              eventNames.set(row.idEvent, events?.[0]?.strLeague?.toLowerCase() ?? "");
+            }
+            words += ` ${eventNames.get(row.idEvent)}`;
+          }
+          if (!follows.some((follow) => words.includes(follow))) continue;
+        }
+        const stamp = row.strTimeStamp || `${row.dateEvent} ${row.strTime}`;
+        const start = Math.floor(Date.parse(stamp.replace(" ", "T").replace(/(?<=\d\d:\d\d:\d\d)$/, "Z")) / 1000);
+        if (!Number.isFinite(start) || start < Date.now() / 1000 - 7200) continue;
+        if (!schedule.has(key)) schedule.set(key, []);
+        const channel = schedule.get(key);
+        if (!channel.some((entry) => entry.start === start)) channel.push({ start, title, categories: ["Sports", row.strSport].filter(Boolean) });
+      }
+    } catch (error) {
+      warnings.push(`TheSportsDB guide for ${date}: ${error.message}`);
+    }
+  }
+  for (const entries of schedule.values()) {
+    entries.sort((a, b) => a.start - b.start);
+    for (const [index, entry] of entries.entries()) entry.end = Math.min(entry.start + 7200, entries[index + 1]?.start ?? Infinity);
+  }
+  return schedule;
+}
+
 // Where a channel plays from, read again at each sync so a stream that is gone leaves the
 // lineup: a master playlist cut to its best variant, or the stream's own media playlist.
 async function streamOf(url) {
@@ -192,56 +312,76 @@ export default {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Maximum channels must be between 1 and 100");
     if (!Number.isInteger(first) || first < 1 || first > 99999) throw new Error("First channel number must be between 1 and 99999");
     const owncast = config.source === "owncast";
-    if (!owncast && !config.playlist) throw new Error("Set M3U playlist URL first");
-    const playlist = await getText(owncast ? OWNCAST : config.playlist, owncast ? "Owncast Directory" : "M3U playlist");
+    const playlists = owncast ? [OWNCAST] : [config.playlist, ...(config.playlists ?? [])].filter(Boolean);
+    const manifests = owncast ? [] : config.live_addons ?? [];
+    if (!playlists.length && !manifests.length) throw new Error("Set an M3U playlist or Stremio Live TV manifest URL first");
     const group = config.group?.trim().toLowerCase();
-    const channels = m3u(playlist.text, playlist.base).filter((channel) => !group ||
-      (owncast ? channel.tags?.includes(group) : channel.group?.toLowerCase() === group));
     const warnings = [];
-    let guides = new Map();
-    if (!owncast && config.guide) {
+    const channels = [];
+    for (const url of new Set(playlists)) {
       try {
-        guides = await readGuide(config.guide, new Set(channels.map((channel) => channel.guideId).filter(Boolean)));
+        const playlist = await getText(url, owncast ? "Owncast Directory" : "M3U playlist");
+        channels.push(...m3u(playlist.text, playlist.base));
       } catch (error) {
-        warnings.push(`XMLTV guide: ${error.message}; the channels are synced without a guide`);
+        warnings.push(error.message);
       }
     }
+    for (const url of new Set(manifests)) {
+      try {
+        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? []));
+      } catch (error) {
+        warnings.push(`Stremio Live TV: ${error.message}`);
+      }
+    }
+    const selected = channels.filter((channel) => !group || channel.group?.toLowerCase() === group ||
+      channel.tags?.some((tag) => tag.toLowerCase() === group));
+    const guides = new Map();
+    const ids = new Set(selected.map((channel) => channel.guideId).filter(Boolean));
+    for (const url of owncast ? [] : new Set([config.guide, ...(config.guides ?? [])].filter(Boolean))) {
+      try {
+        for (const [id, guide] of await readGuide(url, ids)) if (!guides.has(id)) guides.set(id, guide);
+      } catch (error) {
+        warnings.push(`XMLTV guide: ${error.message}; the channels are synced without a guide from this URL`);
+      }
+    }
+    const sports = await sportsGuide(config, warnings);
     const prior = storage.get(PLAYBACK);
     const assigned = storage.get(`numbers:${first}`) ?? {};
-    const numbers = new Set(channels.map((channel) => channel.number).filter((number) => channelNumber.test(number ?? "")));
+    const groups = channelGroups(selected, owncast);
+    const numbers = new Set([...groups.values()].map(([channel]) => channel.number).filter((number) => channelNumber.test(number ?? "")));
     const used = new Set(Object.values(assigned));
-    const seen = new Set();
     const current = {};
     const items = [];
     let next = first;
     const slot = 6 * 60 * 60;
     const now = Math.floor(Date.now() / 1000 / slot) * slot;
-    for (const channel of channels) {
-      const { title, guideId, url } = channel;
-      const id = hash("sha256", owncast ? `owncast:${url}` : guideId || url);
-      if (seen.has(id)) continue;
-      let stream;
-      try {
-        stream = await streamOf(url);
-      } catch (error) {
-        warnings.push(`${title}: ${error.message}`);
-        continue;
-      }
+    for (const [key, variants] of groups) {
+      const [channel] = variants;
+      const { title, guideId } = channel;
+      const id = hash("sha256", key);
       const previous = prior?.current?.[id] ?? prior?.previous?.[id];
-      let probe = same(previous, stream) ? previous.probe : undefined;
-      if (!probe) {
+      let playable;
+      for (const variant of variants) {
         try {
-          probe = await ffprobe(source(stream));
+          for (const link of await channelLinks(variant)) {
+            try {
+              const stream = await streamOf(link.url);
+              const probe = same(previous, stream) ? previous.probe : await ffprobe(source(stream));
+              if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) throw new Error("expected a live HLS stream");
+              playable = { ...stream, probe };
+              break;
+            } catch (error) {
+              if (/not available/.test(error.message)) throw error;
+              warnings.push(`${title}: the stream could not be checked: ${error.message}`);
+            }
+          }
         } catch (error) {
           if (/not available/.test(error.message)) throw new Error(`Channels can't be checked: ${error.message}`);
-          warnings.push(`${title}: the stream could not be checked: ${error.message}`);
-          continue;
+          warnings.push(`${title}: ${error.message}`);
         }
+        if (playable) break;
       }
-      if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) {
-        warnings.push(`${title}: expected a live HLS stream`);
-        continue;
-      }
+      if (!playable) continue;
       let number = channel.number;
       if (!channelNumber.test(number ?? "") || items.some((item) => item.channel.number === number)) {
         number = assigned[id];
@@ -251,13 +391,18 @@ export default {
           used.add(number);
         }
       }
-      seen.add(id);
-      current[id] = { ...stream, probe };
-      const programme = owncast ? [0, 1, 2, 3].map((step) => ({
+      current[id] = { ...playable, variants: variants.map(({ url, root, entry }) => ({ url, root, entry })) };
+      let programme = owncast ? [0, 1, 2, 3].map((step) => ({
         start: now + step * slot, end: now + (step + 1) * slot, title,
-      })) : guides.get(guideId);
+      })) : guides.get(guideId) ?? variants.find((variant) => variant.guide?.length)?.guide;
+      const fixtures = [number, guideId, title].map((value) => sports.get(value?.toLowerCase())).find(Boolean);
+      if (fixtures) {
+        const listings = programme ?? [];
+        programme = [...listings, ...fixtures.filter((event) => !listings.some((show) => show.start < event.end && event.start < show.end))]
+          .sort((a, b) => a.start - b.start);
+      }
       items.push({
-        id, path: `iptv/${id}.m3u8`, name: title, display: { title, thumb: channel.logo }, media_info: probe,
+        id, path: `iptv/${id}.m3u8`, name: title, display: { title, thumb: channel.logo }, media_info: playable.probe,
         channel: { number, title, guide: programme },
       });
       if (items.length === limit) break;
@@ -279,12 +424,20 @@ export default {
     const before = storage.get("playback");
     const channel = playback?.current?.[id] ?? playback?.previous?.[id] ?? before?.current?.[id] ?? before?.previous?.[id];
     if (!channel) throw new Error("This channel is no longer in the playlist");
-    try {
-      const stream = await streamOf(channel.url);
-      return stream.playlist ? { playlist: stream.playlist } : { url: stream.url };
-    } catch (error) {
-      console.warn(`${channel.url}: ${error.message}; playing the playlist from the last sync`);
-      return channel.playlist ? { playlist: channel.playlist } : { url: channel.url };
+    for (const variant of channel.variants ?? [{ url: channel.url }]) {
+      try {
+        for (const link of await channelLinks(variant)) {
+          try {
+            const stream = await streamOf(link.url);
+            return stream.playlist ? { playlist: stream.playlist } : { url: stream.url };
+          } catch (error) {
+            console.warn(`IPTV stream: ${error.message}`);
+          }
+        }
+      } catch (error) {
+        console.warn(`IPTV source: ${error.message}`);
+      }
     }
+    return channel.playlist ? { playlist: channel.playlist } : { url: channel.url };
   },
 };

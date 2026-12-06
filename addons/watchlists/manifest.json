@@ -1,0 +1,19 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "watchlists",
+  "name": "Watchlist Sync",
+  "version": "1.0.0",
+  "description": "Keep Plex collections in list order with titles from Trakt, MDBList and Simkl.",
+  "host": "0.11",
+  "hosts": ["api.trakt.tv", "api.mdblist.com", "api.simkl.com"],
+  "refresh_minutes": 360,
+  "config": [
+    {"key": "lists", "label": "Lists to follow", "type": "list", "default": [], "help": "Enter Collection name | public list URL. Use Trakt, MDBList or a Simkl custom-list URL."},
+    {"key": "trakt_id", "label": "Trakt app client ID", "type": "secret"},
+    {"key": "trakt_token", "label": "Trakt access token for private lists", "type": "secret"},
+    {"key": "mdblist_key", "label": "MDBList API key", "type": "secret"},
+    {"key": "simkl_id", "label": "Simkl app client ID", "type": "secret"},
+    {"key": "simkl_token", "label": "Simkl PRO or VIP access token", "type": "secret"},
+    {"key": "limit", "label": "Titles per collection", "type": "number", "default": 100}
+  ]
+}
