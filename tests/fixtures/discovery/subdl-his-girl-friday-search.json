@@ -1,0 +1,21 @@
+{
+  "status": true,
+  "subtitles": [
+    {
+      "lang": "English",
+      "language": "EN",
+      "hi": false,
+      "fps": "23.976",
+      "release_name": "His.Girl.Friday.1940.2160p.UHD.Blu-ray.DoVi.HDR10.HEVC.DTS-HD.MA.2.0",
+      "unpack_files": [
+        {
+          "language": "EN",
+          "format": "srt",
+          "hi": false,
+          "release_name": "His.Girl.Friday.1940.2160p.UHD.Blu-ray.DoVi.HDR10.HEVC.DTS-HD.MA.2.0",
+          "url": "/subtitle/2ToEAkHaSW/Mzwn0krx4Y?api_key=REDACTED"
+        }
+      ]
+    }
+  ]
+}

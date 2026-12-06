@@ -53,8 +53,10 @@ async function subdl(query, selected, key) {
     const files = Array.isArray(entry.unpack_files) && entry.unpack_files.length ? entry.unpack_files : [entry];
     return files.flatMap((file) => {
       const lang = selected.find((tag) => LANGUAGES[tag][0] === String(file.language ?? file.lang ?? entry.lang).toUpperCase());
-      if (!lang || !episodeMatch(file, query) || !/^\/subtitle\/[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(file.url ?? "")) return [];
-      return [{ id: `subdl:${file.url.slice(10)}`, lang, provider: "SubDL", release: file.release_name ?? entry.release_name,
+      // SubDL can embed an API key in file URLs. The download uses the configured key in a header.
+      const path = typeof file.url === "string" ? file.url.split("?")[0] : "";
+      if (!lang || !episodeMatch(file, query) || !/^\/subtitle\/[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(path)) return [];
+      return [{ id: `subdl:${path.slice(10)}`, lang, provider: "SubDL", release: file.release_name ?? entry.release_name,
         format: file.format, hi: Boolean(file.hi ?? entry.hi), fps: entry.fps ? Number(entry.fps) : undefined }];
     });
   });

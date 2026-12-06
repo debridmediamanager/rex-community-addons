@@ -107,6 +107,19 @@ test("SubDL unpacked season archives only offer files for the exact episode", as
   });
 });
 
+test("SubDL offers results whose download links carry an API key in the query", async (t) => {
+  const recorded = await fixture("subdl-his-girl-friday-search");
+  t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => recorded }));
+  const ctx = { config: { subdl_key: "fixture" } };
+  const [answer] = await subtitles.subtitles({ type: "movie", imdb: "tt0032599", languages: ["en"] }, ctx);
+  const file = recorded.subtitles[0].unpack_files[0];
+  const path = file.url.split("?")[0];
+  assert.equal(answer.id, `subdl:${path.slice(10)}`);
+  assert.deepEqual(subtitles.subtitle(answer.id, ctx), {
+    url: `https://dl.subdl.com${path}`, headers: { "X-API-Key": "fixture" },
+  });
+});
+
 test("SubSource looks up the requested season by IMDb before listing that episode's subtitles", async (t) => {
   t.mock.method(globalThis, "fetch", async (url, { headers }) => {
     const request = new URL(url);
