@@ -1,0 +1,63 @@
+{
+ "Items": [
+  {
+   "Name": "Episode 1",
+   "Id": "456aac72ac2b0ff548783b3ea86447fb",
+   "Type": "Episode",
+   "IsFolder": false,
+   "SeriesId": "ce585edc87b26968c6b9abba8d2ca135",
+   "SeriesName": "Pioneer One",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 1,
+   "ProviderIds": {
+    "Imdb": "tt1834084",
+    "Tmdb": "748770"
+   },
+   "PremiereDate": "2009-09-07T00:00:00.0000000Z",
+   "ImageTags": {
+    "Primary": "62f8f21af1753ff7c97568d50c236683"
+   },
+   "Overview": "As a supplement feature reporter, NG CHOI NI, CHARLIE is heading for an interview.  On her way, the interviewee informs her that the interview has to be rescheduled.  CHARLIE creates another gimmick as a replacement and gets help from her mother LO SUI LAI since LAI is a splendid cookery teacher. Being an Agricultural Officer, NG MAN TAK attends the Farmfest as a representative and LAI is there to support her husband.  LAI receives a phone call from her sister LO SUI MEI and learns that she feels dizzy. LAI rushes there promptly but finds LAI grabbing the sale goods.  CHARLIE fails to carry out the celebrity interview and is denounced severely by her boss LAW CHI WAI.  CHARLIE is upset to find that WAI seems to be a lot more lenient towards her colleague LAU TAT YAN, RYAN.  MEI owns a florist and has a regular customer FLORA who works as a TV producer\u2026\u2026",
+   "MediaSources": [
+    {
+     "Id": "456aac72ac2b0ff548783b3ea86447fb",
+     "Name": "Pioneer One S01E01",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/shows/Pioneer One/Season 01/Pioneer One S01E01.mkv"
+    }
+   ]
+  },
+  {
+   "Name": "Episode 2 / Episode 3",
+   "Id": "1a5f7d55fb488fe60284d218d750da20",
+   "Type": "Episode",
+   "IsFolder": false,
+   "SeriesId": "ce585edc87b26968c6b9abba8d2ca135",
+   "SeriesName": "Pioneer One",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 2,
+   "IndexNumberEnd": 3,
+   "ProviderIds": {
+    "Imdb": "tt1835555",
+    "Tmdb": "748771"
+   },
+   "PremiereDate": "2009-09-08T00:00:00.0000000Z",
+   "ImageTags": {
+    "Primary": "1c80cc7c764edaf376ea39dfeb989800"
+   },
+   "Overview": "WAI suddenly informs CHARLIE that apart from her daily supplement work, she has to take up the work from the entertainment edition as well.  LI SHING KEI, BILL sees that his girlfriend CHARLIE is really upset.  He tries hard to cheer her up during lunch.  Holding a concurrent post in the paparazzi team, CHARLIE gets hurt while tracking for news.  Not to worry her mother, CHARLIE asks MEI to accompany her to see a doctor.  MEI wants to take this chance and make LAI stay back for the culinary show.  Yet it does not work that way, TAK and LAI are going for their cruise holiday.  MEI moves over to the NG family and takes care of CHARLIE.  MEI assumes a false identity as CHARLIE and communicates with BILL.  She makes BILL bring along flowers and breakfast to visit CHARLIE.  When MEI and CHARLIE dine out, MEI bumps into her old-time suitor GILBERT\u2026 / When CHARLIE is back to the office in the morning, all her colleagues have been working overnight while RYAN is sleeping on the chairs.  WAI asks RYAN to go home and take a rest; it makes CHARLIE feel that the boss is partial to RYAN. WAI always goes against CHARLIE at work and even makes use of her to queue up at the clinic for his mother.  WAI wants CHARLIE to interview a celebrity whom will join the annual banquet of the company. MEI is familiar with that kind of lifestyle and agrees to accompany CHARLIE to attend the banquet.  When seeing MEI, WAI is deeply attracted by her beauty and wants to get to know her.  While out for tracking, CHARLIE has an accident and fails to take any photographs.  With a deviation from the norm, WAI does not blame CHARLIE at all.  A colleague complains to BILL that a third party is trying to woo his girlfriend.  It makes BILL worry that CHARLIE may have some other admirers too\u2026",
+   "MediaSources": [
+    {
+     "Id": "1a5f7d55fb488fe60284d218d750da20",
+     "Name": "Pioneer One S01E02-E03",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/shows/Pioneer One/Season 01/Pioneer One S01E02-E03.mkv"
+    }
+   ]
+  }
+ ],
+ "TotalRecordCount": 2,
+ "StartIndex": 0
+}

@@ -1,0 +1,109 @@
+{
+ "Items": [
+  {
+   "Name": "Big Buck Bunny",
+   "Id": "0c19a6f54d50d8bbbba00f8f4325de45",
+   "Type": "Movie",
+   "IsFolder": false,
+   "ProviderIds": {
+    "Imdb": "tt1254207",
+    "Tmdb": "10378"
+   },
+   "PremiereDate": "2008-04-10T00:00:00.0000000Z",
+   "ImageTags": {
+    "Thumb": "ae847d28e09e85df066f19ef9de7472c",
+    "Primary": "ef22e2b30f3c1925dfc06f78439efe1b",
+    "Logo": "e19e475c915a39368e60dd78924c1710"
+   },
+   "Overview": "A rabbit & three rodents.",
+   "MediaSources": [
+    {
+     "Id": "0c19a6f54d50d8bbbba00f8f4325de45",
+     "Name": "Big Buck Bunny (2008)",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/movies/Big Buck Bunny (2008)/Big Buck Bunny (2008).mkv"
+    }
+   ]
+  },
+  {
+   "Name": "Elephants Dream",
+   "Id": "6bf5f78bef5b9012fd35e823865364db",
+   "Type": "Movie",
+   "IsFolder": false,
+   "ProviderIds": {
+    "Imdb": "tt0807840",
+    "Tmdb": "9761"
+   },
+   "PremiereDate": "2006-03-24T00:00:00.0000000Z",
+   "ImageTags": {
+    "Primary": "005fc239f1813e50a81bb437836e0240",
+    "Logo": "7c8b31898475f7c58d05cae19fa0e277"
+   },
+   "Overview": "Elephants Dream is the story of two strange characters exploring a capricious and seemingly infinite machine. The elder, Proog, acts as a tour-guide and protector, happily showing off the sights and dangers of the machine to his initially curious but increasingly skeptical protege Emo. As their journey unfolds we discover signs that the machine is not all Proog thinks it is, and his guiding takes on a more desperate aspect.  Elephants Dream is a story about communication and fiction, made purposefully open-ended as the world\u2019s first 3D animated \u201cOpen movie\u201d. The film itself is released under the Creative Commons license, along with the entirety of the production files used to make it (roughly 7 Gigabytes of data). The software used to make the movie is the free/open source animation suite Blender along with other open source software, thus allowing the movie to be remade, remixed and re-purposed with only a computer and the data on the DVD or download.",
+   "PartCount": 2,
+   "MediaSources": [
+    {
+     "Id": "6bf5f78bef5b9012fd35e823865364db",
+     "Name": "Elephants Dream (2006) - part1",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/movies/Elephants Dream (2006)/Elephants Dream (2006) - part1.mkv"
+    }
+   ]
+  },
+  {
+   "Name": "Home Clip",
+   "Id": "5bb6a1cd7318765cc4302271e979d1c6",
+   "Type": "Movie",
+   "IsFolder": false,
+   "ProviderIds": {},
+   "ImageTags": {
+    "Primary": "44223c3e633289bf31c4f2b7b5827232"
+   },
+   "MediaSources": [
+    {
+     "Id": "5bb6a1cd7318765cc4302271e979d1c6",
+     "Name": "Home Clip (2020)",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/movies/Home Clip (2020)/Home Clip (2020).mkv"
+    }
+   ]
+  },
+  {
+   "Name": "Sintel",
+   "Id": "caa4ab6504e352396ce27a3fdc291d57",
+   "Type": "Movie",
+   "IsFolder": false,
+   "ProviderIds": {
+    "Imdb": "tt1727587",
+    "Tmdb": "45745"
+   },
+   "PremiereDate": "2010-09-30T00:00:00.0000000Z",
+   "ImageTags": {
+    "Logo": "b033b6689e0feee15e0b3833457965f4",
+    "Primary": "a075a37eaa9640ca1c58f3a9baced20e"
+   },
+   "Overview": "A wandering warrior finds an unlikely friend in the form of a young dragon. The two develop a close bond, until one day the dragon is snatched away. She then sets out on a relentless quest to reclaim her friend, finding in the end that her quest exacts a far greater price than she had ever imagined.",
+   "MediaSources": [
+    {
+     "Id": "caa4ab6504e352396ce27a3fdc291d57",
+     "Name": "1080p",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/movies/Sintel (2010)/Sintel (2010) - 1080p.mkv"
+    },
+    {
+     "Id": "da186af084246d41e6381e67ada3fa40",
+     "Name": "360p",
+     "Protocol": "File",
+     "Container": "mkv",
+     "Path": "/media/movies/Sintel (2010)/Sintel (2010) - 360p.mkv"
+    }
+   ]
+  }
+ ],
+ "TotalRecordCount": 4,
+ "StartIndex": 0
+}

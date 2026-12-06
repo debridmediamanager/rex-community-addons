@@ -1,0 +1,18 @@
+{
+ "Items": [
+  {
+   "Name": "Pioneer One",
+   "Id": "ce585edc87b26968c6b9abba8d2ca135",
+   "Type": "Series",
+   "IsFolder": true,
+   "ProviderIds": {
+    "Imdb": "tt1748166",
+    "Tmdb": "30945",
+    "Tvdb": "170551"
+   },
+   "ImageTags": {}
+  }
+ ],
+ "TotalRecordCount": 1,
+ "StartIndex": 0
+}

@@ -37,23 +37,37 @@ function providerIds(values) {
   return Object.keys(ids).length ? ids : undefined;
 }
 
-function artworkUrl(item, base, scope) {
+function artworkUrl(item, base, scope, sync) {
   if (!base || !item?.ImageTags?.Primary || !ITEM_ID.test(item.Id)) return undefined;
   const tag = item.ImageTags.Primary;
   const key = hash("sha256", `${scope}:${item.Id}:${tag}`);
-  storage.set(`artwork:${key}`, { scope, id: item.Id, tag });
+  storage.set(`artwork:${key}`, { scope, id: item.Id, tag, sync });
   return `${base}${key}`;
+}
+
+function extension(media) {
+  const container = media?.Container?.split(",")[0];
+  return /^[a-z\d]{2,6}$/i.test(container ?? "") ? container.toLowerCase() : "mp4";
+}
+
+// Forgets the pictures no title of this sync used, once its last page is in.
+function prune(sync) {
+  for (const key of storage.keys("artwork:")) {
+    if (storage.get(key)?.sync !== sync) storage.delete(key);
+  }
 }
 
 export default {
   async items({ config, cursor, artwork_url }) {
     const { scope, get } = connection(config);
-    const { libraries, offset } = cursor ?? { libraries: await libraryIds(config, get), offset: 0 };
+    const { libraries, offset, sync } = cursor ?? { libraries: await libraryIds(config, get), offset: 0, sync: Date.now() };
     const [library, ...remaining] = libraries;
     if (!library) throw new Error("Jellyfin has no accessible libraries");
     const listing = await get("/Items", {
       ParentId: library, Recursive: "true", IncludeItemTypes: "Movie,Episode", Fields: "Overview,ProviderIds,MediaSources",
       StartIndex: offset, Limit: PAGE_SIZE, SortBy: "SortName,DateCreated", EnableTotalRecordCount: "true",
+      // Without it, films in a collection are listed as the collection, which is no film.
+      CollapseBoxSetItems: "false",
     });
     if (!Array.isArray(listing.Items)) throw new Error("Jellyfin returned an invalid title list");
     const shows = new Map();
@@ -69,25 +83,36 @@ export default {
       const episode = item.Type === "Episode";
       if (episode && (!ITEM_ID.test(item.SeriesId ?? "") || !Number.isInteger(item.ParentIndexNumber) || !(item.IndexNumber > 0))) continue;
       const media = item.MediaSources?.find((source) => source.Protocol === "File") ?? item.MediaSources?.[0];
-      const container = media?.Container?.split(",")[0];
-      const extension = /^[a-z\d]{2,6}$/i.test(container ?? "") ? container.toLowerCase() : "mp4";
       const series = shows.get(item.SeriesId);
       const showKey = episode ? `${scope}-${item.SeriesId}` : undefined;
       const ids = providerIds(episode ? series?.ProviderIds : item.ProviderIds);
-      const show = episode ? { title: series?.Name ?? item.SeriesName, summary: series?.Overview, poster: artworkUrl(series, artwork_url, scope) } : undefined;
+      const show = episode ? { title: series?.Name ?? item.SeriesName, summary: series?.Overview, poster: artworkUrl(series, artwork_url, scope, sync) } : undefined;
       const date = item.PremiereDate?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-      const id = `${scope}:${item.Id}:${encodeURIComponent(media?.Id ?? "")}`;
-      items.push({
-        id, path: `${episode ? "jellyfin-shows" : "jellyfin-movies"}/${showKey ?? scope}/${item.Id}.${extension}`,
+      const folder = `${episode ? "jellyfin-shows" : "jellyfin-movies"}/${showKey ?? scope}`;
+      const release = episode ? `jellyfin:${showKey}:${item.ParentIndexNumber}` : undefined;
+      const title = {
         kind: episode ? "episode" : "movie", ids, name: showKey ?? item.Name,
-        release: episode ? `jellyfin:${showKey}:${item.ParentIndexNumber}` : undefined,
         season: episode ? item.ParentIndexNumber : undefined, episode: episode ? item.IndexNumber : undefined,
-        display: { title: item.Name, summary: item.Overview, date, thumb: artworkUrl(item, artwork_url, scope), show },
-      });
+        episode_end: episode && Number.isInteger(item.IndexNumberEnd) && item.IndexNumberEnd > item.IndexNumber ? item.IndexNumberEnd : undefined,
+        display: { title: item.Name, summary: item.Overview, date, thumb: artworkUrl(item, artwork_url, scope, sync), show },
+      };
+      items.push({ id: `${scope}:${item.Id}:${encodeURIComponent(media?.Id ?? "")}`, path: `${folder}/${item.Id}.${extension(media)}`, release, ...title });
+      // Each other version is a file of its own, in a release of its own, so rex offers it as
+      // another version of the title its ids name. Without ids rex would show it as a title of
+      // its own, so it is left out.
+      for (const version of ids ? item.MediaSources ?? [] : []) {
+        if (version === media || !ITEM_ID.test(version.Id ?? "") || version.Protocol !== "File") continue;
+        items.push({
+          id: `${scope}:${item.Id}:${encodeURIComponent(version.Id)}`, path: `${folder}/${item.Id}.${version.Id}.${extension(version)}`,
+          release: `jellyfin:${showKey ?? scope}:${item.Id}:${version.Id}`, ...title,
+        });
+      }
     }
     const nextOffset = offset + listing.Items.length;
     const more = listing.Items.length > 0 && (Number.isFinite(listing.TotalRecordCount) ? nextOffset < listing.TotalRecordCount : listing.Items.length === PAGE_SIZE);
-    return { items, next: more ? { libraries, offset: nextOffset } : remaining.length ? { libraries: remaining, offset: 0 } : null };
+    const next = more ? { libraries, offset: nextOffset, sync } : remaining.length ? { libraries: remaining, offset: 0, sync } : null;
+    if (!next) prune(sync);
+    return { items, next };
   },
 
   open(id, { config }) {

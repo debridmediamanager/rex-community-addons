@@ -200,7 +200,9 @@ when the host provides it.
 Enter the server URL and an API key. Choose library names or IDs, or leave the list empty to import
 movies and episodes from the server's libraries. In Plex, open **Jellyfin Movies** or **Jellyfin
 Shows**. Rex reads the media bytes from Jellyfin when you play. Plex manages viewing progress for
-the imported titles.
+the imported titles. Films in collections are imported too. A title Jellyfin has in several
+versions arrives as one title with each version, when it has TMDB or IMDb ids; a file holding
+several episodes is placed on its first. A film split into several files plays its first file only.
 
 ## LibreTranslate Subtitles
 
