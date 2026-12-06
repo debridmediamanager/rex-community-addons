@@ -127,7 +127,8 @@ Use the country code, language or station name settings to find stations in Radi
 example, enter `Power POP` as a station name. You can tune to the imported stations in Plex Live TV.
 It takes audio-only HLS streams at their highest bitrate, lists a station once when Radio Browser
 has it under two links to the same stream, and each station keeps its channel number across syncs.
-Playback uses FFmpeg on the rex server.
+A station whose link isn't an audio-only HLS stream is left out, and when none plays the app says
+why for the first few. Playback uses FFmpeg on the rex server.
 
 ## LibriVox
 

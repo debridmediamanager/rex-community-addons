@@ -19,12 +19,13 @@ async function rig(t, { without = [] } = {}) {
     streams[url] = await fixture(`${name}-master.m3u8`);
   }
   t.mock.method(globalThis, "fetch", async (url) => {
-    if (url.startsWith("https://de1.api.radio-browser.info/json/stations/search?")) {
+    if (/^https:\/\/(all|de1)\.api\.radio-browser\.info\/json\/stations\/search\?/.test(url)) {
       return { ok: true, status: 200, url, json: async () => search };
     }
     const body = streams[url];
     if (body === undefined) throw new Error(`unexpected fetch ${url}`);
-    return { ok: true, status: 200, url, text: async () => body };
+    // Each of these servers names its playlists so (2026-12-06), letio's too, whose links don't end in .m3u8.
+    return { ok: true, status: 200, url, headers: { "content-type": "application/vnd.apple.mpegurl" }, text: async () => body };
   });
   return search;
 }
@@ -131,4 +132,66 @@ test("open() cuts the master afresh, for variant links that changed since the sy
   assert.match(opened.playlist, /^https:\/\/hlshrinfo\.akamaized\.net\/hls\/live\/2016539\/hrinfo\/192\/seglist\.m3u8\?hdnts=exp=1796600000~hmac=0f1e2d$/m);
   answer = undefined;
   assert.match((await radio.open(HR_INFO)).playlist, /^https:\/\/hlshrinfo\.akamaized\.net\/hls\/live\/2016539\/hrinfo\/192\/seglist\.m3u8$/m);
+});
+
+// A station whose link answers an endless stream rather than a playlist, as Rock Antenne's
+// Icecast server does (its real headers, captured 2026-12-06), with HR Info's Radio Browser entry.
+test("a stream that is no playlist is not read: its link goes to ffprobe", async (t) => {
+  const search = JSON.parse(await fixture("radio-browser-search.json")).slice(0, 1);
+  const ROCK = "https://stream.rockantenne.de/rockantenne/stream/mp3";
+  search[0] = { ...search[0], url_resolved: ROCK };
+  const headers = Object.fromEntries((await fixture("rockantenne-mp3.headers")).split("\n")
+    .filter((line) => /^[\w-]+:/.test(line)).map((line) => line.split(/:\s*/, 2)).map(([name, value]) => [name.toLowerCase(), value]));
+  let read = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes(".api.radio-browser.info/")) return { ok: true, status: 200, url, json: async () => search };
+    assert.equal(url, ROCK);
+    return { ok: true, status: 200, url: "https://s4-webradio.rockantenne.de/rockantenne/stream/mp3", headers, text: async () => {
+      read += 1;
+      throw new Error("the body is over 16 MB");
+    } };
+  });
+  storing();
+  globalThis.ffprobe = async (input) => {
+    assert.equal(input, ROCK);
+    return { format: { format_name: "mp3" }, streams: [{ codec_type: "audio", codec_name: "mp3" }] };
+  };
+  const error = await radio.items({ config: { count: 10 }, last_sync: null }).then(() => null, (thrown) => thrown);
+  assert.equal(read, 0, "the MP3 stream's body was read");
+  assert.match(error?.message ?? "", /HR Info: expected a live HLS stream/);
+});
+
+// nl1 and at1 no longer resolve (tests/fixtures/radio/radio-browser-dns.txt); de1 is the one
+// server Radio Browser's SRV record lists, so with it down 1.1.1 had no server at all.
+test("Radio Browser is asked through a name every live server answers to", async (t) => {
+  const search = JSON.parse(await fixture("radio-browser-search.json"));
+  const streams = { [search[0].url_resolved]: await fixture("hr-info-master.m3u8") };
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const host = new URL(url).hostname;
+    if (host.endsWith(".api.radio-browser.info")) {
+      asked.push(host);
+      if (host === "all.api.radio-browser.info") return { ok: true, status: 200, url, json: async () => search.slice(0, 1) };
+      if (host === "de1.api.radio-browser.info") return { ok: false, status: 503, url, json: async () => ({}) };
+      throw new Error(`Connection Failed: failed to lookup address information: ${host}`);
+    }
+    return { ok: true, status: 200, url, headers: { "content-type": "application/x-mpegURL" }, text: async () => streams[url] };
+  });
+  storing();
+  probing();
+  const { items } = await radio.items({ config: { count: 10 }, last_sync: null });
+  assert.deepEqual(items.map((item) => item.name), ["HR Info"]);
+  assert.equal(asked[0], "all.api.radio-browser.info");
+});
+
+test("when no station plays, the error says why the first ones were left out", async (t) => {
+  const search = JSON.parse(await fixture("radio-browser-search.json"));
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.includes(".api.radio-browser.info/")) return { ok: true, status: 200, url, json: async () => search };
+    return { ok: false, status: 404, url, headers: {}, text: async () => "" };
+  });
+  storing();
+  probing();
+  await assert.rejects(radio.items({ config: { count: 10 }, last_sync: null }),
+    /No playable audio-only HLS radio stations matched your settings: HR Info: the stream answered HTTP 404; Antena 2 \(AAC\): the stream answered HTTP 404; Emisora Atlántico 1070 AM: the stream answered HTTP 404 \(and \d+ more\)/);
 });

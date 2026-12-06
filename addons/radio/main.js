@@ -1,4 +1,6 @@
-const SERVERS = ["de1.api.radio-browser.info", "nl1.api.radio-browser.info", "at1.api.radio-browser.info"];
+// all.api.radio-browser.info names every server Radio Browser runs (its DNS answers with each of
+// them); de1 is the one its SRV record lists. nl1 and at1 no longer resolve (2026-12-06).
+const SERVERS = ["all.api.radio-browser.info", "de1.api.radio-browser.info"];
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 function webLink(value, base) {
@@ -51,11 +53,27 @@ function bestVariant(text, base) {
   return ["#EXTM3U", ...head, ...kept, best.line, best.uri, ""].join("\n");
 }
 
+// Whether an answer is a playlist to read: an HLS type, text, or a link to an .m3u8 whose server
+// names no type or a generic one. Anything else is a stream itself (Icecast MP3, AAC), whose body
+// never ends: reading it would hold the sync until 16 MB had arrived.
+function isPlaylist(response, url) {
+  const type = String(response.headers?.["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (type.includes("mpegurl") || type.startsWith("text/")) return true;
+  let path = "";
+  try {
+    path = new URL(response.url || url).pathname;
+  } catch {
+    // Not a link to judge by its path.
+  }
+  return /\.m3u8?$/i.test(path) && (!type || type === "application/octet-stream");
+}
+
 // Where a station plays from, read again at each sync: its master cut to the best variant, or
-// its own media playlist.
+// its own media playlist. A stream that isn't a playlist is not read: its link goes to ffprobe.
 async function streamOf(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
+  if (!isPlaylist(response, url)) return { url };
   const text = await response.text();
   if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
   const playlist = bestVariant(text, response.url || url);
@@ -142,9 +160,15 @@ export default {
             continue;
           }
         }
-        if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0 ||
-            !probe.streams?.some((stream) => stream.codec_type === "audio") ||
-            probe.streams?.some((stream) => stream.codec_type === "video")) continue;
+        if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) {
+          warnings.push(`${title}: expected a live HLS stream`);
+          continue;
+        }
+        if (!probe.streams?.some((stream) => stream.codec_type === "audio") ||
+            probe.streams?.some((stream) => stream.codec_type === "video")) {
+          warnings.push(`${title}: not an audio-only station`);
+          continue;
+        }
 
         numbers[id] ??= `900.${++next}`;
         current[id] = { ...stream, probe };
@@ -160,7 +184,11 @@ export default {
       }
       if (page.length < query.limit) break;
     }
-    if (!items.length) throw new Error("No playable audio-only HLS radio stations matched your settings");
+    if (!items.length) {
+      const shown = warnings.slice(0, 3).join("; ");
+      const more = warnings.length > 3 ? ` (and ${warnings.length - 3} more)` : "";
+      throw new Error(`No playable audio-only HLS radio stations matched your settings${shown ? `: ${shown}${more}` : ""}`);
+    }
     // Numbers of stations the search no longer reaches are forgotten; last_number keeps them from
     // being given to another station.
     storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([station]) => reached.has(station))));
