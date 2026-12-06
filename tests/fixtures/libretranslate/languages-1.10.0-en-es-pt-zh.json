@@ -1,0 +1,22 @@
+[
+ {
+  "code": "en",
+  "name": "English"
+ },
+ {
+  "code": "zh-Hans",
+  "name": "Chinese"
+ },
+ {
+  "code": "zh-Hant",
+  "name": "Chinese (traditional)"
+ },
+ {
+  "code": "pt",
+  "name": "Portuguese"
+ },
+ {
+  "code": "es",
+  "name": "Spanish"
+ }
+]
