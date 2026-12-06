@@ -1,0 +1,21 @@
+{
+ "server": "LibreTranslate 1.10.0 (2026-12-06)",
+ "translations": {
+  "es": {
+   "Wait\\hhere\\nplease, my friend.": "Espera, amigo mío.",
+   "First line. Second line.": "Primera línea. Segunda línea.",
+   "Where are you going so late at night?": "¿Adónde vas tan tarde por la noche?",
+   "Wait": "Espera",
+   "here": "aquí",
+   "please, my friend.": "por favor, amigo mío."
+  },
+  "ja": {
+   "I don't think that the car is red.": "車が赤くなっているとは思いません.",
+   "Walter, I am getting married tomorrow.": "ウォルター, 私は明日結婚しています.",
+   "I don't think that": "考えない",
+   "the car is red.": "車は赤です.",
+   "Walter, I am getting": "ウォルター, 私は取得しています",
+   "married tomorrow.": "明日結婚."
+  }
+ }
+}
