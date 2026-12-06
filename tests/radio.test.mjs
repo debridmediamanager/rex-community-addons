@@ -111,3 +111,24 @@ test("a station the search no longer finds loses its number; the others keep the
   assert.equal(state.get("numbers")[HR_INFO], undefined);
   assert.deepEqual(Object.keys(state.get("numbers")).sort(), second.items.map((item) => item.id).sort());
 });
+
+test("open() cuts the master afresh, for variant links that changed since the sync", async (t) => {
+  const search = await rig(t);
+  storing();
+  probing();
+  await radio.items({ config: { count: 10 }, last_sync: null });
+  const synced = await fixture("hr-info-master.m3u8");
+  // The same master as a CDN that signs its links answers it later: a token on each variant.
+  const later = synced.replace(/seglist\.m3u8/g, "seglist.m3u8?hdnts=exp=1796600000~hmac=0f1e2d");
+  let answer = later;
+  t.mock.restoreAll();
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, search.find((station) => station.stationuuid === HR_INFO).url_resolved);
+    if (answer === undefined) throw new Error("Connection Failed: connection timed out");
+    return { ok: true, status: 200, url, text: async () => answer };
+  });
+  const opened = await radio.open(HR_INFO);
+  assert.match(opened.playlist, /^https:\/\/hlshrinfo\.akamaized\.net\/hls\/live\/2016539\/hrinfo\/192\/seglist\.m3u8\?hdnts=exp=1796600000~hmac=0f1e2d$/m);
+  answer = undefined;
+  assert.match((await radio.open(HR_INFO)).playlist, /^https:\/\/hlshrinfo\.akamaized\.net\/hls\/live\/2016539\/hrinfo\/192\/seglist\.m3u8$/m);
+});

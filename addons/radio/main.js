@@ -170,14 +170,22 @@ export default {
     return { items, warnings };
   },
 
-  open(id) {
+  // The master is cut again at each open: its variant links can carry session or expiry tokens
+  // (Pluto's, CDN-signed ones) that the copy stored at the last sync, hours ago, no longer
+  // passes. The cut picks the same variant as the probe did; the stored copy is kept for when
+  // the stream doesn't answer.
+  async open(id) {
     const playback = storage.get(PLAYBACK);
-    const station = playback?.current?.[id] ?? playback?.previous?.[id];
-    if (station) return station.playlist ? { playlist: station.playlist } : { url: station.url };
-    // Stored before the playlists were cut, until the next sync.
+    // Or stored before the playlists were cut, until the next sync.
     const before = storage.get("playback");
-    const old = before?.current?.[id] ?? before?.previous?.[id];
-    if (!old) throw new Error("This station is no longer in the selection");
-    return { url: old.url };
+    const station = playback?.current?.[id] ?? playback?.previous?.[id] ?? before?.current?.[id] ?? before?.previous?.[id];
+    if (!station) throw new Error("This station is no longer in the selection");
+    try {
+      const stream = await streamOf(station.url);
+      return stream.playlist ? { playlist: stream.playlist } : { url: stream.url };
+    } catch (error) {
+      console.warn(`${station.url}: ${error.message}; playing the playlist from the last sync`);
+      return station.playlist ? { playlist: station.playlist } : { url: station.url };
+    }
   },
 };
