@@ -22,6 +22,8 @@ app, or remove the addon and install it from here.
 | Stremio addons | Films and series from your Stremio addons' catalogs, played from your stream addons' links |
 | YouTube | Your YouTube playlists (Liked videos, Watch later, your own) and any playlist you link, each a playlist in Plex, played from YouTube up to 1080p |
 | Spotify | Your Spotify library (Liked Songs, your playlists, saved albums) as music in Plexamp and the Plex apps, each song played as its recording on YouTube |
+| PeerTube | Public channel videos as shows in a PeerTube library in Plex |
+| Podcasts | Public audio RSS feeds as albums in a Podcasts library in Plex and Plexamp |
 
 ## Stremio addons
 
@@ -85,6 +87,23 @@ song in several playlists is there once.
   not Plex's, so there are no artist bios or similar artists; a song shows
   under its album's first artist; lyrics aren't brought. Playlists you follow that went private are
   left out.
+
+## PeerTube
+
+Paste public channel links in **PeerTube channel links**, for example
+`https://framatube.org/c/joinpeertube`. Each channel becomes a show, with one season per
+publication year. The addon includes the latest 25 recordings per channel by default. Change
+**Latest videos per channel** to keep up to 200. Videos stream from their PeerTube server, using
+a direct video file when available or HLS otherwise. HLS playback needs FFmpeg on the rex server.
+
+## Podcasts
+
+Paste the publisher's public audio RSS feed in **Podcast RSS feed links**, for example
+`https://feed.syntax.fm/rss`. Each podcast becomes an album, ordered newest episode first, in
+the **Podcasts** music library. Plex and Plexamp stream the episode audio from the links in the
+feed. **Latest episodes per podcast** defaults to 25 and can be set as high as 200.
+
+The addon reads RSS feeds up to 16 MB with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures.
 
 ## Writing addons
 

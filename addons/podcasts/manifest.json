@@ -1,0 +1,15 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "podcasts",
+  "name": "Podcasts",
+  "version": "1.0.0",
+  "description": "Listen to public audio podcasts in Plex and Plexamp. Paste their RSS feeds and each show becomes an album with its latest episodes.",
+  "host": "0.8",
+  "hosts": ["*"],
+  "directories": [{"name": "podcasts", "music": "Podcasts"}],
+  "config": [
+    {"key": "feeds", "label": "Podcast RSS feed links", "type": "list", "required": true, "help": "Paste public RSS feed links from the publishers."},
+    {"key": "count", "label": "Latest episodes per podcast", "type": "number", "default": 25, "help": "Between 1 and 200."}
+  ],
+  "refresh_minutes": 360
+}
