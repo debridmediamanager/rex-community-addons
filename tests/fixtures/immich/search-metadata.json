@@ -1,0 +1,49 @@
+{
+ "assets": {
+  "total": 4,
+  "count": 4,
+  "items": [
+   {
+    "id": "0c0a37b4-78ae-4ec3-81ce-9bfb8c45c228",
+    "type": "VIDEO",
+    "originalFileName": "hike_h264.mp4",
+    "localDateTime": "2019-01-02T10:00:00.000Z",
+    "fileCreatedAt": "2019-01-02T10:00:00.000Z",
+    "exifInfo": {
+     "description": ""
+    }
+   },
+   {
+    "id": "c1bd86f1-86d7-4917-8cad-e8fd9a99fe10",
+    "type": "VIDEO",
+    "originalFileName": "beach_hevc_1080p.mp4",
+    "localDateTime": "2019-07-04T10:00:00.000Z",
+    "fileCreatedAt": "2019-07-04T10:00:00.000Z",
+    "exifInfo": {
+     "description": ""
+    }
+   },
+   {
+    "id": "2d8fd2ea-2377-4744-974d-69e206f651cb",
+    "type": "VIDEO",
+    "originalFileName": "party_h264.mp4",
+    "localDateTime": "2020-03-01T10:00:00.000Z",
+    "fileCreatedAt": "2020-03-01T10:00:00.000Z",
+    "exifInfo": {
+     "description": ""
+    }
+   },
+   {
+    "id": "b065954b-decc-4f94-92d4-bc7cb95f2b7f",
+    "type": "VIDEO",
+    "originalFileName": "race_hevc.mp4",
+    "localDateTime": "2021-01-01T00:00:00.000Z",
+    "fileCreatedAt": "2021-01-01T00:00:00.000Z",
+    "exifInfo": {
+     "description": ""
+    }
+   }
+  ],
+  "nextPage": null
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "status": 403,
+ "body": {
+  "message": "Missing required permission: asset.download"
+ }
+}

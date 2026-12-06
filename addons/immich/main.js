@@ -25,13 +25,23 @@ function albumId(value, albums) {
   return matches[0].id;
 }
 
+// Whether the key may read an asset's original file (asset.download): a one-byte read of it.
+async function mayDownload(api, headers, asset) {
+  const response = await fetch(`${api}/assets/${asset}/original`, { headers: { ...headers, Range: "bytes=0-0" } });
+  if (response.status === 403) return false;
+  if (!response.ok) throw new Error(`Immich /assets/${asset}/original answered ${response.status}`);
+  return true;
+}
+
 function dateOf(asset) {
   return (asset.localDateTime || asset.fileCreatedAt || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0];
 }
 
 export default {
   async items({ config, cursor, artwork_url }) {
-    const { scope, request } = connection(config);
+    const { api, scope, headers, request } = connection(config);
+    const sync = cursor?.sync ?? Date.now();
+    let original = cursor?.original;
     let remaining = cursor?.albums;
     if (!remaining) {
       const albums = await request("/albums");
@@ -54,7 +64,7 @@ export default {
     const show = { title: album.albumName, summary: album.description || undefined };
     if (artwork_url && UUID.test(album.albumThumbnailAssetId ?? "")) {
       const key = hash("sha256", `${scope}:${album.albumThumbnailAssetId}`);
-      storage.set(`artwork:${key}`, { scope, asset: album.albumThumbnailAssetId });
+      storage.set(`artwork:${key}`, { scope, asset: album.albumThumbnailAssetId, sync });
       show.poster = `${artwork_url}${key}`;
     }
     const key = `${scope}-${selected}`;
@@ -67,12 +77,25 @@ export default {
       const date = dateOf(asset);
       const season = date ? Number(date.slice(0, 4)) : 1;
       const sequence = `sequence:${key}:${season}`;
-      let episode = storage.get(`episode:${id}:${season}`);
+      // What open() plays, fixed the first time a video is listed so its probe stays true: its
+      // original when the key may download it. A video an older version listed (it has an
+      // episode number) keeps Immich's playback copy it was probed with.
+      let play = storage.get(`play:${id}`)?.mode;
+      if (!play) {
+        if (storage.keys(`episode:${id}:`).length) play = "playback";
+        else {
+          original ??= await mayDownload(api, headers, asset.id);
+          play = original ? "original" : "playback";
+        }
+      }
+      storage.set(`play:${id}`, { mode: play, sync });
+      const saved = storage.get(`episode:${id}:${season}`);
+      let episode = typeof saved === "number" ? saved : saved?.episode;
       if (episode === undefined) {
         episode = (storage.get(sequence) ?? 0) + 1;
         storage.set(sequence, episode);
-        storage.set(`episode:${id}:${season}`, episode);
       }
+      storage.set(`episode:${id}:${season}`, { episode, sync });
       const title = asset.originalFileName?.replace(/\.[^.]+$/, "") || "Untitled video";
       items.push({
         id, path: `immich/${key}/${asset.id}.mp4`, kind: "episode", name: key, season, episode,
@@ -80,14 +103,22 @@ export default {
         display: { title, date, summary: asset.exifInfo?.description || undefined, show },
       });
     }
-    return { items, next: nextPage ? { albums: remaining, page: nextPage } : next.length ? { albums: next } : null };
+    const following = nextPage ? { albums: remaining, page: nextPage, sync, original } : next.length ? { albums: next, sync, original } : null;
+    // The last page is in: forget what belonged to videos and albums no longer listed.
+    if (!following) {
+      for (const prefix of ["episode:", "play:", "artwork:"]) {
+        for (const stale of storage.keys(prefix)) if (storage.get(stale)?.sync !== sync) storage.delete(stale);
+      }
+    }
+    return { items, next: following };
   },
 
-  open(id, { config }) {
+  async open(id, { config }) {
     const { api, scope, headers } = connection(config);
     const [server, album, asset] = id.split(":");
     if (server !== scope || !UUID.test(album ?? "") || !UUID.test(asset ?? "")) throw new Error("This video is not on the configured Immich server");
-    return { url: `${api}/assets/${asset}/video/playback`, headers };
+    const play = storage.get(`play:${id}`)?.mode ?? (await mayDownload(api, headers, asset) ? "original" : "playback");
+    return { url: `${api}/assets/${asset}/${play === "original" ? "original" : "video/playback"}`, headers };
   },
 
   artwork(key, { config }) {

@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "immich",
   "name": "Immich Home Videos",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Watch home videos from selected Immich albums as shows in Plex.",
   "host": "0.8",
   "artwork": true,
@@ -10,7 +10,7 @@
   "directories": [{"name": "immich", "shows": "Immich Home Videos"}],
   "config": [
     {"key": "server", "label": "Immich server URL", "type": "host", "required": true},
-    {"key": "api_key", "label": "Immich API key", "type": "secret", "required": true, "help": "Grant album.read and asset.view permissions."},
+    {"key": "api_key", "label": "Immich API key", "type": "secret", "required": true, "help": "Grant album.read, asset.read and asset.view, and asset.download to play the original files. Without asset.download, videos play Immich's converted copies."},
     {"key": "albums", "label": "Albums to import", "type": "list", "required": true, "help": "Use exact album names or album IDs."}
   ],
   "refresh_minutes": 360

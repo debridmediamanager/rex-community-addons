@@ -173,8 +173,10 @@ artwork relay. On older builds, Plex can still look up covers for releases with 
 
 ## Immich Home Videos
 
-Enter your Immich URL, an API key with `album.read`, `asset.read`, and `asset.view`, and the names
-or IDs of the albums you want. Each album becomes a show with its videos grouped by recording year.
+Enter your Immich URL, an API key with `album.read`, `asset.read`, `asset.view` and `asset.download`,
+and the names or IDs of the albums you want. With `asset.download`, videos play from their original
+files; without it, from the copies Immich converts for its own players, often 720p. A video keeps
+the file it was first imported with. Each album becomes a show with its videos grouped by recording year.
 The first import numbers videos in date order. Subsequent imports keep the existing episode numbers.
 Album covers use the authenticated artwork relay when the host provides it.
 
