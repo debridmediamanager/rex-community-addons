@@ -38,3 +38,30 @@ test("LibreTranslate translates into Brazilian Portuguese when the server has it
 test("LibreTranslate translates into Norwegian for no, nor and nb", async (t) => {
   for (const to of ["no", "nor", "nb"]) assert.equal(await target(t, "libretranslate.com-languages.json", to), "nb", to);
 });
+
+// A subtitle of two rows is one sentence: translated row by row, "I don't think that / the car is
+// red." became "No lo creo / el coche está rojo." ("I don't believe it / the car is red"). The
+// server's answers are LibreTranslate 1.10.0's (translate-1.10.0-en-es.json).
+test("LibreTranslate translates a subtitle's rows as one sentence and keeps its rows", async (t) => {
+  const { translations } = await fixture("translate-1.10.0-en-es.json");
+  const languages = await fixture("languages-1.10.0-en-es-pt-zh.json");
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (link, options) => {
+    if (link.endsWith("/languages")) return { ok: true, status: 200, json: async () => languages };
+    const body = JSON.parse(options.body);
+    asked.push(...body.q);
+    return { ok: true, status: 200, json: async () => ({ translatedText: body.q.map((text) => translations[text]) }) };
+  });
+  const { lines } = await libretranslate.translate({ from: "en", to: "es", lines: [
+    { id: "1", text: "I don't think that\nthe car is red." },
+    { id: "2", text: "<i>Walter, I am getting\nmarried tomorrow.</i>" },
+    { id: "3", text: "- Hi.\n- Hello." },
+  ] }, { config });
+  assert.deepEqual(lines, [
+    { id: "1", text: "No creo que el\ncoche sea rojo." },
+    { id: "2", text: "<i>Walter, me voy\na casar mañana.</i>" },
+    // Two speakers stay two translations.
+    { id: "3", text: "- Hola.\n- Hola." },
+  ]);
+  assert.deepEqual(asked, ["I don't think that the car is red.", "Walter, I am getting married tomorrow.", "- Hi.", "- Hello."]);
+});

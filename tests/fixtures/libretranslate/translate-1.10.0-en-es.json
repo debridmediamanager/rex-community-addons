@@ -1,0 +1,13 @@
+{
+  "_provenance": "LibreTranslate 1.10.0 (en, es, de models) on zen, 2026-12-06: POST /translate format text, en to es, each q as sent and its translatedText.",
+  "translations": {
+    "I don't think that the car is red.": "No creo que el coche sea rojo.",
+    "I don't think that": "No lo creo",
+    "the car is red.": "el coche está rojo.",
+    "Walter, I am getting married tomorrow.": "Walter, me voy a casar mañana.",
+    "Walter, I am getting": "Walter, estoy recibiendo",
+    "married tomorrow.": "casado mañana.",
+    "- Hi.": "- Hola.",
+    "- Hello.": "- Hola."
+  }
+}
