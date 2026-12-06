@@ -1,8 +1,6 @@
 const PAGE_SIZE = 25;
-// WMA and MKA are left out: rex-addons names a probed file by its container (.asf, .mkv), which
-// rex takes for a video, never a track.
-// rex takes these as audio. WMA and Matroska audio need rex-addons from 2026-12-06 on, which keeps a
-// track's extension: an older one renames them .asf and .mkv, which rex refuses as video.
+// The formats rex takes as audio. WMA and Matroska audio need rex-addons from 2026-12-06 on, which
+// keeps a track's extension: an older one renames them .asf and .mkv, which rex refuses as video.
 const AUDIO = new Set(["flac", "mp3", "m4a", "aac", "ogg", "wav", "aif", "aiff", "ape", "wv", "dsf", "wma", "mka"]);
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
