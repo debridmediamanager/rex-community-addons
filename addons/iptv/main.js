@@ -12,6 +12,52 @@ function webLink(value, base) {
   }
 }
 
+// rex converts a live channel by kind (FFmpeg's first video and first audio stream), so a master
+// playlist handed over whole plays its first variant: 360p on ARD's, nothing at all where that
+// one has no picture size. The master is cut to its best variant: the largest picture (a variant
+// without a size never wins over one with it), then the highest bandwidth, with only the
+// renditions (audio, subtitles) of that variant's groups, every link absolute.
+function bestVariant(text, base) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines[0] !== "#EXTM3U") return undefined;
+  const head = [];
+  const media = [];
+  let best;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.startsWith("#EXT-X-STREAM-INF:")) {
+      const uri = webLink(lines[i + 1], base);
+      i += 1;
+      if (!uri) continue;
+      const [, width = 0, height = 0] = /RESOLUTION=(\d+)x(\d+)/.exec(line) ?? [];
+      const pixels = Number(width) * Number(height);
+      const bandwidth = Number(/[:,]BANDWIDTH=(\d+)/.exec(line)?.[1] ?? 0);
+      if (!best || pixels > best.pixels || (pixels === best.pixels && bandwidth > best.bandwidth)) {
+        best = { line, uri, pixels, bandwidth };
+      }
+    } else if (line.startsWith("#EXT-X-MEDIA:")) {
+      media.push(line);
+    } else if (/^#EXT-X-(VERSION|INDEPENDENT-SEGMENTS)\b/.test(line)) {
+      head.push(line);
+    }
+  }
+  if (!best) return undefined;
+  const kept = [];
+  for (const line of media) {
+    const type = /[:,]TYPE=([A-Z-]+)/.exec(line)?.[1];
+    const group = /[:,]GROUP-ID="([^"]*)"/.exec(line)?.[1];
+    if (!type || group === undefined || new RegExp(`[:,]${type}="([^"]*)"`).exec(best.line)?.[1] !== group) continue;
+    const uri = /URI="([^"]*)"/.exec(line)?.[1];
+    if (uri === undefined) {
+      kept.push(line);
+      continue;
+    }
+    const absolute = webLink(uri, base);
+    if (absolute) kept.push(line.replace(/URI="[^"]*"/, `URI="${absolute}"`));
+  }
+  return ["#EXTM3U", ...head, ...kept, best.line, best.uri, ""].join("\n");
+}
+
 function m3u(text, base) {
   if (!/^\s*#EXTM3U\b/i.test(text)) throw new Error("Expected an extended M3U playlist");
   const channels = [];
@@ -61,8 +107,17 @@ function xmlTime(value) {
   return Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${seconds}${hours ? `${hours}:${minutes}` : "Z"}`) / 1000;
 }
 
+// Whether a guide is a whole XMLTV document: <tv> at its start and </tv> at its end. A regular
+// expression over the whole text runs out of memory in rex-addons on a guide over a few MB.
+function completeGuide(text) {
+  const start = text.slice(0, 4096).replace(/^\uFEFF/, "")
+    .replace(/^\s*(?:<\?xml[^>]*\?>\s*|<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*/i, "");
+  const end = text.lastIndexOf("</tv>");
+  return /^<tv[\s>]/.test(start) && end >= 0 && !text.slice(end + 5).trim();
+}
+
 function guideByChannel(text, channelIds, base) {
-  if (!/<tv(?:\s[^>]*)?>[\s\S]*<\/tv>\s*$/.test(text)) throw new Error("Expected a complete XMLTV guide in XML format");
+  if (!completeGuide(text)) throw new Error("Expected a complete XMLTV guide in XML format");
   const guides = new Map();
   const now = Date.now() / 1000;
   for (const [, attrs, entry] of text.matchAll(/<programme\s+([^>]*)>([\s\S]*?)<\/programme\s*>/g)) {
@@ -101,6 +156,35 @@ async function getText(value, label) {
   }
 }
 
+// The guide, or why it can't be read: a guide that fails leaves the channels without one.
+async function readGuide(value, channelIds) {
+  const url = webLink(value);
+  if (!url) throw new Error("Use an HTTP or HTTPS XMLTV guide URL");
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const bytes = await response.bytes();
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    throw new Error("compressed (.gz) guides aren't supported; use the guide's XML URL");
+  }
+  return guideByChannel(new TextDecoder().decode(bytes), channelIds, response.url || url);
+}
+
+// Where a channel plays from, read again at each sync so a stream that is gone leaves the
+// lineup: a master playlist cut to its best variant, or the stream's own media playlist.
+async function streamOf(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
+  const text = await response.text();
+  if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
+  const playlist = bestVariant(text, response.url || url);
+  return playlist ? { url, playlist } : { url };
+}
+
+const source = (stream) => (stream.playlist ? { playlist: stream.playlist } : stream.url);
+const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
+// Stored channels: raised when what a probe is made of changes, so each channel is probed again.
+const PLAYBACK = "playback:2";
+
 export default {
   async items({ config, last_sync }) {
     const limit = config.count;
@@ -113,16 +197,22 @@ export default {
     const group = config.group?.trim().toLowerCase();
     const channels = m3u(playlist.text, playlist.base).filter((channel) => !group ||
       (owncast ? channel.tags?.includes(group) : channel.group?.toLowerCase() === group));
-    const guide = !owncast && config.guide ? await getText(config.guide, "XMLTV guide") : undefined;
-    const guides = guide ? guideByChannel(guide.text, new Set(channels.map((channel) => channel.guideId).filter(Boolean)), guide.base) : new Map();
-    const prior = storage.get("playback");
+    const warnings = [];
+    let guides = new Map();
+    if (!owncast && config.guide) {
+      try {
+        guides = await readGuide(config.guide, new Set(channels.map((channel) => channel.guideId).filter(Boolean)));
+      } catch (error) {
+        warnings.push(`XMLTV guide: ${error.message}; the channels are synced without a guide`);
+      }
+    }
+    const prior = storage.get(PLAYBACK);
     const assigned = storage.get(`numbers:${first}`) ?? {};
     const numbers = new Set(channels.map((channel) => channel.number).filter((number) => channelNumber.test(number ?? "")));
     const used = new Set(Object.values(assigned));
     const seen = new Set();
     const current = {};
     const items = [];
-    const warnings = [];
     let next = first;
     const slot = 6 * 60 * 60;
     const now = Math.floor(Date.now() / 1000 / slot) * slot;
@@ -130,13 +220,21 @@ export default {
       const { title, guideId, url } = channel;
       const id = hash("sha256", owncast ? `owncast:${url}` : guideId || url);
       if (seen.has(id)) continue;
+      let stream;
+      try {
+        stream = await streamOf(url);
+      } catch (error) {
+        warnings.push(`${title}: ${error.message}`);
+        continue;
+      }
       const previous = prior?.current?.[id] ?? prior?.previous?.[id];
-      let probe = previous?.url === url ? previous.probe : undefined;
+      let probe = same(previous, stream) ? previous.probe : undefined;
       if (!probe) {
         try {
-          probe = await ffprobe(url);
-        } catch {
-          warnings.push(`${title}: the stream could not be checked`);
+          probe = await ffprobe(source(stream));
+        } catch (error) {
+          if (/not available/.test(error.message)) throw new Error(`Channels can't be checked: ${error.message}`);
+          warnings.push(`${title}: the stream could not be checked: ${error.message}`);
           continue;
         }
       }
@@ -154,7 +252,7 @@ export default {
         }
       }
       seen.add(id);
-      current[id] = { url, probe };
+      current[id] = { ...stream, probe };
       const programme = owncast ? [0, 1, 2, 3].map((step) => ({
         start: now + step * slot, end: now + (step + 1) * slot, title,
       })) : guides.get(guideId);
@@ -166,14 +264,19 @@ export default {
     }
     if (!items.length) throw new Error("No playable live HLS channels were found in the selected M3U playlist");
     storage.set(`numbers:${first}`, assigned);
-    storage.set("playback", { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
+    storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
+    storage.delete("playback");
     return { items, warnings };
   },
 
   open(id) {
-    const playback = storage.get("playback");
-    const channel = playback?.current[id] ?? playback?.previous?.[id];
-    if (!channel) throw new Error("This channel is no longer in the playlist");
-    return { url: channel.url };
+    const playback = storage.get(PLAYBACK);
+    const channel = playback?.current?.[id] ?? playback?.previous?.[id];
+    if (channel) return channel.playlist ? { playlist: channel.playlist } : { url: channel.url };
+    // Stored before the playlists were cut, until the next sync.
+    const before = storage.get("playback");
+    const old = before?.current?.[id] ?? before?.previous?.[id];
+    if (!old) throw new Error("This channel is no longer in the playlist");
+    return { url: old.url };
   },
 };

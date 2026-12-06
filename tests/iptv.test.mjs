@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const { default: iptv } = await import(process.env.REX_TEST_IPTV_SOURCE || "../addons/iptv/main.js");
+const fixture = (name) => readFile(new URL(`./fixtures/iptv/${name}`, import.meta.url));
+
+globalThis.hash = (algorithm, value) => createHash(algorithm).update(value).digest("hex");
+
+const PLAYLIST = "https://example.org/de.m3u";
+const GUIDE = "https://example.org/guide.xml";
+const DAS_ERSTE = "https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8";
+const HR = "https://hrhls.akamaized.net/hls/live/2024525/hrhls/index.m3u8";
+const TAGESSCHAU = "https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8";
+const NOT_AVAILABLE = "ffprobe: ffprobe() is not available: rex-addons runs without --ffprobe";
+
+// Real playlists from iptv-org's German list (2026-12-06), served by a mocked fetch.
+async function rig(t, overrides = {}) {
+  const bodies = {
+    [PLAYLIST]: await fixture("iptv-org-de-excerpt.m3u"),
+    [DAS_ERSTE]: await fixture("daserste-master.m3u8"),
+    [HR]: await fixture("hr-fernsehen-master.m3u8"),
+    [TAGESSCHAU]: await fixture("tagesschau24-master.m3u8"),
+    ...overrides,
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const body = bodies[url];
+    if (body === undefined) throw new Error(`unexpected fetch ${url}`);
+    const status = typeof body === "number" ? body : 200;
+    const bytes = typeof body === "number" ? Buffer.alloc(0) : Buffer.from(body);
+    return {
+      ok: status === 200, status, url, headers: {},
+      text: async () => bytes.toString("utf8"),
+      bytes: async () => new Uint8Array(bytes),
+    };
+  });
+}
+
+// ffprobe of a live HLS link or of a playlist the addon wrote: a live probe with one video
+// stream per variant, in the order the playlist lists them, as ffprobe gives.
+function probing(fails = {}) {
+  const asked = [];
+  globalThis.ffprobe = async (input) => {
+    asked.push(input);
+    const key = typeof input === "string" ? input : "playlist";
+    if (fails[key]) throw new Error(fails[key]);
+    const text = typeof input === "string" ? "" : input.playlist;
+    const heights = [...text.matchAll(/RESOLUTION=\d+x(\d+)/g)].map(([, height]) => Number(height));
+    return {
+      format: { format_name: "hls" },
+      streams: [...(heights.length ? heights : [360]).map((height) => ({ codec_type: "video", height })), { codec_type: "audio" }],
+    };
+  };
+  return asked;
+}
+
+function storing() {
+  const state = new Map();
+  globalThis.storage = {
+    get: (key) => state.get(key),
+    set: (key, value) => (value === undefined ? state.delete(key) : state.set(key, structuredClone(value))),
+    delete: (key) => state.delete(key),
+  };
+  return state;
+}
+
+const config = (extra = {}) => ({ source: "custom", playlist: PLAYLIST, first_number: 500, count: 30, ...extra });
+const byTitle = (items, start) => items.find((item) => item.name.startsWith(start));
+
+test("Das Erste plays its 1080p variant, not the 360p one its master lists first", async (t) => {
+  await rig(t);
+  storing();
+  const asked = probing();
+  const { items } = await iptv.items({ config: config(), last_sync: null });
+  const opened = await iptv.open(byTitle(items, "Das Erste").id);
+  assert.ok(opened.playlist, "open() returns the cut playlist");
+  assert.match(opened.playlist, /^https:\/\/daserste-live\.ard-mcdn\.de\/daserste\/live\/hls\/int\/master1080p5000\.m3u8$/m);
+  assert.doesNotMatch(opened.playlist, /RESOLUTION=640x360/);
+  assert.equal(byTitle(items, "Das Erste").media_info.streams[0].height, 1080);
+  assert.ok(asked.some((input) => input.playlist === opened.playlist), "the probe is of what open() returns");
+});
+
+test("HR fernsehen plays its 720p primary variant with only that variant's renditions", async (t) => {
+  await rig(t);
+  storing();
+  probing();
+  const { items } = await iptv.items({ config: config(), last_sync: null });
+  const opened = await iptv.open(byTitle(items, "hr-fernsehen").id);
+  assert.ok(opened.playlist);
+  assert.match(opened.playlist, /^https:\/\/hrhls\.akamaized\.net\/hls\/live\/2024525\/hrhls\/master-720p-3200\.m3u8$/m);
+  assert.match(opened.playlist, /GROUP-ID="program_audio",URI="https:\/\/hrhls\.akamaized\.net\/hls\/live\/2024525\/hrhls\/master-audio1-1328\.m3u8"/);
+  assert.doesNotMatch(opened.playlist, /2024525-b|program_audio-b|I-FRAME/);
+  assert.equal(opened.playlist.match(/#EXT-X-STREAM-INF/g).length, 1);
+});
+
+test("a compressed guide leaves the channels without a guide, and says why", async (t) => {
+  await rig(t, { [GUIDE]: await fixture("epg.pw-DE-excerpt.xml.gz") });
+  storing();
+  probing();
+  const { items, warnings } = await iptv.items({ config: config({ guide: GUIDE }), last_sync: null });
+  assert.equal(items.length, 3);
+  assert.ok(warnings.some((line) => /XMLTV guide: compressed \(\.gz\) guides aren't supported/.test(line)), warnings.join("\n"));
+});
+
+test("a guide that fails to load leaves the channels without a guide", async (t) => {
+  await rig(t, { [GUIDE]: 503 });
+  storing();
+  probing();
+  const { items, warnings } = await iptv.items({ config: config({ guide: GUIDE }), last_sync: null });
+  assert.equal(items.length, 3);
+  assert.ok(warnings.some((line) => line.startsWith("XMLTV guide: HTTP 503")), warnings.join("\n"));
+});
+
+test("a listed stream that now answers 404 leaves the lineup at the next sync", async (t) => {
+  await rig(t);
+  storing();
+  probing();
+  const first = await iptv.items({ config: config(), last_sync: null });
+  assert.ok(byTitle(first.items, "hr-fernsehen"));
+  t.mock.restoreAll();
+  await rig(t, { [HR]: 404 });
+  const second = await iptv.items({ config: config(), last_sync: 1796574405 });
+  assert.equal(byTitle(second.items, "hr-fernsehen"), undefined);
+  assert.ok(second.warnings.some((line) => /hr-fernsehen.*HTTP 404/.test(line)), second.warnings.join("\n"));
+  assert.equal(second.items.length, 2);
+});
+
+test("a channel whose probe fails keeps the reason in its warning", async (t) => {
+  await rig(t);
+  storing();
+  globalThis.ffprobe = async (input) => {
+    if (typeof input === "string" ? input === TAGESSCHAU : /tagesschau/.test(input.playlist)) throw new Error("Server returned 403 Forbidden");
+    return { format: { format_name: "hls" }, streams: [{ codec_type: "video", height: 720 }] };
+  };
+  const { warnings } = await iptv.items({ config: config(), last_sync: null });
+  assert.ok(warnings.some((line) => /tagesschau24.*403 Forbidden/.test(line)), warnings.join("\n"));
+});
+
+test("without ffprobe the sync says ffprobe is missing", async (t) => {
+  await rig(t);
+  storing();
+  probing({ [DAS_ERSTE]: NOT_AVAILABLE, [HR]: NOT_AVAILABLE, [TAGESSCHAU]: NOT_AVAILABLE, playlist: NOT_AVAILABLE });
+  await assert.rejects(iptv.items({ config: config(), last_sync: null }), /ffprobe\(\) is not available/);
+});

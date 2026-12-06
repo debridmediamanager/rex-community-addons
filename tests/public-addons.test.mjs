@@ -24,12 +24,14 @@ test("Owncast channel attributes and tags survive directory sync", async (t) => 
   const stream = playlist.trim().split("\n").at(-1);
   const title = playlist.match(/tvg-ID="([^"]+)"/)[1];
   const state = new Map();
-  globalThis.storage = { get: (key) => state.get(key), set: (key, value) => state.set(key, value) };
-  globalThis.ffprobe = async (url) => {
-    assert.equal(url, stream);
+  const master = await fixture("owncast-newscentral-master.m3u8");
+  globalThis.storage = { get: (key) => state.get(key), set: (key, value) => state.set(key, value), delete: (key) => state.delete(key) };
+  globalThis.ffprobe = async (input) => {
+    assert.match(input.playlist, /^http:\/\/wf\.newscentral\.ng:9080\/hls\/0\/stream\.m3u8$/m);
     return { format: { format_name: "hls" } };
   };
   t.mock.method(globalThis, "fetch", async (url) => {
+    if (url === stream) return { ok: true, url, text: async () => master };
     assert.equal(url, "https://owncast.directory/api/iptv");
     return { ok: true, text: async () => playlist };
   });
@@ -38,5 +40,5 @@ test("Owncast channel attributes and tags survive directory sync", async (t) => 
   assert.equal(result.items[0].display.title, title);
   assert.ok(result.items[0].display.thumb.startsWith("http"));
   assert.equal(result.items[0].channel.guide[0].title, title);
-  assert.equal(iptv.open(result.items[0].id).url, stream);
+  assert.match(iptv.open(result.items[0].id).playlist, /^http:\/\/wf\.newscentral\.ng:9080\/hls\/0\/stream\.m3u8$/m);
 });

@@ -152,10 +152,12 @@ Enter an extended M3U playlist URL and, optionally, an XMLTV URL. The playlist c
 stream links. When the XMLTV guide and the M3U use the same channel IDs, the programmes appear in
 Plex Live TV. Enter a group to import only those channels. A private playlist, guide or stream
 host needs its address and port in **Local server address**. Use an XML guide that the URL serves
-as XML, including with HTTP compression. A downloadable `.gz` archive requires an XML URL instead.
+as XML, including with HTTP compression. A downloadable `.gz` archive isn't read: the channels then
+sync without a guide and the app says why, as they do when the guide fails to load.
 
-Live playback uses FFmpeg on the rex server. Channels use their M3U numbers when supplied, with
-unnumbered channels starting at 500 by default.
+Live playback uses FFmpeg on the rex server, at the best quality each stream offers. A stream that
+stops answering leaves the lineup at the next sync. Channels use their M3U numbers when supplied,
+with unnumbered channels starting at 500 by default.
 
 Choose **Owncast Directory** under **Channel source** to browse the directory's public live streams.
 You can filter by an Owncast tag such as `music` or `streaming`. The directory provides a live
