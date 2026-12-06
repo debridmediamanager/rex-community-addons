@@ -77,12 +77,58 @@ test("Audiobookshelf strips HTML from a description when the server has no plain
   assert.equal(tom.display.album.summary, 'Tom & Huck run away. It\'s "great".\nTwo\'s — company.');
 });
 
-test("Audiobookshelf forgets the covers of books no longer listed", async (t) => {
+// Changed deliberately (2026-12-06): 1.0.1 deleted every cover the last sync didn't list, also
+// when rex refused that sync and kept the books. A cover now goes once no sync has listed its book
+// for 30 days.
+test("Audiobookshelf keeps the cover of a book rex may still show, and forgets it after 30 days", async (t) => {
   await server(t);
   globalThis.storage = memory();
-  storage.set("artwork:gone", { scope: "x", id: "gone" });
+  const day = 24 * 60 * 60 * 1000;
+  const scope = hash("sha256", `http://${config.server}/api`);
+  storage.set("artwork:left-yesterday", { scope, id: "gone", sync: Date.now() - day });
+  storage.set("artwork:left-long-ago", { scope, id: "gone", sync: Date.now() - 31 * day });
   const items = await sync({ artwork_url: "http://host/.artwork/" });
   const used = [...new Set(items.map((item) => item.display.album.poster).filter(Boolean))].map((link) => `artwork:${link.split("/").at(-1)}`);
   assert.equal(used.length, 1);
-  assert.deepEqual(storage.keys("artwork:"), used);
+  assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday"].sort());
+  assert.ok(abs.artwork("left-yesterday", { config }), "the cover still answers");
+});
+
+// Every id held a hash of the address as typed, so a new address for the same server replaced
+// every track in rex. The address an install first synced is kept as its key.
+test("Audiobookshelf keeps every id when the server's address changes", async (t) => {
+  await server(t);
+  globalThis.storage = memory();
+  const scope = hash("sha256", `http://${config.server}/api`);
+  const before = (await sync()).map((item) => `${item.id} ${item.path}`);
+  assert.ok(before.every((line) => line.startsWith(`${scope}:`)), "an install from before keeps the ids it had");
+  const moved = { ...config, server: "https://books.example.lan/" };
+  const after = [];
+  let cursor;
+  do {
+    const page = await abs.items({ config: moved, cursor });
+    after.push(...page.items.map((item) => `${item.id} ${item.path}`));
+    cursor = page.next;
+  } while (cursor);
+  assert.deepEqual(after, before);
+  assert.match(abs.open(before[0].split(" ")[0], { config: moved }).url, /^https:\/\/books\.example\.lan\/api\/items\//);
+});
+
+// Recorded from Audiobookshelf 2.38.0 on 2026-12-06: a book of five files whose description has two
+// paragraphs and a <br>. Its descriptionPlain runs them together ('"Mississippi".Second
+// paragraphnew line'), and its WMA chapter was left out with no word.
+test("Audiobookshelf keeps a description's paragraphs and lists WMA chapters", async (t) => {
+  const [libraries, page, book] = await Promise.all(["libraries.json", "items-page0.json", "item-tom-sawyer-two-paragraphs.json"].map(fixture));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    const body = url.pathname === "/api/libraries" ? libraries
+      : url.pathname.endsWith("/items") ? { ...page, results: [{ id: book.id }], total: 1 } : book;
+    return { ok: true, status: 200, json: async () => body };
+  });
+  globalThis.storage = memory();
+  const tracks = await sync();
+  assert.equal(tracks[0].display.album.summary,
+    'Tom & Huck\'s adventures on the "Mississippi".\nSecond paragraph\nnew line — dash &bogus; �');
+  assert.deepEqual(tracks.map((track) => track.path.split(".").at(-1)), ["mp3", "mp3", "m4a", "ogg", "wma"]);
+  assert.equal(tracks.at(-1).display.title, "Chapter Five (wma)");
 });

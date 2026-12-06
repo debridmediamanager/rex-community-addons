@@ -1,8 +1,6 @@
 const PAGE_SIZE = 25;
-// WMA and MKA are left out: rex-addons names a probed file by its container (.asf, .mkv), which
-// rex takes for a video, never a track.
-// rex takes these as audio. WMA and Matroska audio need rex-addons from 2026-12-06 on, which keeps a
-// track's extension: an older one renames them .asf and .mkv, which rex refuses as video.
+// The formats rex takes as audio. WMA and Matroska audio need rex-addons from 2026-12-06 on, which
+// keeps a track's extension: an older one renames them .asf and .mkv, which rex refuses as video.
 const AUDIO = new Set(["flac", "mp3", "m4a", "aac", "ogg", "wav", "aif", "aiff", "ape", "wv", "dsf", "wma", "mka"]);
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
@@ -12,10 +10,11 @@ function connection(config) {
   const base = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
   const username = config.username?.trim();
   if (!config.api_key && (!username || !config.password)) throw new Error("Set your OpenSubsonic API key or username and password");
-  // The key of this server in every id. It was made from the user name, which an API key leaves
-  // out, so the first one made is kept: switching between a password and an API key keeps the ids.
-  const scopeKey = `scope:${base}`;
-  const scope = storage.get(scopeKey) ?? hash("sha256", `${base}\n${username ?? ""}`);
+  // The key of this server in every id, made from the address and user name as first synced and
+  // kept in storage: switching between a password and an API key, or to a new address for the
+  // same server, keeps every id. 1.2.0 kept one per address, under scope:<address>. Another
+  // server has other song ids, so its tracks get ids of their own under the same key all the same.
+  const scope = storage.get("scope") ?? storage.get(`scope:${base}`) ?? hash("sha256", `${base}\n${username ?? ""}`);
 
   function endpoint(method, query = {}) {
     const params = new URLSearchParams({ v: "1.16.1", c: "rex-addons", f: "json", ...query });
@@ -38,7 +37,7 @@ function connection(config) {
     return data;
   }
 
-  return { scope, scopeKey, endpoint, get };
+  return { scope, endpoint, get };
 }
 
 async function playlistPositions(get) {
@@ -62,6 +61,21 @@ async function playlistPositions(get) {
   return positions;
 }
 
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
+  }
+}
+
 function formatFor(song) {
   const suffix = song.suffix?.toLowerCase();
   if (["oga", "opus"].includes(suffix)) return "ogg";
@@ -71,8 +85,7 @@ function formatFor(song) {
 
 export default {
   async items({ config, cursor, artwork_url }) {
-    const { scope, scopeKey, get } = connection(config);
-    if (storage.get(scopeKey) === undefined) storage.set(scopeKey, scope);
+    const { scope, get } = connection(config);
     const offset = typeof cursor === "number" ? cursor : cursor?.offset ?? 0;
     const sync = cursor?.sync ?? Date.now();
     const positionsKey = `playlists:${scope}`;
@@ -83,6 +96,10 @@ export default {
     }
     const result = await get("getAlbumList2", { type: "alphabeticalByArtist", size: PAGE_SIZE, offset });
     if (!result.albumList2) throw new Error("OpenSubsonic returned an invalid album list");
+    if (storage.get("scope") === undefined) {
+      storage.set("scope", scope);
+      for (const key of storage.keys("scope:")) storage.delete(key);
+    }
     const albums = result.albumList2.album ?? [];
     const items = [];
     const warnings = [];
@@ -127,8 +144,8 @@ export default {
       }
     }
     const next = albums.length === PAGE_SIZE ? { offset: offset + albums.length, sync } : null;
-    // The last page is in: forget the covers no album uses now (a rescan renames them).
-    if (!next) for (const key of storage.keys("artwork:")) if (storage.get(key)?.sync !== sync) storage.delete(key);
+    // A rescan renames covers: the old names go after 30 days.
+    if (!next) forget(["artwork:"], sync);
     return warnings.length ? { items, next, warnings } : { items, next };
   },
 

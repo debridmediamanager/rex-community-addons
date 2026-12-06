@@ -1,0 +1,8 @@
+HTTP/2 200
+content-type: audio/mpeg
+cache-control: no-cache
+server: streaMonkey streaming Server Native
+icy-audio-info: ice-channels=2;ice-samplerate=44100;ice-bitrate=128
+icy-br: 128
+icy-name: ROCK ANTENNE
+icy-pub: 1

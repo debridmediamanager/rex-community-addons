@@ -1,0 +1,7 @@
+# dig +short, 2026-12-06
+all.api.radio-browser.info: 91.98.4.78 
+de1.api.radio-browser.info: 91.98.4.78 
+de2.api.radio-browser.info: 91.98.4.78 
+nl1.api.radio-browser.info: 
+at1.api.radio-browser.info: 
+_api._tcp.radio-browser.info SRV: 1 1 443 de1.api.radio-browser.info.

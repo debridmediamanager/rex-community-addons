@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "mediathekviewweb",
   "name": "MediathekViewWeb",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Follow shows from German-language public broadcasters and watch their current episodes in Plex.",
   "host": "0.8",
   "hosts": ["*"],

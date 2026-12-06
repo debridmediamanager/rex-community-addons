@@ -1,11 +1,15 @@
 const PAGE_SIZE = 25;
-const FORMATS = new Set(["aac", "aif", "aiff", "ape", "dsf", "flac", "m4a", "mp3", "ogg", "wav", "wv"]);
+// WMA and Matroska audio need rex-addons from 2026-12-06 on, which keeps a track's extension.
+const FORMATS = new Set(["aac", "aif", "aiff", "ape", "dsf", "flac", "m4a", "mka", "mp3", "ogg", "wav", "wma", "wv"]);
 
 function connection(config) {
   const address = config.server.trim();
   const base = (address.includes("://") ? address : `http://${address}`).replace(/\/+$/, "").replace(/\/api$/, "");
   const api = `${base}/api`;
-  const scope = hash("sha256", api);
+  // The key of this server in every id: the address as first synced, kept in storage so that a
+  // new address for the same server (another IP, a name, a proxy) keeps every id. Another server
+  // has other item ids, so its titles get ids of their own under the same key all the same.
+  const scope = storage.get("server") ?? hash("sha256", api);
   const headers = { Authorization: `Bearer ${config.token}` };
   async function get(path) {
     const response = await fetch(`${api}${path}`, { headers });
@@ -26,6 +30,21 @@ function plain(html) {
       return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
     })
     .replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
+  }
 }
 
 function formatFor(file) {
@@ -56,6 +75,7 @@ export default {
     if (!library) throw new Error("The Audiobookshelf key cannot access a book library");
     const answer = await get(`/libraries/${encodeURIComponent(library)}/items?page=${page}&limit=${PAGE_SIZE}&sort=addedAt`);
     if (!Array.isArray(answer.results)) throw new Error("Audiobookshelf returned an invalid book list");
+    if (storage.get("server") === undefined) storage.set("server", scope);
     const items = [];
     for (const listed of answer.results) {
       if (listed.isMissing || listed.isInvalid) continue;
@@ -67,7 +87,8 @@ export default {
       const author = details.authorName || (details.authors ?? []).map((person) => person?.name ?? person).filter(Boolean).join(", ") || "Unknown author";
       const date = /^\d{4}$/.test(String(details.publishedYear)) ? String(details.publishedYear) : undefined;
       const book = hash("sha256", `${scope}:${item.id}`);
-      const album = { title, date, summary: details.descriptionPlain?.trim() || (details.description ? plain(details.description) : "") || undefined };
+      // The HTML first: Audiobookshelf's descriptionPlain runs its paragraphs together.
+      const album = { title, date, summary: (details.description ? plain(details.description) : "") || details.descriptionPlain?.trim() || undefined };
       if (artwork_url && media.coverPath) {
         storage.set(`artwork:${book}`, { scope, id: item.id, sync });
         album.poster = `${artwork_url}${book}`;
@@ -87,8 +108,7 @@ export default {
     }
     const more = Number.isFinite(answer.total) ? (page + 1) * PAGE_SIZE < answer.total : answer.results.length === PAGE_SIZE;
     const next = more ? { libraries, page: page + 1, sync } : remaining.length ? { libraries: remaining, page: 0, sync } : null;
-    // The last page is in: forget the covers of books no longer listed.
-    if (!next) for (const key of storage.keys("artwork:")) if (storage.get(key)?.sync !== sync) storage.delete(key);
+    if (!next) forget(["artwork:"], sync);
     return { items, next };
   },
 

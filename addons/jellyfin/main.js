@@ -4,7 +4,10 @@ const ITEM_ID = /^(?:[\da-f]{32}|[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})$/i;
 function connection(config) {
   const address = config.server.trim();
   const base = (address.includes("://") ? address : `http://${address}`).replace(/\/+$/, "");
-  const scope = hash("sha256", base);
+  // The key of this server in every id: the address as first synced, kept in storage so that a
+  // new address for the same server (another IP, a name, a proxy) keeps every id. Another server
+  // has other item ids, so its titles get ids of their own under the same key all the same.
+  const scope = storage.get("server") ?? hash("sha256", base);
   const headers = { Authorization: `MediaBrowser Token="${encodeURIComponent(config.token.trim())}"` };
   async function get(path, params) {
     const query = params ? `?${new URLSearchParams(params)}` : "";
@@ -50,10 +53,18 @@ function extension(media) {
   return /^[a-z\d]{2,6}$/i.test(container ?? "") ? container.toLowerCase() : "mp4";
 }
 
-// Forgets the pictures no title of this sync used, once its last page is in.
-function prune(sync) {
-  for (const key of storage.keys("artwork:")) {
-    if (storage.get(key)?.sync !== sync) storage.delete(key);
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
   }
 }
 
@@ -70,6 +81,7 @@ export default {
       CollapseBoxSetItems: "false",
     });
     if (!Array.isArray(listing.Items)) throw new Error("Jellyfin returned an invalid title list");
+    if (storage.get("server") === undefined) storage.set("server", scope);
     const shows = new Map();
     const ids = [...new Set(listing.Items.map((item) => item.SeriesId).filter((id) => ITEM_ID.test(id ?? "")))];
     if (ids.length) {
@@ -78,6 +90,7 @@ export default {
       for (const item of series.Items) shows.set(item.Id, item);
     }
     const items = [];
+    const warnings = [];
     for (const item of listing.Items) {
       if (!ITEM_ID.test(item.Id) || !item.Name || item.IsFolder || !["Movie", "Episode"].includes(item.Type)) continue;
       const episode = item.Type === "Episode";
@@ -99,7 +112,13 @@ export default {
       items.push({ id: `${scope}:${item.Id}:${encodeURIComponent(media?.Id ?? "")}`, path: `${folder}/${item.Id}.${extension(media)}`, release, ...title });
       // Each other version is a file of its own, in a release of its own, so rex offers it as
       // another version of the title its ids name. Without ids rex would show it as a title of
-      // its own, so it is left out.
+      // its own, so it is left out, and the warnings say so.
+      const others = (item.MediaSources ?? []).filter((version) => version !== media && ITEM_ID.test(version.Id ?? "") && version.Protocol === "File");
+      if (!ids && others.length) {
+        const line = `${item.Name}: ${others.length} other version${others.length === 1 ? "" : "s"} left out, as Jellyfin has no TMDB or IMDb id for it`;
+        console.warn(line);
+        warnings.push(line);
+      }
       for (const version of ids ? item.MediaSources ?? [] : []) {
         if (version === media || !ITEM_ID.test(version.Id ?? "") || version.Protocol !== "File") continue;
         items.push({
@@ -111,8 +130,8 @@ export default {
     const nextOffset = offset + listing.Items.length;
     const more = listing.Items.length > 0 && (Number.isFinite(listing.TotalRecordCount) ? nextOffset < listing.TotalRecordCount : listing.Items.length === PAGE_SIZE);
     const next = more ? { libraries, offset: nextOffset, sync } : remaining.length ? { libraries: remaining, offset: 0, sync } : null;
-    if (!next) prune(sync);
-    return { items, next };
+    if (!next) forget(["artwork:"], sync);
+    return warnings.length ? { items, next, warnings } : { items, next };
   },
 
   open(id, { config }) {

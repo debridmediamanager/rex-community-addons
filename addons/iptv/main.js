@@ -156,7 +156,7 @@ async function getText(value, label) {
   }
 }
 
-// The guide, or why it can't be read: a guide that fails leaves the channels without one.
+// The guide, or why it can't be read.
 async function readGuide(value, channelIds) {
   const url = webLink(value);
   if (!url) throw new Error("Use an HTTP or HTTPS XMLTV guide URL");
@@ -315,11 +315,19 @@ async function sportsGuide(config, warnings) {
   return schedule;
 }
 
-// Where a channel plays from, read again at each sync so a stream that is gone leaves the
-// lineup: a master playlist cut to its best variant, or the stream's own media playlist.
+// Direct streams may never finish sending their bodies. Hand those links to ffprobe.
+function isPlaylist(response, url) {
+  const type = String(response.headers?.["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+  if (type.includes("mpegurl") || type.startsWith("text/")) return true;
+  const path = new URL(response.url || url).pathname;
+  return /\.m3u8?$/i.test(path) && (!type || type === "application/octet-stream");
+}
+
+// Where a channel plays from, read again at each sync so a stream that is gone leaves the lineup.
 async function streamOf(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
+  if (!isPlaylist(response, url)) return { url };
   const text = await response.text();
   if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
   const resolved = response.url || url;
@@ -334,6 +342,36 @@ const source = (stream) => (stream.playlist ? { playlist: stream.playlist } : st
 const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
 // Stored channels: raised when what a probe is made of changes, so each channel is probed again.
 const PLAYBACK = "playback:2";
+const GUIDE = "guide";
+const KEPT_AHEAD = 2 * 24 * 60 * 60;
+
+function keptGuide(cache, key, channelIds) {
+  const channels = cache?.[key] ?? (cache?.link === key ? cache.channels : undefined);
+  const now = Date.now() / 1000;
+  const guides = new Map();
+  for (const [id, programmes] of Object.entries(channels ?? {})) {
+    const upcoming = channelIds.has(id) ? programmes.filter((programme) => programme.end > now) : [];
+    if (upcoming.length) guides.set(id, upcoming);
+  }
+  return guides;
+}
+
+function keepGuide(guides, ids) {
+  const now = Date.now() / 1000;
+  const channels = Object.create(null);
+  for (const id of ids) {
+    const programmes = (guides.get(id) ?? []).filter((programme) => programme.end > now && programme.start < now + KEPT_AHEAD);
+    if (programmes.length) channels[id] = programmes;
+  }
+  return channels;
+}
+
+function nothingPlayable(reasons, hasManifests) {
+  const shown = reasons.slice(0, 3).join("; ");
+  const more = reasons.length > 3 ? ` (and ${reasons.length - 3} more)` : "";
+  const sources = hasManifests ? "sources" : "M3U playlist";
+  return new Error(`No playable live HLS channels were found in the selected ${sources}${shown ? `: ${shown}${more}` : ""}`);
+}
 
 export default {
   async items({ config, last_sync }) {
@@ -367,12 +405,21 @@ export default {
     const selected = channels.filter((channel) => inGroup(channel, group));
     const guides = new Map();
     const ids = new Set(selected.map((channel) => channel.guideId).filter(Boolean));
+    const previousGuides = storage.get(GUIDE);
+    const guideSources = new Map();
+    let guideFailed = false;
     for (const url of owncast ? [] : new Set([config.guide, ...(config.guides ?? [])].filter(Boolean))) {
+      const key = hash("sha256", url);
+      let programmes;
       try {
-        for (const [id, guide] of await readGuide(url, ids)) if (!guides.has(id)) guides.set(id, guide);
+        programmes = await readGuide(url, ids);
       } catch (error) {
-        warnings.push(`XMLTV guide: ${error.message}; the channels are synced without a guide from this URL`);
+        guideFailed = true;
+        programmes = keptGuide(previousGuides, key, ids);
+        warnings.push(`XMLTV guide: ${error.message}; ${programmes.size ? "the channels keep the programmes it had at the last sync" : "the channels are synced without a guide from this URL"}`);
       }
+      guideSources.set(key, programmes);
+      for (const [id, guide] of programmes) if (!guides.has(id)) guides.set(id, guide);
     }
     const sports = await sportsGuide(config, warnings);
     const prior = storage.get(PLAYBACK);
@@ -382,6 +429,8 @@ export default {
     const used = new Set(Object.values(assigned));
     const current = {};
     const items = [];
+    const listedGuideIds = new Set();
+    const reasons = [];
     let next = first;
     const slot = 6 * 60 * 60;
     const now = Math.floor(Date.now() / 1000 / slot) * slot;
@@ -396,18 +445,28 @@ export default {
           for (const link of await channelLinks(variant)) {
             try {
               const stream = await streamOf(link.url);
-              const probe = same(previous, stream) ? previous.probe : await ffprobe(source(stream));
-              if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) throw new Error("expected a live HLS stream");
+              let probe;
+              try {
+                probe = same(previous, stream) ? previous.probe : await ffprobe(source(stream));
+              } catch (error) {
+                if (/not available/.test(error.message)) throw error;
+                reasons.push(`${title}: the stream could not be checked: ${error.message}`);
+                continue;
+              }
+              if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) {
+                reasons.push(`${title}: expected a live HLS stream`);
+                continue;
+              }
               playable = { ...stream, probe };
               break;
             } catch (error) {
               if (/not available/.test(error.message)) throw error;
-              warnings.push(`${title}: the stream could not be checked: ${error.message}`);
+              reasons.push(`${title}: ${error.message}`);
             }
           }
         } catch (error) {
           if (/not available/.test(error.message)) throw new Error(`Channels can't be checked: ${error.message}`);
-          warnings.push(`${title}: ${error.message}`);
+          reasons.push(`${title}: ${error.message}`);
         }
         if (playable) break;
       }
@@ -435,13 +494,20 @@ export default {
         id, path: `iptv/${id}.m3u8`, name: title, display: { title, thumb: channel.logo }, media_info: playable.probe,
         channel: { number, title, guide: programme },
       });
+      if (guideId) listedGuideIds.add(guideId);
       if (items.length === limit) break;
     }
-    if (!items.length) throw new Error("No playable live HLS channels were found in the selected sources");
+    if (!items.length) throw nothingPlayable([...reasons, ...warnings], manifests.length > 0);
+    warnings.push(...reasons);
     storage.set(`numbers:${first}`, assigned);
     storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     storage.delete("playback");
-    return { items, warnings };
+    if (guideSources.size) {
+      storage.set(GUIDE, Object.fromEntries([...guideSources].map(([key, guides]) => [key, keepGuide(guides, listedGuideIds)])));
+    } else {
+      storage.delete(GUIDE);
+    }
+    return guideFailed ? { items, warnings, sync_again_in: 3600 } : { items, warnings };
   },
 
   // The master is cut again at each open: its variant links can carry session or expiry tokens

@@ -141,7 +141,8 @@ Use the country code, language or station name settings to find stations in Radi
 example, enter `Power POP` as a station name. You can tune to the imported stations in Plex Live TV.
 It takes audio-only HLS streams at their highest bitrate, lists a station once when Radio Browser
 has it under two links to the same stream, and each station keeps its channel number across syncs.
-Playback uses FFmpeg on the rex server.
+A station whose link isn't an audio-only HLS stream is left out, and when none plays the app says
+why for the first few. Playback uses FFmpeg on the rex server.
 
 ## LibriVox
 
@@ -168,9 +169,12 @@ stream links. When the XMLTV guide and the M3U use the same channel IDs, the pro
 Plex Live TV. Enter a group to import only those channels. A private playlist, guide or stream
 host needs its address and port in **Local server address**. Use an XML guide that the URL serves
 as XML, including with HTTP compression. A downloadable `.gz` archive isn't read: the channels then
-sync without a guide and the app says why, as they do when the guide fails to load.
+sync without a guide and the app says why. A guide that fails to load keeps each channel's
+programmes from the last sync that read it, for the next two days, and is tried again an hour later.
 
-Live playback uses FFmpeg on the rex server, at the best quality each stream offers. A stream that
+Live playback uses FFmpeg on the rex server, at the best quality each stream offers. Only HLS
+streams play: an entry that is a radio stream or MPEG-TS is left out with a note, without being
+downloaded, and when no channel plays the app says why for the first few. A stream that
 stops answering leaves the lineup at the next sync, and is deleted in rex rather than kept in its
 trash (rex-addons from 2026-12-06 on). Channels use their M3U numbers when supplied,
 with unnumbered channels starting at 500 by default.
@@ -196,7 +200,8 @@ Enter your music server's URL and either an OpenSubsonic API key or your usernam
 Your albums, original audio and playlists appear in the **Navidrome** music library. Playlist
 order follows the source. Album covers from the server need a rex-addons build with the authenticated
 artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
-Switching between a password and an API key keeps your tracks and their history. WMA and MKA files
+Switching between a password and an API key, or to a new address for the same server, keeps your
+tracks and their history. WMA and MKA files
 need rex-addons from 2026-12-06 on; a format rex can't take is left out, and the addon's warnings
 say which.
 
@@ -205,9 +210,12 @@ say which.
 Enter your Immich URL, an API key with `album.read`, `asset.read`, `asset.view` and `asset.download`,
 and the names or IDs of the albums you want. With `asset.download`, videos play from their original
 files; without it, from the copies Immich converts for its own players, often 720p. A video keeps
-the file it was first imported with. Each album becomes a show with its videos grouped by recording year.
+the file it was first imported with: a key given `asset.download` later plays originals for new
+videos only, and a key that loses it can't play the videos imported with it, which the addon's
+warnings and the error on play say. Each album becomes a show with its videos grouped by recording year.
 The first import numbers videos in date order. Subsequent imports keep the existing episode numbers.
-Album covers use the authenticated artwork relay when the host provides it.
+Album covers use the authenticated artwork relay when the host provides it. A new address for the
+same server keeps your videos and their history.
 
 ## MediathekViewWeb
 
@@ -215,16 +223,20 @@ Follow topics such as `ARD: tagesschau` or `ZDF: Terra X` in the **Mediatheken**
 broadcaster to narrow the match. When a broadcaster has a show of exactly the name you enter, only
 that show is followed, not others whose names contain it (Terra X, not Terra Xplore). The addon
 streams the episodes that the broadcaster currently lists through MediathekViewWeb, in their best
-quality, and numbers each year's episodes in the order they aired, dated in German time.
+quality, dated in German time. Each year's episodes are numbered in the order they aired, and an
+episode keeps its number for good: one the broadcaster takes down takes its number with it, and an
+older one found later gets the next free number. A broadcast listed again with audio description,
+subtitles or sign language appears once. Trailers the broadcaster files under the show stay listed.
 Availability follows the broadcaster's window and region.
 
 ## Audiobookshelf
 
 Enter the server URL and an API key. Choose exact book library names or IDs, or leave the list
 empty to import every accessible book library. Each book becomes an album, with its audio files in
-the source's track order. A single M4B stays one seekable track. Enable **Store track progress**
+the source's track order. A single M4B stays one seekable track. WMA and MKA files need rex-addons
+from 2026-12-06 on. Enable **Store track progress**
 in the library's advanced settings to save your place. Covers use the authenticated artwork relay
-when the host provides it.
+when the host provides it. A new address for the same server keeps your books and their progress.
 
 ## Jellyfin
 
@@ -232,8 +244,10 @@ Enter the server URL and an API key. Choose library names or IDs, or leave the l
 movies and episodes from the server's libraries. In Plex, open **Jellyfin Movies** or **Jellyfin
 Shows**. Rex reads the media bytes from Jellyfin when you play. Plex manages viewing progress for
 the imported titles. Films in collections are imported too. A title Jellyfin has in several
-versions arrives as one title with each version, when it has TMDB or IMDb ids; a file holding
+versions arrives as one title with each version, when it has TMDB or IMDb ids (otherwise only its
+first, and the addon's warnings say so); a file holding
 several episodes is placed on its first. A film split into several files plays its first file only.
+A new address for the same server keeps your titles and their history.
 
 ## LibreTranslate Subtitles
 
@@ -241,8 +255,11 @@ Enter a LibreTranslate server URL and its API key if it uses one. The addon host
 [subtitle translation API](https://github.com/debridmediamanager/rex-addons/blob/main/docs/api.md#post-subtitlesidtranslate)
 accepts cues and returns the translated text under the same cue IDs, so the caller can keep
 the original timings. A subtitle of two rows is translated as one sentence and broken back into
-two rows, so its meaning holds. One with italics or other markup inside it, or a dialogue whose
-rows are two speakers, is translated row by row, its markup kept.
+two rows, so its meaning holds, blank rows kept. One with italics or other markup inside it (ASS's
+`\h` and `\n` too), a dialogue whose rows are two speakers, or one translated into a language
+written without spaces (Chinese, Japanese, Thai and the like) is translated row by row, its markup
+kept. Languages are matched by their two- or three-letter codes; a source language the server has
+no code for is left for it to detect.
 
 ## NASA Video Library
 
