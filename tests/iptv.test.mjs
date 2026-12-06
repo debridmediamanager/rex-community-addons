@@ -87,6 +87,24 @@ test("TV catalog times with fractional seconds fit the Rex guide and resolve by 
   assert.match((await iptv.open(items[0].id)).playlist, /master1080p5000\.m3u8/);
 });
 
+test("searches the Stremio guide before probing channels", async (t) => {
+  const root = "https://example.net/configured";
+  const day = new Date().toISOString().slice(0, 10);
+  const recorded = JSON.parse(await fixture("penguplay-channel-search.json"));
+  const [station] = recorded.response.metasDetailed;
+  await rig(t, {
+    [`${root}/manifest.json`]: JSON.stringify(recorded.manifest),
+    [`${root}/catalog/tv/pp-live-channels/date=${day}&search=NHK+WORLD+JAPAN.json`]: JSON.stringify(recorded.response),
+    [`${root}/stream/tv/tv%3Asample.json`]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }),
+  });
+  storing();
+  probing();
+  const { items } = await iptv.items({ config: config({ playlist: "", count: 1, live_search: " NHK WORLD JAPAN ",
+    live_addons: [`${root}/manifest.json`], live_catalogs: ["pp-live-channels"] }), last_sync: null });
+  assert.deepEqual(items.map((item) => item.name), [station.name]);
+  assert.equal(items[0].channel.guide[0].title, station.videos[0].title);
+});
+
 test("a Stremio catalog looks for the selected group on later pages and keeps the matches when the catalog ends", async (t) => {
   const root = "https://dearbulut.github.io/iptv/stremio";
   const recorded = JSON.parse(await fixture("iptv-nexus-catalog-pages.json"));

@@ -1,0 +1,48 @@
+{
+  "manifest": {
+    "id": "com.penguplay",
+    "catalogs": [
+      {
+        "id": "pp-live-channels",
+        "name": "Channels - TV",
+        "type": "tv",
+        "extra": [
+          {
+            "name": "search",
+            "isRequired": false
+          },
+          {
+            "name": "skip",
+            "isRequired": false
+          },
+          {
+            "name": "limit",
+            "isRequired": false
+          },
+          {
+            "name": "date",
+            "isRequired": false
+          }
+        ]
+      }
+    ]
+  },
+  "response": {
+    "metasDetailed": [
+      {
+        "id": "tv:sample",
+        "name": "📺 JP: ID NHK WORLD JAPAN",
+        "genres": [
+          "📺 JP| JAPAN HD/4K"
+        ],
+        "videos": [
+          {
+            "title": "NHK NEWSLINE/ＮＨＫワールド ＪＡＰＡＮ",
+            "startTime": "2026-12-06T19:00:00.000Z",
+            "endTime": "2026-12-06T19:10:00.000Z"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -187,19 +187,22 @@ function inGroup(channel, group) {
     (Array.isArray(channel.tags) && channel.tags.some((tag) => tag.toLowerCase() === group));
 }
 
-async function stremioChannels(link, limit, chosen, group) {
+async function stremioChannels(link, limit, chosen, group, search) {
   const root = manifestRoot(link);
   const manifest = await stremioJson(`${root}/manifest.json`);
   const guideDay = new Date().toISOString().slice(0, 10);
   const channels = new Map();
+  const searchTerm = search?.toLowerCase();
+  const supportedExtras = new Set(searchTerm ? ["date", "search"] : ["date"]);
   const catalogs = (manifest.catalogs ?? []).filter((catalog) => catalog.type === "tv" && catalog.id &&
-    !(catalog.extra ?? []).some((extra) => extra.isRequired && extra.name !== "date"));
+    !(catalog.extra ?? []).some((extra) => extra.isRequired && !supportedExtras.has(extra.name)));
   const wanted = chosen.length ? catalogs.filter((catalog) => chosen.includes(catalog.id)) :
     [catalogs.find((catalog) => catalog.id === "all") ?? catalogs[0]].filter(Boolean);
   if (!wanted.length) throw new Error("This manifest has no matching TV catalog");
   for (const catalog of wanted) {
     const extras = catalog.extra ?? [];
     const epg = extras.some((extra) => extra.name === "date");
+    const searchable = extras.some((extra) => extra.name === "search");
     const paged = extras.some((extra) => extra.name === "skip");
     const route = `${root}/catalog/tv/${encodeURIComponent(catalog.id)}`;
     const pages = new Set();
@@ -207,6 +210,7 @@ async function stremioChannels(link, limit, chosen, group) {
     for (;;) {
       const args = new URLSearchParams();
       if (epg) args.set("date", guideDay);
+      if (searchTerm && searchable) args.set("search", search);
       if (skip) args.set("skip", skip);
       const suffix = args.toString();
       const result = await stremioJson(`${route}${suffix ? `/${suffix}` : ""}.json`, skip > 0);
@@ -216,6 +220,7 @@ async function stremioChannels(link, limit, chosen, group) {
       pages.add(page);
       for (const entry of entries) {
         if (!entry.id || !entry.name || !inGroup({ group: catalog.name, tags: entry.genres }, group)) continue;
+        if (searchTerm && !entry.name.toLowerCase().includes(searchTerm)) continue;
         const guide = (entry.videos ?? []).flatMap((programme) => {
           const start = Math.floor(Date.parse(programme.startTime) / 1000);
           const end = Math.floor(Date.parse(programme.endTime) / 1000);
@@ -341,6 +346,7 @@ export default {
     const manifests = owncast ? [] : config.live_addons ?? [];
     if (!playlists.length && !manifests.length) throw new Error("Set an M3U playlist or Stremio Live TV manifest URL first");
     const group = config.group?.trim().toLowerCase();
+    const search = config.live_search?.trim();
     const warnings = [];
     const channels = [];
     for (const url of new Set(playlists)) {
@@ -353,7 +359,7 @@ export default {
     }
     for (const url of new Set(manifests)) {
       try {
-        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? [], group));
+        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? [], group, search));
       } catch (error) {
         warnings.push(`Stremio Live TV: ${error.message}`);
       }

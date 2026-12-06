@@ -184,7 +184,11 @@ share a `tvg-id` become backups for the same channel. **Stremio Live TV manifest
 configured Stremio TV add-on link, with a choice of TV catalog IDs and native EPG support. TheSportsDB
 channel matches add sports fixtures when the existing guide leaves that time open.
 Use **Channel group or tag** to filter on a Stremio catalog name or genre before applying the
-channel limit.
+channel limit. **Stremio channel name contains** filters by name before rex checks the streams.
+
+For PenguPlay, enable Live TV in its setup and add the configured manifest link. Enter
+`pp-live-channels` under **Stremio TV catalog IDs** to import the channel guide. If a stream
+redirects to a numeric IP address, enter that server's address and port in **Local server address**.
 
 ## Navidrome / OpenSubsonic
 
