@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "title": "Grateful Dead Live at Capital Centre on 1979-11-08",
+    "date": "1979-11-08",
+    "creator": "Grateful Dead",
+    "collection": [
+      "GratefulDead",
+      "etree",
+      "etree"
+    ]
+  },
+  "files": [
+    {
+      "name": "gd1979-11-08s1t01.flac",
+      "title": "New Minglewood Blues",
+      "track": "01",
+      "format": "Flac"
+    },
+    {
+      "name": "gd1979-11-08s1t01.mp3",
+      "format": "VBR MP3",
+      "original": "gd1979-11-08s1t01.flac"
+    },
+    {
+      "name": "gd1979-11-08s1t02.flac",
+      "title": "Stagger Lee",
+      "track": "02",
+      "format": "Flac"
+    },
+    {
+      "name": "gd1979-11-08s1t02.mp3",
+      "format": "VBR MP3",
+      "original": "gd1979-11-08s1t02.flac"
+    }
+  ]
+}

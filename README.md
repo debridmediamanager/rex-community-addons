@@ -24,6 +24,11 @@ app, or remove the addon and install it from here.
 | Spotify | Your Spotify library (Liked Songs, your playlists, saved albums) as music in Plexamp and the Plex apps, each song played as its recording on YouTube |
 | PeerTube | Public channel videos as shows in a PeerTube library in Plex |
 | Podcasts | Public audio RSS feeds as albums in a Podcasts library in Plex and Plexamp |
+| Internet Radio | Audio-only HLS radio stations from Radio Browser in Plex Live TV |
+| LibriVox | Public-domain audiobooks as albums with chapters in order |
+| Live Music Archive | Concert recordings as albums in Plex and Plexamp |
+| IPTV | Your live HLS M3U playlist and XMLTV guide in Plex Live TV |
+| Navidrome / OpenSubsonic | Your self-hosted music and playlists in Plex and Plexamp |
 
 ## Stremio addons
 
@@ -106,6 +111,44 @@ the **Podcasts** music library. Plex and Plexamp stream the episode audio from t
 feed. **Latest episodes per podcast** defaults to 25 and can be set as high as 200.
 
 The addon reads RSS feeds up to 16 MB with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures.
+
+## Internet Radio
+
+Use the country code, language or station name settings to find stations in Radio Browser. For
+example, enter `Power POP` as a station name. You can tune to the imported stations in Plex Live TV.
+It takes audio-only HLS streams, and each station keeps its channel number across syncs. Playback
+uses FFmpeg on the rex server.
+
+## LibriVox
+
+Choose a title, author, genre or language, or leave these blank for recent recordings. A book
+appears as an album in the **LibriVox** music library, with its cover and chapters in order.
+The maximum number of books defaults to five.
+
+## Live Music Archive
+
+Enter artists to follow or paste specific concert links from the Internet Archive's Live Music
+Archive collection. Concerts appear as albums in **Live Music Archive**, with the show date and
+tracks in set order. The addon streams the Archive's MP3 files when available, or FLAC files when
+the recording offers those instead.
+
+## IPTV
+
+Enter an extended M3U playlist URL and, optionally, an XMLTV URL. The playlist can use relative
+stream links. When the XMLTV guide and the M3U use the same channel IDs, the programmes appear in
+Plex Live TV. Enter a group to import only those channels. A private playlist, guide or stream
+host needs its address and port in **Local server address**. Use an XML guide that the URL serves
+as XML, including with HTTP compression. A downloadable `.gz` archive requires an XML URL instead.
+
+Live playback uses FFmpeg on the rex server. Channels use their M3U numbers when supplied, with
+unnumbered channels starting at 500 by default.
+
+## Navidrome / OpenSubsonic
+
+Enter your music server's URL and either an OpenSubsonic API key or your username and password.
+Your albums, original audio and playlists appear in the **Navidrome** music library. Playlist
+order follows the source. Album covers from the server need a rex-addons build with the authenticated
+artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
 
 ## Writing addons
 

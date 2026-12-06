@@ -1,0 +1,19 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "iptv",
+  "name": "IPTV",
+  "version": "1.0.0",
+  "description": "Bring live HLS channels from your M3U playlist and an optional XMLTV programme guide into Plex Live TV.",
+  "host": "0.10",
+  "hosts": ["*"],
+  "directories": [{"name": "iptv", "movies": "IPTV"}],
+  "config": [
+    {"key": "playlist", "label": "M3U playlist URL", "type": "secret", "required": true},
+    {"key": "guide", "label": "XMLTV guide URL", "type": "secret"},
+    {"key": "local_server", "label": "Local server address", "type": "host", "help": "Grant access if the playlist, guide or streams use a private host."},
+    {"key": "group", "label": "Channel group", "type": "text", "help": "Optional exact group-title from your M3U playlist."},
+    {"key": "first_number", "label": "First number for unnumbered channels", "type": "number", "default": 500},
+    {"key": "count", "label": "Maximum channels", "type": "number", "default": 30}
+  ],
+  "refresh_minutes": 360
+}

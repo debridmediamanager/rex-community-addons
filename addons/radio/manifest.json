@@ -1,0 +1,17 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "radio",
+  "name": "Internet Radio",
+  "version": "1.0.0",
+  "description": "Discover live audio stations by country, language or name and tune in from Plex Live TV.",
+  "host": "0.10",
+  "hosts": ["*"],
+  "directories": [{"name": "radio", "movies": "Internet Radio"}],
+  "config": [
+    {"key": "country", "label": "Country code", "type": "text", "help": "Two letters, such as PT for Portugal or PH for the Philippines."},
+    {"key": "language", "label": "Language", "type": "text"},
+    {"key": "station", "label": "Station name contains", "type": "text"},
+    {"key": "count", "label": "Maximum stations", "type": "number", "default": 10}
+  ],
+  "refresh_minutes": 360
+}

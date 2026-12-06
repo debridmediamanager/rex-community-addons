@@ -1,0 +1,18 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "librivox",
+  "name": "LibriVox",
+  "version": "1.0.0",
+  "description": "Public-domain audiobooks in Plex and Plexamp, with each book as an album and its chapters in order.",
+  "host": "0.8",
+  "hosts": ["librivox.org", "archive.org", "*.archive.org"],
+  "directories": [{"name": "librivox", "music": "LibriVox"}],
+  "config": [
+    {"key": "title", "label": "Title", "type": "text"},
+    {"key": "author", "label": "Author", "type": "text"},
+    {"key": "genre", "label": "Genre", "type": "text"},
+    {"key": "language", "label": "Language", "type": "text", "help": "Optional, for example English or German."},
+    {"key": "count", "label": "Maximum books", "type": "number", "default": 5}
+  ],
+  "refresh_minutes": 1440
+}

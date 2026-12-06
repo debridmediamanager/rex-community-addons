@@ -1,0 +1,16 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "live-music-archive",
+  "name": "Live Music Archive",
+  "version": "1.0.0",
+  "description": "Concert recordings from the Internet Archive as albums in Plex and Plexamp, with their original set order.",
+  "host": "0.6",
+  "hosts": ["archive.org", "*.archive.org"],
+  "directories": [{"name": "concerts", "music": "Live Music Archive"}],
+  "config": [
+    {"key": "artists", "label": "Artists to follow", "type": "list", "default": []},
+    {"key": "concerts", "label": "Archive.org concert links or identifiers", "type": "list", "default": []},
+    {"key": "count", "label": "Latest concerts per artist", "type": "number", "default": 3}
+  ],
+  "refresh_minutes": 1440
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "navidrome",
+  "name": "Navidrome / OpenSubsonic",
+  "version": "1.0.0",
+  "description": "Your self-hosted music library and playlists in Plex and Plexamp, streamed from Navidrome or another OpenSubsonic server.",
+  "host": "0.8",
+  "artwork": true,
+  "hosts": [],
+  "directories": [{"name": "navidrome", "music": "Navidrome"}],
+  "config": [
+    {"key": "server", "label": "Music server URL", "type": "host", "required": true},
+    {"key": "username", "label": "Username", "type": "text"},
+    {"key": "password", "label": "Password", "type": "secret"},
+    {"key": "api_key", "label": "OpenSubsonic API key", "type": "secret", "help": "Use an API key if your server supports it, or enter your username and password."},
+    {"key": "playlists", "label": "Import playlists", "type": "bool", "default": true}
+  ],
+  "refresh_minutes": 360
+}

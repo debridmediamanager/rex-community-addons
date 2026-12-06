@@ -1,0 +1,42 @@
+{
+  "metadata": {
+    "title": "Grateful Dead Live at Soldier Field on 1995-07-09",
+    "date": "1995-07-09",
+    "creator": "Grateful Dead",
+    "collection": [
+      "GratefulDead",
+      "etree",
+      "stream_only"
+    ]
+  },
+  "files": [
+    {
+      "name": "gd95-07-09d1t01.flac",
+      "title": "Touch Of Grey",
+      "track": "01",
+      "format": "Flac",
+      "private": "true"
+    },
+    {
+      "name": "gd95-07-09d1t01.mp3",
+      "title": "Touch Of Grey",
+      "track": "01",
+      "format": "VBR MP3",
+      "original": "gd95-07-09d1t01.flac"
+    },
+    {
+      "name": "gd95-07-09d1t02.flac",
+      "title": "Little Red Rooster",
+      "track": "02",
+      "format": "Flac",
+      "private": "true"
+    },
+    {
+      "name": "gd95-07-09d1t02.mp3",
+      "title": "Little Red Rooster",
+      "track": "02",
+      "format": "VBR MP3",
+      "original": "gd95-07-09d1t02.flac"
+    }
+  ]
+}
