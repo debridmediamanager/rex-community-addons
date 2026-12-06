@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+// Answers recorded from Navidrome 0.65.0 (2026-12-06), trimmed: three albums, one of them two WMA
+// files, and the playlist "My Mix" it imported from an M3U.
+const { default: navidrome } = await import(process.env.REX_TEST_NAVIDROME_SOURCE || "../addons/navidrome/main.js");
+const fixture = async (name) => JSON.parse(await readFile(new URL(`./fixtures/navidrome/${name}`, import.meta.url), "utf8"));
+
+globalThis.hash = (algorithm, value) => createHash(algorithm).update(value).digest("hex");
+globalThis.crypto ??= {};
+globalThis.crypto.randomUUID ??= randomUUID;
+
+const server = "192.168.88.244:18604";
+const password = { server, username: "admin", password: "secret-password", playlists: true };
+const apiKey = { server, api_key: "nds_testkey", playlists: true };
+
+function memory() {
+  const state = new Map();
+  return {
+    get: (key) => state.get(key),
+    set: (key, value) => (value === undefined ? state.delete(key) : state.set(key, value)),
+    delete: (key) => state.delete(key),
+    keys: (prefix = "") => [...state.keys()].filter((key) => key.startsWith(prefix)).sort(),
+  };
+}
+
+async function serve(t) {
+  const [list, playlists, playlist, ...albums] = await Promise.all(
+    ["getAlbumList2.json", "getPlaylists.json", "getPlaylist.json", "getAlbum-night-songs.json", "getAlbum-wma-album.json", "getAlbum-opus-album.json"].map(fixture));
+  const byId = new Map(albums.map((answer) => [answer["subsonic-response"].album.id, answer]));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    const method = url.pathname.match(/\/rest\/(\w+)\.view$/)[1];
+    assert.ok(url.searchParams.get("apiKey") || url.searchParams.get("t"), "every request signs in");
+    const body = { getAlbumList2: list, getPlaylists: playlists, getPlaylist: playlist, getAlbum: byId.get(url.searchParams.get("id")) }[method];
+    assert.ok(body, `no answer for ${method}`);
+    return { ok: true, status: 200, json: async () => body };
+  });
+}
+
+async function sync(config, ctx = {}) {
+  const pages = [];
+  let cursor;
+  do {
+    const page = await navidrome.items({ config, cursor, ...ctx });
+    pages.push(page);
+    cursor = page.next;
+  } while (cursor);
+  return pages;
+}
+
+const ids = (pages) => pages.flatMap((page) => page.items.map((item) => `${item.id} ${item.path}`)).sort();
+
+test("Navidrome keeps every id when switching from a password to an API key", async (t) => {
+  await serve(t);
+  globalThis.storage = memory();
+  const before = ids(await sync(password));
+  assert.equal(before.length, 6);
+  const after = ids(await sync(apiKey));
+  assert.deepEqual(after, before);
+  const [first] = before[0].split(" ");
+  assert.doesNotThrow(() => navidrome.open(first, { config: apiKey }));
+});
+
+test("Navidrome says which tracks it left out for their format", async (t) => {
+  await serve(t);
+  globalThis.storage = memory();
+  const warnings = (await sync(password)).flatMap((page) => page.warnings ?? []);
+  assert.deepEqual(warnings, ["WMA Band - WMA Album: 2 .wma files left out, a format rex cannot take from this addon"]);
+});
+
+test("Navidrome forgets covers no album uses any more", async (t) => {
+  await serve(t);
+  globalThis.storage = memory();
+  storage.set("artwork:renamed-by-a-rescan", { scope: "x", id: "al-old_0" });
+  const pages = await sync(password, { artwork_url: "http://host/.artwork/" });
+  const used = [...new Set(pages.flatMap((page) => page.items.map((item) => item.display.album.poster)).filter(Boolean))]
+    .map((link) => `artwork:${link.split("/").at(-1)}`);
+  assert.equal(used.length, 1);
+  assert.deepEqual(storage.keys("artwork:"), used);
+});

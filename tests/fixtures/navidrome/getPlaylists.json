@@ -1,0 +1,18 @@
+{
+ "subsonic-response": {
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "0.65.0 (b2debbb3)",
+  "openSubsonic": true,
+  "playlists": {
+   "playlist": [
+    {
+     "id": "6V5hNGVxCqXBpNlSpIxA21",
+     "name": "My Mix",
+     "songCount": 2
+    }
+   ]
+  }
+ }
+}

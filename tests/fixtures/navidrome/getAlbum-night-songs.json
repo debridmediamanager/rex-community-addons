@@ -1,0 +1,60 @@
+{
+ "subsonic-response": {
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "0.65.0 (b2debbb3)",
+  "openSubsonic": true,
+  "album": {
+   "id": "6Bx9EbOOtt53MVOPfWWwKd",
+   "name": "Night Songs",
+   "artist": "Test Artist",
+   "artistId": "4kqFOAfzcbEE22Bin8jHjV",
+   "coverArt": "al-6Bx9EbOOtt53MVOPfWWwKd_c5404188cccdddc5",
+   "year": 2001,
+   "musicBrainzId": "a1b2c3d4-0000-4000-8000-000000000001",
+   "song": [
+    {
+     "id": "6UeUNUWBhUMtYnuIBGiHTU",
+     "title": "Song D1 T1",
+     "album": "Night Songs",
+     "artist": "Test Artist",
+     "track": 1,
+     "discNumber": 1,
+     "suffix": "mp3",
+     "contentType": "audio/mpeg"
+    },
+    {
+     "id": "39Jchul7ksrmmDr6p2LPcz",
+     "title": "Song D1 T2",
+     "album": "Night Songs",
+     "artist": "Test Artist",
+     "track": 2,
+     "discNumber": 1,
+     "suffix": "mp3",
+     "contentType": "audio/mpeg"
+    },
+    {
+     "id": "5CRufIegHSqygk7JRfRYKD",
+     "title": "Song D2 T1",
+     "album": "Night Songs",
+     "artist": "Test Artist",
+     "track": 1,
+     "discNumber": 2,
+     "suffix": "mp3",
+     "contentType": "audio/mpeg"
+    },
+    {
+     "id": "3Jeg1Lnf99MsFxsg8C0C0L",
+     "title": "Song D2 T2",
+     "album": "Night Songs",
+     "artist": "Test Artist",
+     "track": 2,
+     "discNumber": 2,
+     "suffix": "mp3",
+     "contentType": "audio/mpeg"
+    }
+   ]
+  }
+ }
+}

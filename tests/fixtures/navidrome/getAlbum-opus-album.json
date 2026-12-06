@@ -1,0 +1,36 @@
+{
+ "subsonic-response": {
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "0.65.0 (b2debbb3)",
+  "openSubsonic": true,
+  "album": {
+   "id": "6Wa63vur5VKAC9WSQtNGIG",
+   "name": "Opus Album",
+   "artist": "Opus Band",
+   "artistId": "1vX9varlGK8P48qksW8DsR",
+   "musicBrainzId": "",
+   "song": [
+    {
+     "id": "4rqT9Sgznz4pj5b9jFN1zq",
+     "title": "Opus 1",
+     "album": "Opus Album",
+     "artist": "Opus Band",
+     "track": 1,
+     "suffix": "opus",
+     "contentType": "audio/ogg"
+    },
+    {
+     "id": "3pajp48kgKLE2bAYsyMvZQ",
+     "title": "Opus 2",
+     "album": "Opus Album",
+     "artist": "Opus Band",
+     "track": 2,
+     "suffix": "opus",
+     "contentType": "audio/ogg"
+    }
+   ]
+  }
+ }
+}

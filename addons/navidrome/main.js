@@ -1,4 +1,6 @@
 const PAGE_SIZE = 25;
+// WMA and MKA are left out: rex-addons names a probed file by its container (.asf, .mkv), which
+// rex takes for a video, never a track.
 const AUDIO = new Set(["flac", "mp3", "m4a", "aac", "ogg", "wav", "aif", "aiff", "ape", "wv", "dsf"]);
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
@@ -8,7 +10,10 @@ function connection(config) {
   const base = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
   const username = config.username?.trim();
   if (!config.api_key && (!username || !config.password)) throw new Error("Set your OpenSubsonic API key or username and password");
-  const scope = hash("sha256", `${base}\n${username ?? ""}`);
+  // The key of this server in every id. It was made from the user name, which an API key leaves
+  // out, so the first one made is kept: switching between a password and an API key keeps the ids.
+  const scopeKey = `scope:${base}`;
+  const scope = storage.get(scopeKey) ?? hash("sha256", `${base}\n${username ?? ""}`);
 
   function endpoint(method, query = {}) {
     const params = new URLSearchParams({ v: "1.16.1", c: "rex-addons", f: "json", ...query });
@@ -31,7 +36,7 @@ function connection(config) {
     return data;
   }
 
-  return { scope, endpoint, get };
+  return { scope, scopeKey, endpoint, get };
 }
 
 async function playlistPositions(get) {
@@ -64,8 +69,10 @@ function formatFor(song) {
 
 export default {
   async items({ config, cursor, artwork_url }) {
-    const { scope, get } = connection(config);
-    const offset = cursor ?? 0;
+    const { scope, scopeKey, get } = connection(config);
+    if (storage.get(scopeKey) === undefined) storage.set(scopeKey, scope);
+    const offset = typeof cursor === "number" ? cursor : cursor?.offset ?? 0;
+    const sync = cursor?.sync ?? Date.now();
     const positionsKey = `playlists:${scope}`;
     let positions = config.playlists && offset ? storage.get(positionsKey) : undefined;
     if (config.playlists && !positions) {
@@ -76,6 +83,7 @@ export default {
     if (!result.albumList2) throw new Error("OpenSubsonic returned an invalid album list");
     const albums = result.albumList2.album ?? [];
     const items = [];
+    const warnings = [];
     const seen = new Set();
     for (const summary of albums) {
       const { album } = await get("getAlbum", { id: summary.id });
@@ -88,12 +96,17 @@ export default {
       let poster;
       if (artwork_url && album.coverArt) {
         const key = hash("sha256", `${scope}\n${album.coverArt}`);
-        storage.set(`artwork:${key}`, { scope, id: album.coverArt });
+        storage.set(`artwork:${key}`, { scope, id: album.coverArt, sync });
         poster = `${artwork_url}${key}`;
       }
       const mbid = !poster && UUID.test(album.musicBrainzId ?? "") ? album.musicBrainzId : undefined;
+      const skipped = new Map();
       for (const [index, song] of (album.song ?? []).entries()) {
         const format = formatFor(song);
+        if (!song.isVideo && !format && song.id !== undefined) {
+          const suffix = song.suffix?.toLowerCase() || "unknown";
+          skipped.set(suffix, (skipped.get(suffix) ?? 0) + 1);
+        }
         if (song.isVideo || !format || song.id === undefined || seen.has(song.id)) continue;
         seen.add(song.id);
         const id = `${scope}:${song.id}`;
@@ -105,8 +118,16 @@ export default {
           playlists: positions && Object.hasOwn(positions, song.id) ? positions[song.id] : {},
         });
       }
+      for (const [suffix, count] of skipped) {
+        const line = `${artist} - ${title}: ${count} .${suffix} file${count === 1 ? "" : "s"} left out, a format rex cannot take from this addon`;
+        console.warn(line);
+        warnings.push(line);
+      }
     }
-    return { items, next: albums.length === PAGE_SIZE ? offset + albums.length : null };
+    const next = albums.length === PAGE_SIZE ? { offset: offset + albums.length, sync } : null;
+    // The last page is in: forget the covers no album uses now (a rescan renames them).
+    if (!next) for (const key of storage.keys("artwork:")) if (storage.get(key)?.sync !== sync) storage.delete(key);
+    return warnings.length ? { items, next, warnings } : { items, next };
   },
 
   open(id, { config }) {

@@ -170,6 +170,8 @@ Enter your music server's URL and either an OpenSubsonic API key or your usernam
 Your albums, original audio and playlists appear in the **Navidrome** music library. Playlist
 order follows the source. Album covers from the server need a rex-addons build with the authenticated
 artwork relay. On older builds, Plex can still look up covers for releases with MusicBrainz IDs.
+Switching between a password and an API key keeps your tracks and their history. WMA and MKA files
+are left out, and the addon's warnings say which.
 
 ## Immich Home Videos
 

@@ -1,0 +1,33 @@
+{
+ "subsonic-response": {
+  "status": "ok",
+  "version": "1.16.1",
+  "type": "navidrome",
+  "serverVersion": "0.65.0 (b2debbb3)",
+  "openSubsonic": true,
+  "albumList2": {
+   "album": [
+    {
+     "id": "6Wa63vur5VKAC9WSQtNGIG",
+     "name": "Opus Album",
+     "artist": "Opus Band",
+     "artistId": "1vX9varlGK8P48qksW8DsR"
+    },
+    {
+     "id": "6Bx9EbOOtt53MVOPfWWwKd",
+     "name": "Night Songs",
+     "artist": "Test Artist",
+     "artistId": "4kqFOAfzcbEE22Bin8jHjV",
+     "coverArt": "al-6Bx9EbOOtt53MVOPfWWwKd_c5404188cccdddc5",
+     "year": 2001
+    },
+    {
+     "id": "0Pp0OUvMMz7HdwshPf6Xp6",
+     "name": "WMA Album",
+     "artist": "WMA Band",
+     "artistId": "5uk53EXOAoVIo8SYXi9Lua"
+    }
+   ]
+  }
+ }
+}
