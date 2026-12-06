@@ -216,6 +216,11 @@ export default {
       }
     }
     storage.set("info", info);
+    // A title that left its catalog no longer plays: forget the stream it was pinned to, so
+    // storage doesn't grow with every title a catalog ever held.
+    for (const key of storage.keys("pin:")) {
+      if (!Object.hasOwn(info, key.slice("pin:".length))) storage.delete(key);
+    }
     return items;
   },
 

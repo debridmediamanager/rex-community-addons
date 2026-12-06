@@ -2,7 +2,8 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "stremio",
   "name": "Stremio addons",
-  "version": "1.0.2",
+  "version": "1.0.3",
+  "host": "0.6",
   "description": "Your Stremio addons' film and series catalogs, played from the streams your stream addons give. Nothing is downloaded.",
   "hosts": ["*"],
   "config": [
