@@ -57,18 +57,34 @@ test("Navidrome keeps every id when switching from a password to an API key", as
   await serve(t);
   globalThis.storage = memory();
   const before = ids(await sync(password));
-  assert.equal(before.length, 6);
+  assert.equal(before.length, 8);
   const after = ids(await sync(apiKey));
   assert.deepEqual(after, before);
   const [first] = before[0].split(" ");
   assert.doesNotThrow(() => navidrome.open(first, { config: apiKey }));
 });
 
+test("Navidrome lists WMA tracks, which rex takes as audio", async (t) => {
+  await serve(t);
+  globalThis.storage = memory();
+  const pages = await sync(password);
+  const wma = pages.flatMap((page) => page.items).filter((item) => item.path.endsWith(".wma"));
+  assert.equal(wma.length, 2);
+  assert.deepEqual(pages.flatMap((page) => page.warnings ?? []), []);
+});
+
 test("Navidrome says which tracks it left out for their format", async (t) => {
   await serve(t);
   globalThis.storage = memory();
+  // The WMA album as if its files were Musepack, which rex can't take from the addon.
+  const fetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const answer = await fetch(link);
+    const body = await answer.json();
+    return { ...answer, json: async () => JSON.parse(JSON.stringify(body).replaceAll('"suffix":"wma"', '"suffix":"mpc"')) };
+  });
   const warnings = (await sync(password)).flatMap((page) => page.warnings ?? []);
-  assert.deepEqual(warnings, ["WMA Band - WMA Album: 2 .wma files left out, a format rex cannot take from this addon"]);
+  assert.deepEqual(warnings, ["WMA Band - WMA Album: 2 .mpc files left out, a format rex cannot take from this addon"]);
 });
 
 test("Navidrome forgets covers no album uses any more", async (t) => {

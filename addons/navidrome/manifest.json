@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "navidrome",
   "name": "Navidrome / OpenSubsonic",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Your self-hosted music library and playlists in Plex and Plexamp, streamed from Navidrome or another OpenSubsonic server.",
   "host": "0.8",
   "artwork": true,
