@@ -113,3 +113,22 @@ test("Audiobookshelf keeps every id when the server's address changes", async (t
   assert.deepEqual(after, before);
   assert.match(abs.open(before[0].split(" ")[0], { config: moved }).url, /^https:\/\/books\.example\.lan\/api\/items\//);
 });
+
+// Recorded from Audiobookshelf 2.38.0 on 2026-12-06: a book of five files whose description has two
+// paragraphs and a <br>. Its descriptionPlain runs them together ('"Mississippi".Second
+// paragraphnew line'), and its WMA chapter was left out with no word.
+test("Audiobookshelf keeps a description's paragraphs and lists WMA chapters", async (t) => {
+  const [libraries, page, book] = await Promise.all(["libraries.json", "items-page0.json", "item-tom-sawyer-two-paragraphs.json"].map(fixture));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    const body = url.pathname === "/api/libraries" ? libraries
+      : url.pathname.endsWith("/items") ? { ...page, results: [{ id: book.id }], total: 1 } : book;
+    return { ok: true, status: 200, json: async () => body };
+  });
+  globalThis.storage = memory();
+  const tracks = await sync();
+  assert.equal(tracks[0].display.album.summary,
+    'Tom & Huck\'s adventures on the "Mississippi".\nSecond paragraph\nnew line — dash &bogus; �');
+  assert.deepEqual(tracks.map((track) => track.path.split(".").at(-1)), ["mp3", "mp3", "m4a", "ogg", "wma"]);
+  assert.equal(tracks.at(-1).display.title, "Chapter Five (wma)");
+});

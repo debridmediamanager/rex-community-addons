@@ -1,0 +1,88 @@
+{
+ "id": "2da5311b-df7b-4d12-a62f-1c70464828d5",
+ "isMissing": false,
+ "isInvalid": false,
+ "media": {
+  "coverPath": null,
+  "metadata": {
+   "title": "Tom Sawyer",
+   "authors": [
+    {
+     "id": "76ecd5d0-1918-48f5-bac5-1f5b60cab3ed",
+     "name": "Mark Twain"
+    }
+   ],
+   "authorName": "Mark Twain",
+   "publishedYear": null,
+   "description": "<p>Tom &amp; Huck's <b>adventures</b> on the \"Mississippi\".</p><p>Second paragraph<br />new line — dash &amp;bogus; �</p>",
+   "descriptionPlain": "Tom & Huck's adventures on the \"Mississippi\".Second paragraphnew line — dash &bogus; �"
+  },
+  "audioFiles": [
+   {
+    "index": 1,
+    "ino": "151026053",
+    "exclude": false,
+    "isInvalid": null,
+    "metadata": {
+     "filename": "01.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagTitle": "Chapter One: Tom Plays"
+    }
+   },
+   {
+    "index": 2,
+    "ino": "151026054",
+    "exclude": false,
+    "isInvalid": null,
+    "metadata": {
+     "filename": "02.mp3",
+     "ext": ".mp3"
+    },
+    "metaTags": {
+     "tagTitle": "Chapter Two: The Fence"
+    }
+   },
+   {
+    "index": 3,
+    "ino": "151026055",
+    "exclude": false,
+    "isInvalid": null,
+    "metadata": {
+     "filename": "03.m4b",
+     "ext": ".m4b"
+    },
+    "metaTags": {
+     "tagTitle": "Chapter Three"
+    }
+   },
+   {
+    "index": 4,
+    "ino": "151026056",
+    "exclude": false,
+    "isInvalid": null,
+    "metadata": {
+     "filename": "04.opus",
+     "ext": ".opus"
+    },
+    "metaTags": {
+     "tagTitle": "Chapter Four (opus)"
+    }
+   },
+   {
+    "index": 5,
+    "ino": "151026057",
+    "exclude": false,
+    "isInvalid": null,
+    "metadata": {
+     "filename": "05.wma",
+     "ext": ".wma"
+    },
+    "metaTags": {
+     "tagTitle": "Chapter Five (wma)"
+    }
+   }
+  ]
+ }
+}

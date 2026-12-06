@@ -1,5 +1,6 @@
 const PAGE_SIZE = 25;
-const FORMATS = new Set(["aac", "aif", "aiff", "ape", "dsf", "flac", "m4a", "mp3", "ogg", "wav", "wv"]);
+// WMA and Matroska audio need rex-addons from 2026-12-06 on, which keeps a track's extension.
+const FORMATS = new Set(["aac", "aif", "aiff", "ape", "dsf", "flac", "m4a", "mka", "mp3", "ogg", "wav", "wma", "wv"]);
 
 function connection(config) {
   const address = config.server.trim();
@@ -86,7 +87,8 @@ export default {
       const author = details.authorName || (details.authors ?? []).map((person) => person?.name ?? person).filter(Boolean).join(", ") || "Unknown author";
       const date = /^\d{4}$/.test(String(details.publishedYear)) ? String(details.publishedYear) : undefined;
       const book = hash("sha256", `${scope}:${item.id}`);
-      const album = { title, date, summary: details.descriptionPlain?.trim() || (details.description ? plain(details.description) : "") || undefined };
+      // The HTML first: Audiobookshelf's descriptionPlain runs its paragraphs together.
+      const album = { title, date, summary: (details.description ? plain(details.description) : "") || details.descriptionPlain?.trim() || undefined };
       if (artwork_url && media.coverPath) {
         storage.set(`artwork:${book}`, { scope, id: item.id, sync });
         album.poster = `${artwork_url}${book}`;
