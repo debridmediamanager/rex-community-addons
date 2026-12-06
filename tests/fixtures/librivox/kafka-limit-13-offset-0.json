@@ -1,0 +1,702 @@
+{
+ "books": [
+  {
+   "id": "22833",
+   "title": "Metamorphosis",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": null,
+   "sections": [
+    {
+     "id": "710221",
+     "section_number": "1",
+     "title": "Finished Files",
+     "listen_url": null
+    },
+    {
+     "id": "710223",
+     "section_number": "2",
+     "title": "Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710224",
+     "section_number": "3",
+     "title": "Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "719604",
+     "section_number": "4",
+     "title": "",
+     "listen_url": null
+    },
+    {
+     "id": "710220",
+     "section_number": "5",
+     "title": "Editing Row",
+     "listen_url": null
+    },
+    {
+     "id": "710222",
+     "section_number": "6",
+     "title": "Part 1 (w/ Voice Credits)",
+     "listen_url": null
+    },
+    {
+     "id": "710200",
+     "section_number": "7",
+     "title": "Narrator, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710203",
+     "section_number": "8",
+     "title": "Gregor Samsa, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710209",
+     "section_number": "9",
+     "title": "Father, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710206",
+     "section_number": "10",
+     "title": "Mother, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710212",
+     "section_number": "11",
+     "title": "Sister, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710215",
+     "section_number": "12",
+     "title": "Manager, Part 1",
+     "listen_url": null
+    },
+    {
+     "id": "710226",
+     "section_number": "13",
+     "title": "",
+     "listen_url": null
+    },
+    {
+     "id": "710225",
+     "section_number": "14",
+     "title": "",
+     "listen_url": null
+    },
+    {
+     "id": "710199",
+     "section_number": "15",
+     "title": "Incorporated Files",
+     "listen_url": null
+    },
+    {
+     "id": "710201",
+     "section_number": "16",
+     "title": "Narrator, Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710204",
+     "section_number": "17",
+     "title": "Gregor Samsa, Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710210",
+     "section_number": "18",
+     "title": "Father, Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710207",
+     "section_number": "19",
+     "title": "Mother, Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710213",
+     "section_number": "20",
+     "title": "Sister, Part 2",
+     "listen_url": null
+    },
+    {
+     "id": "710202",
+     "section_number": "21",
+     "title": "Narrator, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710205",
+     "section_number": "22",
+     "title": "Gregor Samsa, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710211",
+     "section_number": "23",
+     "title": "Father, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710208",
+     "section_number": "24",
+     "title": "Mother, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710214",
+     "section_number": "25",
+     "title": "Sister, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710216",
+     "section_number": "26",
+     "title": "Lodger 1, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710217",
+     "section_number": "27",
+     "title": "Lodger 2, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710218",
+     "section_number": "28",
+     "title": "Lodger 3, Part 3",
+     "listen_url": null
+    },
+    {
+     "id": "710219",
+     "section_number": "29",
+     "title": "Cleaning Woman, Part 3",
+     "listen_url": null
+    }
+   ]
+  },
+  {
+   "id": "17491",
+   "title": "Prozess",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/librivoxcCDCoverArt35/process_2206.jpg",
+   "sections": [
+    {
+     "id": "561446",
+     "section_number": "1",
+     "title": "Erstes Kapitel - Verhaftung; Gespräch mit Frau Grubach; Dann Fräulein Bürstner",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "561447",
+     "section_number": "2",
+     "title": "Zweites Kapitel - Erste Untersuchung",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "561448",
+     "section_number": "3",
+     "title": "Drittes Kapitel - Im leeren Sitzungssaal; Der Student; Die Kanzleien",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_03_kafka_64kb.mp3"
+    },
+    {
+     "id": "561449",
+     "section_number": "4",
+     "title": "Viertes Kapitel - Die Freundin des Fräulein Bürstner",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_04_kafka_64kb.mp3"
+    },
+    {
+     "id": "561450",
+     "section_number": "5",
+     "title": "Fünftes Kapitel - Der Prügler",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_05_kafka_64kb.mp3"
+    },
+    {
+     "id": "561451",
+     "section_number": "6",
+     "title": "Sechstes Kapitel - Der Onkel; Leni",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_06_kafka_64kb.mp3"
+    },
+    {
+     "id": "561452",
+     "section_number": "7",
+     "title": "Siebentes Kapitel - Advokat; Fabrikant; Maler Teil 1",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_07_kafka_64kb.mp3"
+    },
+    {
+     "id": "561453",
+     "section_number": "8",
+     "title": "Siebentes Kapitel - Advokat; Fabrikant; Maler Teil 2",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_08_kafka_64kb.mp3"
+    },
+    {
+     "id": "561454",
+     "section_number": "9",
+     "title": "Siebentes Kapitel - Advokat; Fabrikant; Maler Teil 3",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_09_kafka_64kb.mp3"
+    },
+    {
+     "id": "561455",
+     "section_number": "10",
+     "title": "Achtes Kapitel - Kaufmann Block; Kündigung des Advokaten Teil 1",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_10_kafka_64kb.mp3"
+    },
+    {
+     "id": "561456",
+     "section_number": "11",
+     "title": "Achtes Kapitel - Kaufmann Block; Kündigung des Advokaten Teil 2",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_11_kafka_64kb.mp3"
+    },
+    {
+     "id": "561457",
+     "section_number": "12",
+     "title": "Neuntes Kapitel - Im Dom",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_12_kafka_64kb.mp3"
+    },
+    {
+     "id": "561458",
+     "section_number": "13",
+     "title": "Zehntes Kapitel - Ende",
+     "listen_url": "https://www.archive.org/download/der_prozess_ava_librivox/process_13_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "16092",
+   "title": "metamorfosis",
+   "language": "Spanish",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/lametamorfosis_2101_librivox/kafka_2101.jpg",
+   "sections": [
+    {
+     "id": "523079",
+     "section_number": "1",
+     "title": "Primera parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "523080",
+     "section_number": "2",
+     "title": "Segunda parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "523081",
+     "section_number": "3",
+     "title": "Tercera parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_03_kafka_64kb.mp3"
+    },
+    {
+     "id": "523082",
+     "section_number": "4",
+     "title": "Cuarta parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_04_kafka_64kb.mp3"
+    },
+    {
+     "id": "523083",
+     "section_number": "5",
+     "title": "Quinta parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_05_kafka_64kb.mp3"
+    },
+    {
+     "id": "523084",
+     "section_number": "6",
+     "title": "Sexta parte",
+     "listen_url": "https://www.archive.org/download/lametamorfosis_2101_librivox/metamorfosis_06_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "12887",
+   "title": "Metamorphosis (version 5)",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/metamorphosisv5_2005_librivox/metamorphosis5_2005.jpg",
+   "sections": [
+    {
+     "id": "431129",
+     "section_number": "1",
+     "title": "Part 1",
+     "listen_url": "https://www.archive.org/download/metamorphosisv5_2005_librivox/metamorphosis_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "431130",
+     "section_number": "2",
+     "title": "Part 2",
+     "listen_url": "https://www.archive.org/download/metamorphosisv5_2005_librivox/metamorphosis_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "431131",
+     "section_number": "3",
+     "title": "Part 3",
+     "listen_url": "https://www.archive.org/download/metamorphosisv5_2005_librivox/metamorphosis_03_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "12075",
+   "title": "Metamorphosis (version 4)",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/themetamorphosis_version_4_1706_librivox/metamorphosis4_1706.jpg",
+   "sections": [
+    {
+     "id": "407680",
+     "section_number": "1",
+     "title": "Part I",
+     "listen_url": "https://www.archive.org/download/themetamorphosis_version_4_1706_librivox/metamorphosis_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "407681",
+     "section_number": "2",
+     "title": "Part II",
+     "listen_url": "https://www.archive.org/download/themetamorphosis_version_4_1706_librivox/metamorphosis_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "407682",
+     "section_number": "3",
+     "title": "Part III",
+     "listen_url": "https://www.archive.org/download/themetamorphosis_version_4_1706_librivox/metamorphosis_03_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "8588",
+   "title": "Metamorphosis (version 3)",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/LibrivoxCdCoverArt33/Metamorphosis_1401.jpg",
+   "sections": [
+    {
+     "id": "303454",
+     "section_number": "1",
+     "title": "Chapter 1",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1401_librivox/metamorphosis_1_kafka_64kb.mp3"
+    },
+    {
+     "id": "303455",
+     "section_number": "2",
+     "title": "Chapter 2",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1401_librivox/metamorphosis_2_kafka_64kb.mp3"
+    },
+    {
+     "id": "303456",
+     "section_number": "3",
+     "title": "Chapter 3",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1401_librivox/metamorphosis_3_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "6120",
+   "title": "Metamorphosis (version 2)",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://www.archive.org/download/LibrivoxCdCoverArt16/book_metamorphosis_1203.jpg",
+   "sections": [
+    {
+     "id": "82721",
+     "section_number": "1",
+     "title": "01 - Chapter 1, Part 1",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "82722",
+     "section_number": "2",
+     "title": "02 - Chapter 1, Part 2",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "82723",
+     "section_number": "3",
+     "title": "03 - Chapter 2, Part 1",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_03_kafka_64kb.mp3"
+    },
+    {
+     "id": "82724",
+     "section_number": "4",
+     "title": "04 - Chapter 2, Part 2",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_04_kafka_64kb.mp3"
+    },
+    {
+     "id": "82725",
+     "section_number": "5",
+     "title": "05 - Chapter 3, Part 1",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_05_kafka_64kb.mp3"
+    },
+    {
+     "id": "82726",
+     "section_number": "6",
+     "title": "06 - Chapter 3, Part 2",
+     "listen_url": "https://www.archive.org/download/metamorphosis_1203_librivox/metamorphosis_06_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "2689",
+   "title": "Verwandlung",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://www.archive.org/download/LibrivoxCdCoverArt14/Die_Verwandlung_1202.jpg",
+   "sections": [
+    {
+     "id": "170611",
+     "section_number": "1",
+     "title": "Abschnitt 1",
+     "listen_url": "https://www.archive.org/download/verwandlung_mw_0811_librivox/verwandlung_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "170612",
+     "section_number": "2",
+     "title": "Abschnitt 2",
+     "listen_url": "https://www.archive.org/download/verwandlung_mw_0811_librivox/verwandlung_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "170613",
+     "section_number": "3",
+     "title": "Abschnitt 3",
+     "listen_url": "https://www.archive.org/download/verwandlung_mw_0811_librivox/verwandlung_03_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "2570",
+   "title": "In der Strafkolonie",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://www.archive.org/download/LibrivoxCdCoverArt14/In_Strafkolonie_1201.jpg",
+   "sections": [
+    {
+     "id": "167783",
+     "section_number": "1",
+     "title": "In der Strafkolonie",
+     "listen_url": "https://www.archive.org/download/in_der_strafkolonie_0810_librivox/inderstrafkolonie_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "1599",
+   "title": "Landarzt. Kleine Erzählungen",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://www.archive.org/download/LibrivoxCdCoverArt/einlandarzt_1002.jpg",
+   "sections": [
+    {
+     "id": "148281",
+     "section_number": "1",
+     "title": "Der neue Advokat",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_01_kafka_64kb.mp3"
+    },
+    {
+     "id": "148282",
+     "section_number": "2",
+     "title": "Ein Landarzt",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_02_kafka_64kb.mp3"
+    },
+    {
+     "id": "148283",
+     "section_number": "3",
+     "title": "Auf der Galerie",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_03_kafka_64kb.mp3"
+    },
+    {
+     "id": "148284",
+     "section_number": "4",
+     "title": "Ein altes Blatt",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_04_kafka_64kb.mp3"
+    },
+    {
+     "id": "148285",
+     "section_number": "5",
+     "title": "Vor dem Gesetz",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_05_kafka_64kb.mp3"
+    },
+    {
+     "id": "148286",
+     "section_number": "6",
+     "title": "Schakale und Araber",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_06_kafka_64kb.mp3"
+    },
+    {
+     "id": "148287",
+     "section_number": "7",
+     "title": "Ein Besuch im Bergwerk",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_07_kafka_64kb.mp3"
+    },
+    {
+     "id": "148288",
+     "section_number": "8",
+     "title": "Das naechste Dorf",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_08_kafka_64kb.mp3"
+    },
+    {
+     "id": "148289",
+     "section_number": "9",
+     "title": "Eine kaiserliche Botschaft",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_09_kafka_64kb.mp3"
+    },
+    {
+     "id": "148290",
+     "section_number": "10",
+     "title": "Die Sorge des Hausvaters ",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_10_kafka_64kb.mp3"
+    },
+    {
+     "id": "148291",
+     "section_number": "11",
+     "title": "Elf Soehne",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_11_kafka_64kb.mp3"
+    },
+    {
+     "id": "148292",
+     "section_number": "12",
+     "title": "Ein Brudermord",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_12_kafka_64kb.mp3"
+    },
+    {
+     "id": "148293",
+     "section_number": "13",
+     "title": "Ein Traum",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_13_kafka_64kb.mp3"
+    },
+    {
+     "id": "148294",
+     "section_number": "14",
+     "title": "Ein Bericht für eine Akademie",
+     "listen_url": "https://www.archive.org/download/landarzt_0807_librivox/landarzt_14_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "527",
+   "title": "Metamorphosis",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/metamorphosis_librivox/metamorphosis_1009.jpg",
+   "sections": [
+    {
+     "id": "128574",
+     "section_number": "1",
+     "title": "I",
+     "listen_url": "https://www.archive.org/download/metamorphosis_librivox/metamorphosis_1_kafka_64kb.mp3"
+    },
+    {
+     "id": "128575",
+     "section_number": "2",
+     "title": "II",
+     "listen_url": "https://www.archive.org/download/metamorphosis_librivox/metamorphosis_2_kafka_64kb.mp3"
+    },
+    {
+     "id": "128576",
+     "section_number": "3",
+     "title": "III",
+     "listen_url": "https://www.archive.org/download/metamorphosis_librivox/metamorphosis_3_kafka_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "484",
+   "title": "Großer Lärm",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/kafka_laerm_librivox/Grosser_Larm_1108.jpg",
+   "sections": [
+    {
+     "id": "127840",
+     "section_number": "1",
+     "title": "Chapter 1",
+     "listen_url": "https://www.archive.org/download/kafka_laerm_librivox/Kafka_Grosser_Laerm_64kb.mp3"
+    }
+   ]
+  },
+  {
+   "id": "148",
+   "title": "Auf der Galerie",
+   "language": "German",
+   "authors": [
+    {
+     "first_name": "Franz",
+     "last_name": "Kafka"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/kafka_galerie_librivox/Auf_Galerie_1108.jpg",
+   "sections": [
+    {
+     "id": "122917",
+     "section_number": "1",
+     "title": "Auf der Galerie",
+     "listen_url": "https://www.archive.org/download/kafka_galerie_librivox/auf_der_galerie_kafka_64kb.mp3"
+    }
+   ]
+  }
+ ]
+}

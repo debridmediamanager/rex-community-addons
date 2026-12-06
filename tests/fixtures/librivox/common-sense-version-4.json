@@ -1,0 +1,54 @@
+{
+ "books": [
+  {
+   "id": "21801",
+   "title": "Common Sense, version 4",
+   "language": "English",
+   "authors": [
+    {
+     "first_name": "Thomas",
+     "last_name": "Paine"
+    }
+   ],
+   "coverart_jpg": "https://archive.org/download/commonsensever4_2507_librivox/commonsense4_2508.jpg",
+   "sections": [
+    {
+     "id": "680930",
+     "section_number": "0",
+     "title": "Introduction",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_00_paine_64kb.mp3"
+    },
+    {
+     "id": "680931",
+     "section_number": "1",
+     "title": "Chapter I: Of the Origin &amp; Design of Government in general, with concise Remarks on the English Constitution",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_01_paine_64kb.mp3"
+    },
+    {
+     "id": "680932",
+     "section_number": "2",
+     "title": "Chapter II: Of Monarchy and Hereditary Succession",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_02_paine_64kb.mp3"
+    },
+    {
+     "id": "680933",
+     "section_number": "3",
+     "title": "Chapter III: Thoughts on the present State of American Affairs",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_03_paine_64kb.mp3"
+    },
+    {
+     "id": "680934",
+     "section_number": "4",
+     "title": "Chapter IV: Of the present Ability of America, with some miscellaneous Reflections",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_04_paine_64kb.mp3"
+    },
+    {
+     "id": "680578",
+     "section_number": "5",
+     "title": "Appendix",
+     "listen_url": "https://www.archive.org/download/commonsensever4_2507_librivox/commonsense_05_paine_64kb.mp3"
+    }
+   ]
+  }
+ ]
+}

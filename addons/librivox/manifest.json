@@ -2,14 +2,14 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "librivox",
   "name": "LibriVox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Public-domain audiobooks in Plex and Plexamp, with each book as an album and its chapters in order.",
-  "host": "0.8",
+  "host": "0.10",
   "hosts": ["librivox.org", "archive.org", "*.archive.org"],
   "directories": [{"name": "librivox", "music": "LibriVox"}],
   "config": [
-    {"key": "title", "label": "Title", "type": "text"},
-    {"key": "author", "label": "Author", "type": "text"},
+    {"key": "title", "label": "Title", "type": "text", "help": "The title as LibriVox lists it, without a leading article: Time Machine, not The Time Machine."},
+    {"key": "author", "label": "Author", "type": "text", "help": "The author's last name only, for example Austen."},
     {"key": "genre", "label": "Genre", "type": "text"},
     {"key": "language", "label": "Language", "type": "text", "help": "Optional, for example English or German."},
     {"key": "count", "label": "Maximum books", "type": "number", "default": 5}
