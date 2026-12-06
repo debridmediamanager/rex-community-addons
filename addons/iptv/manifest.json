@@ -20,7 +20,7 @@
     {"key": "sports_channels", "label": "Sports channel matches", "type": "list", "default": [], "help": "Match a TheSportsDB broadcaster to a channel in your lineup, such as TSN 1 | 500. Channel name or tvg-id also works."},
     {"key": "sports_follows", "label": "Teams or leagues to follow", "type": "list", "default": [], "help": "Optional names, such as Fulham or English Premier League."},
     {"key": "local_server", "label": "Local server address", "type": "host", "help": "Grant access if the playlist, guide or streams use a private host."},
-    {"key": "group", "label": "Channel group or Owncast tag", "type": "text", "help": "Optional exact group-title from your M3U playlist or tag from the Owncast directory."},
+    {"key": "group", "label": "Channel group or tag", "type": "text", "help": "Filter by an exact M3U group, Stremio catalog name or genre, or Owncast tag."},
     {"key": "first_number", "label": "First number for unnumbered channels", "type": "number", "default": 500},
     {"key": "count", "label": "Maximum channels", "type": "number", "default": 30}
   ],

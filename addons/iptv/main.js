@@ -175,13 +175,19 @@ function manifestRoot(link) {
   return url.replace(/\/+$/, "").replace(/\/manifest\.json$/, "");
 }
 
-async function stremioJson(url) {
+async function stremioJson(url, allowMissing = false) {
   const response = await fetch(url);
+  if (allowMissing && response.status === 404) return null;
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
 
-async function stremioChannels(link, limit, chosen) {
+function inGroup(channel, group) {
+  return !group || channel.group?.toLowerCase() === group ||
+    (Array.isArray(channel.tags) && channel.tags.some((tag) => tag.toLowerCase() === group));
+}
+
+async function stremioChannels(link, limit, chosen, group) {
   const root = manifestRoot(link);
   const manifest = await stremioJson(`${root}/manifest.json`);
   const guideDay = new Date().toISOString().slice(0, 10);
@@ -194,25 +200,40 @@ async function stremioChannels(link, limit, chosen) {
   for (const catalog of wanted) {
     const extras = catalog.extra ?? [];
     const epg = extras.some((extra) => extra.name === "date");
+    const paged = extras.some((extra) => extra.name === "skip");
     const route = `${root}/catalog/tv/${encodeURIComponent(catalog.id)}`;
-    const result = await stremioJson(`${route}${epg ? `/date=${guideDay}` : ""}.json`);
-    for (const entry of result.metasDetailed ?? result.metas ?? []) {
-      if (!entry.id || !entry.name) continue;
-      const guide = (entry.videos ?? []).flatMap((programme) => {
-        const start = Math.floor(Date.parse(programme.startTime) / 1000);
-        const end = Math.floor(Date.parse(programme.endTime) / 1000);
-        const title = programme.title || programme.name;
-        return start < end && title ? [{ start, end, title, summary: programme.overview, thumb: webLink(programme.thumbnail, root) }] : [];
-      });
-      const older = channels.get(entry.id);
-      const channel = {
-        title: entry.name, guideId: entry.epgChannelId, group: catalog.name, tags: entry.genres,
-        logo: webLink(entry.logo || entry.poster, root), number: String(entry.channelNumber ?? ""),
-        key: `stremio:${new URL(root).hostname}:${manifest.id}:${entry.id}`, root, entry: entry.id,
-        guide: guide.length ? guide : older?.guide,
-      };
-      if (older) channels.set(entry.id, { ...older, guide: channel.guide });
-      else if (channels.size < limit) channels.set(entry.id, channel);
+    const pages = new Set();
+    let skip = 0;
+    for (;;) {
+      const args = new URLSearchParams();
+      if (epg) args.set("date", guideDay);
+      if (skip) args.set("skip", skip);
+      const suffix = args.toString();
+      const result = await stremioJson(`${route}${suffix ? `/${suffix}` : ""}.json`, skip > 0);
+      const entries = result?.metasDetailed ?? result?.metas ?? [];
+      const page = JSON.stringify(entries.map((entry) => entry.id));
+      if (!entries.length || pages.has(page)) break;
+      pages.add(page);
+      for (const entry of entries) {
+        if (!entry.id || !entry.name || !inGroup({ group: catalog.name, tags: entry.genres }, group)) continue;
+        const guide = (entry.videos ?? []).flatMap((programme) => {
+          const start = Math.floor(Date.parse(programme.startTime) / 1000);
+          const end = Math.floor(Date.parse(programme.endTime) / 1000);
+          const title = programme.title || programme.name;
+          return start < end && title ? [{ start, end, title, summary: programme.overview, thumb: webLink(programme.thumbnail, root) }] : [];
+        });
+        const older = channels.get(entry.id);
+        const channel = {
+          title: entry.name, guideId: entry.epgChannelId, group: catalog.name, tags: entry.genres,
+          logo: webLink(entry.logo || entry.poster, root), number: String(entry.channelNumber ?? ""),
+          key: `stremio:${new URL(root).hostname}:${manifest.id}:${entry.id}`, root, entry: entry.id,
+          guide: guide.length ? guide : older?.guide,
+        };
+        if (older) channels.set(entry.id, { ...older, guide: channel.guide });
+        else if (channels.size < limit) channels.set(entry.id, channel);
+      }
+      if (!paged || channels.size >= limit) break;
+      skip += entries.length;
     }
   }
   return [...channels.values()];
@@ -296,7 +317,11 @@ async function streamOf(url) {
   if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
   const text = await response.text();
   if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
-  const playlist = bestVariant(text, response.url || url);
+  const resolved = response.url || url;
+  // ABC's Akamai path tokens work when the player follows the upstream redirect, but the
+  // isolated variant has no playable video. Keep that master and still cut self-contained links.
+  if (new URL(resolved).origin !== new URL(url).origin && /^\s*hdntl=/m.test(text)) return { url };
+  const playlist = bestVariant(text, resolved);
   return playlist ? { url, playlist } : { url };
 }
 
@@ -328,13 +353,12 @@ export default {
     }
     for (const url of new Set(manifests)) {
       try {
-        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? []));
+        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? [], group));
       } catch (error) {
         warnings.push(`Stremio Live TV: ${error.message}`);
       }
     }
-    const selected = channels.filter((channel) => !group || channel.group?.toLowerCase() === group ||
-      channel.tags?.some((tag) => tag.toLowerCase() === group));
+    const selected = channels.filter((channel) => inGroup(channel, group));
     const guides = new Map();
     const ids = new Set(selected.map((channel) => channel.guideId).filter(Boolean));
     for (const url of owncast ? [] : new Set([config.guide, ...(config.guides ?? [])].filter(Boolean))) {
@@ -407,7 +431,7 @@ export default {
       });
       if (items.length === limit) break;
     }
-    if (!items.length) throw new Error("No playable live HLS channels were found in the selected M3U playlist");
+    if (!items.length) throw new Error("No playable live HLS channels were found in the selected sources");
     storage.set(`numbers:${first}`, assigned);
     storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     storage.delete("playback");

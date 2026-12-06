@@ -16,7 +16,7 @@ const TAGESSCHAU = "https://tagesschau.akamaized.net/hls/live/2020115/tagesschau
 const NOT_AVAILABLE = "ffprobe: ffprobe() is not available: rex-addons runs without --ffprobe";
 
 // Real playlists from iptv-org's German list (2026-12-06), served by a mocked fetch.
-async function rig(t, overrides = {}) {
+async function rig(t, overrides = {}, redirects = {}) {
   const bodies = {
     [PLAYLIST]: await fixture("iptv-org-de-excerpt.m3u"),
     [DAS_ERSTE]: await fixture("daserste-master.m3u8"),
@@ -30,7 +30,7 @@ async function rig(t, overrides = {}) {
     const status = typeof body === "number" ? body : 200;
     const bytes = typeof body === "number" ? Buffer.alloc(0) : Buffer.from(body);
     return {
-      ok: status === 200, status, url, headers: {},
+      ok: status === 200, status, url: redirects[url] ?? url, headers: {},
       text: async () => bytes.toString("utf8"),
       bytes: async () => new Uint8Array(bytes),
       json: async () => JSON.parse(bytes.toString("utf8")),
@@ -87,6 +87,24 @@ test("TV catalog times with fractional seconds fit the Rex guide and resolve by 
   assert.match((await iptv.open(items[0].id)).playlist, /master1080p5000\.m3u8/);
 });
 
+test("a Stremio catalog looks for the selected group on later pages and keeps the matches when the catalog ends", async (t) => {
+  const root = "https://dearbulut.github.io/iptv/stremio";
+  const recorded = JSON.parse(await fixture("iptv-nexus-catalog-pages.json"));
+  const station = recorded.second.metas.find((entry) => entry.genres.includes("Education"));
+  await rig(t, {
+    [`${root}/manifest.json`]: JSON.stringify(recorded.manifest),
+    [`${root}/catalog/tv/nexus-live.json`]: JSON.stringify(recorded.first),
+    [`${root}/catalog/tv/nexus-live/skip=100.json`]: JSON.stringify(recorded.second),
+    [`${root}/catalog/tv/nexus-live/skip=200.json`]: 404,
+    [`${root}/stream/tv/${station.id}.json`]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }),
+  });
+  storing();
+  probing();
+  const { items } = await iptv.items({ config: config({ playlist: "", group: "Education", count: 2,
+    live_addons: [`${root}/manifest.json`] }), last_sync: null });
+  assert.deepEqual(items.map((item) => item.name), [station.name]);
+});
+
 test("a matching TheSportsDB broadcast fills a channel's guide", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2024-07-07T22:00:00Z"));
   const base = "https://www.thesportsdb.com/api/v1/json/123/eventstv.php?d=";
@@ -127,6 +145,21 @@ test("HR fernsehen plays its 720p primary variant with only that variant's rendi
   assert.match(opened.playlist, /GROUP-ID="program_audio",URI="https:\/\/hrhls\.akamaized\.net\/hls\/live\/2024525\/hrhls\/master-audio1-1328\.m3u8"/);
   assert.doesNotMatch(opened.playlist, /2024525-b|program_audio-b|I-FRAME/);
   assert.equal(opened.playlist.match(/#EXT-X-STREAM-INF/g).length, 1);
+});
+
+test("keeps the upstream master URL when ABC Entertains redirects to path-signed variants", async (t) => {
+  const abc = "https://c.mjh.nz/abc-entertains.m3u8";
+  await rig(t, {
+    [PLAYLIST]: `#EXTM3U\n#EXTINF:-1 tvg-id="ABCEntertains.au",ABC Entertains\n${abc}\n`,
+    [abc]: await fixture("abc-entertains-master.m3u8"),
+  }, {
+    [abc]: "https://abc-iview-mediapackagestreams-1.akamaized.net/index.m3u8",
+  });
+  storing();
+  const asked = probing();
+  const { items } = await iptv.items({ config: config(), last_sync: null });
+  assert.deepEqual(asked, [abc]);
+  assert.deepEqual(await iptv.open(items[0].id), { url: abc });
 });
 
 test("a compressed guide leaves the channels without a guide, and says why", async (t) => {

@@ -183,6 +183,8 @@ Use **Additional M3U playlists** and **Additional XMLTV guides** to combine line
 share a `tvg-id` become backups for the same channel. **Stremio Live TV manifest URLs** accepts a
 configured Stremio TV add-on link, with a choice of TV catalog IDs and native EPG support. TheSportsDB
 channel matches add sports fixtures when the existing guide leaves that time open.
+Use **Channel group or tag** to filter on a Stremio catalog name or genre before applying the
+channel limit.
 
 ## Navidrome / OpenSubsonic
 
