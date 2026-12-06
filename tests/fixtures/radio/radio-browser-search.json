@@ -1,0 +1,72 @@
+[
+ {
+  "stationuuid": "5cfa5b31-87af-4492-a8fd-507db12dd519",
+  "name": "HR Info",
+  "url_resolved": "https://hlshrinfo.akamaized.net/hls/live/2016539/hrinfo/master.m3u8",
+  "hls": 1,
+  "favicon": "https://www.hr-inforadio.de/favicon.ico",
+  "countrycode": "DE",
+  "codec": "AAC",
+  "votes": 434
+ },
+ {
+  "stationuuid": "20f7728c-1d68-47ba-8f5a-b3627f8354b7",
+  "name": "Antena 2 (AAC)",
+  "url_resolved": "http://streaming-live-app.rtp.pt/liveradio/antena280a/playlist.m3u8",
+  "hls": 1,
+  "favicon": "https://www.rtp.pt/favicon.ico",
+  "countrycode": "PT",
+  "codec": "AAC",
+  "votes": 344
+ },
+ {
+  "stationuuid": "60f9ae91-af89-4a97-980d-5ead2a654c3e",
+  "name": "Antena 2 (AAC)",
+  "url_resolved": "http://streaming-live-app.rtp.pt/liveradio/antena280a/playlist.m3u8?DVR",
+  "hls": 1,
+  "favicon": "https://www.rtp.pt/favicon.ico",
+  "countrycode": "PT",
+  "codec": "AAC",
+  "votes": 196
+ },
+ {
+  "stationuuid": "1db8eeff-2fcb-4134-984d-8ff6430995c3",
+  "name": "Emisora Atlántico 1070 AM",
+  "url_resolved": "https://master.letio.com/io/?gs=9104&type=live.m3u8",
+  "hls": 1,
+  "favicon": "https://emisoraatlantico.com.co/wp-content/uploads/2016/02/logoEA.png",
+  "countrycode": "CO",
+  "codec": "UNKNOWN",
+  "votes": 145
+ },
+ {
+  "stationuuid": "93431333-e7d2-4ae8-ba83-961aea49ad3b",
+  "name": "DZEX Radyo Pilipino 1026 AM",
+  "url_resolved": "https://radio.tv5.com.ph/truefm/audio.stream/playlist.m3u8",
+  "hls": 1,
+  "favicon": "https://cdn.radio-addict.com/media/stream/3c56ee25-3187-4f30-bbe7-3a90e8a7f5fb_C3D41C8A765FCF6A984422533F3350F6_RadyoPilipino_logo.png",
+  "countrycode": "PH",
+  "codec": "AAC",
+  "votes": 4
+ },
+ {
+  "stationuuid": "1cddcb25-defe-4b06-a47e-d0b6a96027b1",
+  "name": "106.7 True FM - DWET",
+  "url_resolved": "https://radio.tv5.com.ph/truefm/audio.stream/playlist.m3u",
+  "hls": 1,
+  "favicon": "https://cdn.radio-addict.com/media/stream/a563b91e-5747-44dd-bd52-ea8369f21141_4F8CFF53F7370FF99C222D44A496B93D_ed219c4ed7a780b6a68946992518b706.png",
+  "countrycode": "PH",
+  "codec": "AAC",
+  "votes": 3
+ },
+ {
+  "stationuuid": "95d5067a-33e1-4a69-b869-8db3aaa35fbc",
+  "name": "Maravilla Stereo",
+  "url_resolved": "https://master.letio.com/io/?gs=7282&type=master.m3u8",
+  "hls": 1,
+  "favicon": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE%2CSIZE%2CURL&url=http%3A%2F%2Fmaster.letio.com&size=128",
+  "countrycode": "CO",
+  "codec": "UNKNOWN",
+  "votes": 0
+ }
+]

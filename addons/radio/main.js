@@ -1,15 +1,80 @@
 const SERVERS = ["de1.api.radio-browser.info", "nl1.api.radio-browser.info", "at1.api.radio-browser.info"];
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
-function webLink(value) {
+function webLink(value, base) {
   if (!value) return undefined;
   try {
-    const url = new URL(value);
+    const url = new URL(value, base);
     if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) return url.href;
   } catch {
     // The directory can contain incomplete or obsolete links.
   }
 }
+
+// rex plays a live channel's first audio stream, so a master playlist handed over whole plays
+// its first variant (96 kbit/s where 192 is offered). The master is cut to its highest-bandwidth
+// variant, with only the renditions of that variant's groups, every link absolute.
+function bestVariant(text, base) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines[0] !== "#EXTM3U") return undefined;
+  const head = [];
+  const media = [];
+  let best;
+  for (let i = 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.startsWith("#EXT-X-STREAM-INF:")) {
+      const uri = webLink(lines[i + 1], base);
+      i += 1;
+      if (!uri) continue;
+      const bandwidth = Number(/[:,]BANDWIDTH=(\d+)/.exec(line)?.[1] ?? 0);
+      if (!best || bandwidth > best.bandwidth) best = { line, uri, bandwidth };
+    } else if (line.startsWith("#EXT-X-MEDIA:")) {
+      media.push(line);
+    } else if (/^#EXT-X-(VERSION|INDEPENDENT-SEGMENTS)\b/.test(line)) {
+      head.push(line);
+    }
+  }
+  if (!best) return undefined;
+  const kept = [];
+  for (const line of media) {
+    const type = /[:,]TYPE=([A-Z-]+)/.exec(line)?.[1];
+    const group = /[:,]GROUP-ID="([^"]*)"/.exec(line)?.[1];
+    if (!type || group === undefined || new RegExp(`[:,]${type}="([^"]*)"`).exec(best.line)?.[1] !== group) continue;
+    const uri = /URI="([^"]*)"/.exec(line)?.[1];
+    if (uri === undefined) {
+      kept.push(line);
+      continue;
+    }
+    const absolute = webLink(uri, base);
+    if (absolute) kept.push(line.replace(/URI="[^"]*"/, `URI="${absolute}"`));
+  }
+  return ["#EXTM3U", ...head, ...kept, best.line, best.uri, ""].join("\n");
+}
+
+// Where a station plays from, read again at each sync: its master cut to the best variant, or
+// its own media playlist.
+async function streamOf(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`the stream answered HTTP ${response.status}`);
+  const text = await response.text();
+  if (!/^\uFEFF?\s*#EXTM3U/.test(text)) throw new Error("the stream is not an HLS playlist");
+  const playlist = bestVariant(text, response.url || url);
+  return playlist ? { url, playlist } : { url };
+}
+
+// One station listed under two links to the same playlist file: http and https, .m3u and .m3u8,
+// or another query string after it (RTP's ?DVR, Radio France's ?id=, session tokens). A query
+// on a link that names no playlist file is kept: there it picks the station (?gs=9104, ?s=vixa).
+function streamKey(url) {
+  const link = new URL(url);
+  if (/\.m3u8?$/i.test(link.pathname)) return `${link.host}${link.pathname.replace(/\.m3u8?$/i, "")}`;
+  return `${link.host}${link.pathname}${link.search}`;
+}
+
+const source = (stream) => (stream.playlist ? { playlist: stream.playlist } : stream.url);
+const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
+// Stored stations: raised when what a probe is made of changes, so each station is probed again.
+const PLAYBACK = "playback:2";
 
 async function stations(query) {
   for (const host of SERVERS) {
@@ -38,12 +103,15 @@ export default {
     if (config.station?.trim()) query.name = config.station.trim();
 
     const current = {};
-    const prior = storage.get("playback");
+    const prior = storage.get(PLAYBACK);
     const numbers = storage.get("numbers") ?? {};
     let next = storage.get("last_number") ?? 0;
     const items = [];
     const warnings = [];
     const seen = new Set();
+    // Every station this sync came to, played or not: a station whose stream fails for a while
+    // keeps its number.
+    const reached = new Set();
     const guideInterval = 12 * 60 * 60;
     const now = Math.floor(Date.now() / 1000 / guideInterval) * guideInterval;
 
@@ -53,15 +121,24 @@ export default {
         const id = station.stationuuid;
         const title = station.name?.trim();
         const url = webLink(station.url_resolved);
-        if (station.hls !== 1 || !UUID.test(id ?? "") || !title || !url || seen.has(url) || current[id]) continue;
-        seen.add(url);
+        if (UUID.test(id ?? "")) reached.add(id);
+        if (station.hls !== 1 || !UUID.test(id ?? "") || !title || !url || seen.has(streamKey(url)) || current[id]) continue;
+        seen.add(streamKey(url));
+        let stream;
+        try {
+          stream = await streamOf(url);
+        } catch (error) {
+          warnings.push(`${title}: ${error.message}`);
+          continue;
+        }
         const previous = prior?.current?.[id] ?? prior?.previous?.[id];
-        let probe = previous?.url === url ? previous.probe : undefined;
+        let probe = same(previous, stream) ? previous.probe : undefined;
         if (!probe) {
           try {
-            probe = await ffprobe(url);
-          } catch {
-            warnings.push(`${title}: the stream could not be checked`);
+            probe = await ffprobe(source(stream));
+          } catch (error) {
+            if (/not available/.test(error.message)) throw new Error(`Stations can't be checked: ${error.message}`);
+            warnings.push(`${title}: the stream could not be checked: ${error.message}`);
             continue;
           }
         }
@@ -70,7 +147,7 @@ export default {
             probe.streams?.some((stream) => stream.codec_type === "video")) continue;
 
         numbers[id] ??= `900.${++next}`;
-        current[id] = { url, probe };
+        current[id] = { ...stream, probe };
         const guide = [-1, 0, 1, 2].map((step) => ({
           start: now + step * guideInterval, end: now + (step + 1) * guideInterval, title, categories: ["Music"],
         }));
@@ -84,16 +161,23 @@ export default {
       if (page.length < query.limit) break;
     }
     if (!items.length) throw new Error("No playable audio-only HLS radio stations matched your settings");
-    storage.set("numbers", numbers);
+    // Numbers of stations the search no longer reaches are forgotten; last_number keeps them from
+    // being given to another station.
+    storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([station]) => reached.has(station))));
     storage.set("last_number", next);
-    storage.set("playback", { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
+    storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
+    storage.delete("playback");
     return { items, warnings };
   },
 
   open(id) {
-    const playback = storage.get("playback");
-    const station = playback?.current[id] ?? playback?.previous?.[id];
-    if (!station) throw new Error("This station is no longer in the selection");
-    return { url: station.url };
+    const playback = storage.get(PLAYBACK);
+    const station = playback?.current?.[id] ?? playback?.previous?.[id];
+    if (station) return station.playlist ? { playlist: station.playlist } : { url: station.url };
+    // Stored before the playlists were cut, until the next sync.
+    const before = storage.get("playback");
+    const old = before?.current?.[id] ?? before?.previous?.[id];
+    if (!old) throw new Error("This station is no longer in the selection");
+    return { url: old.url };
   },
 };

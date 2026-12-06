@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const { default: radio } = await import(process.env.REX_TEST_RADIO_SOURCE || "../addons/radio/main.js");
+const fixture = (name) => readFile(new URL(`./fixtures/radio/${name}`, import.meta.url), "utf8");
+
+const NOT_AVAILABLE = "ffprobe: ffprobe() is not available: rex-addons runs without --ffprobe";
+const HR_INFO = "5cfa5b31-87af-4492-a8fd-507db12dd519";
+
+// Real Radio Browser entries (2026-12-06) and their real master playlists, by stream link.
+async function rig(t, { without = [] } = {}) {
+  const search = JSON.parse(await fixture("radio-browser-search.json")).filter((station) => !without.includes(station.stationuuid));
+  const streams = {};
+  for (const station of search) {
+    const url = station.url_resolved;
+    const name = url.includes("hrinfo") ? "hr-info" : url.includes("antena280a") ? "antena2"
+      : url.includes("truefm") ? "truefm" : `letio-${new URL(url).searchParams.get("gs")}`;
+    streams[url] = await fixture(`${name}-master.m3u8`);
+  }
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.startsWith("https://de1.api.radio-browser.info/json/stations/search?")) {
+      return { ok: true, status: 200, url, json: async () => search };
+    }
+    const body = streams[url];
+    if (body === undefined) throw new Error(`unexpected fetch ${url}`);
+    return { ok: true, status: 200, url, text: async () => body };
+  });
+  return search;
+}
+
+// A live audio probe with one stream per variant, as ffprobe gives for a master.
+function probing(fail) {
+  const asked = [];
+  globalThis.ffprobe = async (input) => {
+    asked.push(input);
+    if (fail) throw new Error(fail);
+    const text = typeof input === "string" ? "#EXT-X-STREAM-INF:\n#EXT-X-STREAM-INF:" : input.playlist;
+    const variants = text.match(/#EXT-X-STREAM-INF:/g).length;
+    return { format: { format_name: "hls" }, streams: Array.from({ length: variants }, () => ({ codec_type: "audio", codec_name: "aac" })) };
+  };
+  return asked;
+}
+
+function storing() {
+  const state = new Map();
+  globalThis.storage = {
+    get: (key) => state.get(key),
+    set: (key, value) => (value === undefined ? state.delete(key) : state.set(key, structuredClone(value))),
+    delete: (key) => state.delete(key),
+  };
+  return state;
+}
+
+test("HR Info plays its 192 kbit/s variant, not the 96 kbit/s one its master lists first", async (t) => {
+  await rig(t);
+  storing();
+  const asked = probing();
+  const { items } = await radio.items({ config: { count: 10 }, last_sync: null });
+  const opened = await radio.open(HR_INFO);
+  assert.ok(opened.playlist, "open() returns the cut playlist");
+  assert.match(opened.playlist, /^https:\/\/hlshrinfo\.akamaized\.net\/hls\/live\/2016539\/hrinfo\/192\/seglist\.m3u8$/m);
+  assert.doesNotMatch(opened.playlist, /\/96\//);
+  assert.equal(items.find((item) => item.id === HR_INFO).media_info.streams.length, 1);
+  assert.ok(asked.some((input) => input.playlist === opened.playlist), "the probe is of what open() returns");
+});
+
+test("one stream listed as .m3u and .m3u8, or with ?DVR, is one station; letio's ?gs= stations stay apart", async (t) => {
+  await rig(t);
+  storing();
+  probing();
+  const { items } = await radio.items({ config: { count: 10 }, last_sync: null });
+  const names = items.map((item) => item.name);
+  // PT: RTP's Antena 2 under playlist.m3u8 and playlist.m3u8?DVR.
+  assert.equal(names.filter((name) => name === "Antena 2 (AAC)").length, 1, names.join(", "));
+  // PH: TV5's True FM stream under playlist.m3u (106.7 True FM) and playlist.m3u8 (DZEX).
+  assert.equal(names.filter((name) => /True FM|DZEX/.test(name)).length, 1, names.join(", "));
+  // Two Colombian stations on one host whose query names the station.
+  assert.ok(names.includes("Emisora Atlántico 1070 AM") && names.includes("Maravilla Stereo"), names.join(", "));
+  assert.equal(items.length, 5);
+});
+
+test("without ffprobe the sync says ffprobe is missing", async (t) => {
+  await rig(t);
+  storing();
+  probing(NOT_AVAILABLE);
+  await assert.rejects(radio.items({ config: { count: 10 }, last_sync: null }), /ffprobe\(\) is not available/);
+});
+
+test("a station whose probe fails keeps the reason in its warning", async (t) => {
+  await rig(t);
+  storing();
+  globalThis.ffprobe = async (input) => {
+    if (/hrinfo/.test(typeof input === "string" ? input : input.playlist)) throw new Error("Server returned 403 Forbidden");
+    return { format: { format_name: "hls" }, streams: [{ codec_type: "audio" }] };
+  };
+  const { warnings } = await radio.items({ config: { count: 10 }, last_sync: null });
+  assert.ok(warnings.some((line) => /HR Info.*403 Forbidden/.test(line)), warnings.join("\n"));
+});
+
+test("a station the search no longer finds loses its number; the others keep theirs", async (t) => {
+  await rig(t);
+  const state = storing();
+  probing();
+  const first = await radio.items({ config: { count: 10 }, last_sync: null });
+  const before = Object.fromEntries(first.items.map((item) => [item.id, item.channel.number]));
+  t.mock.restoreAll();
+  await rig(t, { without: [HR_INFO] });
+  const second = await radio.items({ config: { count: 10 }, last_sync: 1796574258 });
+  for (const item of second.items) assert.equal(item.channel.number, before[item.id]);
+  assert.equal(state.get("numbers")[HR_INFO], undefined);
+  assert.deepEqual(Object.keys(state.get("numbers")).sort(), second.items.map((item) => item.id).sort());
+});

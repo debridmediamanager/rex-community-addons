@@ -125,8 +125,9 @@ and the app says which feed failed; the others still update.
 
 Use the country code, language or station name settings to find stations in Radio Browser. For
 example, enter `Power POP` as a station name. You can tune to the imported stations in Plex Live TV.
-It takes audio-only HLS streams, and each station keeps its channel number across syncs. Playback
-uses FFmpeg on the rex server.
+It takes audio-only HLS streams at their highest bitrate, lists a station once when Radio Browser
+has it under two links to the same stream, and each station keeps its channel number across syncs.
+Playback uses FFmpeg on the rex server.
 
 ## LibriVox
 

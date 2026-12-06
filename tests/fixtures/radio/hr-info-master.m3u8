@@ -1,0 +1,7 @@
+#EXTM3U
+# Created with Qbit Q8V Codec System v3.49.4
+#EXT-X-INDEPENDENT-SEGMENTS
+#EXT-X-STREAM-INF:BANDWIDTH=102545,AVERAGE-BANDWIDTH=101632,CODECS="mp4a.40.2"
+https://hlshrinfo.akamaized.net/hls/live/2016539/hrinfo/96/seglist.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=200566,AVERAGE-BANDWIDTH=199678,CODECS="mp4a.40.2"
+https://hlshrinfo.akamaized.net/hls/live/2016539/hrinfo/192/seglist.m3u8
