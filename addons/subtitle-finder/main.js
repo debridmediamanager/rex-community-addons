@@ -114,8 +114,8 @@ export default {
 
   subtitle(id, { config }) {
     const [provider, key] = id.split(":");
-    if (provider === "subdl" && /^[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(key ?? "")) {
-      return { url: `https://dl.subdl.com/subtitle/${key}` };
+    if (provider === "subdl" && /^[a-z\d][\w.-]*(?:\/[a-z\d][\w.-]*)?$/i.test(key ?? "") && config.subdl_key) {
+      return { url: `https://dl.subdl.com/subtitle/${key}`, headers: { "X-API-Key": config.subdl_key } };
     }
     if (provider === "subsource" && /^\d+$/.test(key ?? "") && config.subsource_key) {
       return { url: `https://api.subsource.net/api/v1/subtitles/${key}/download`, headers: { "X-API-Key": config.subsource_key } };

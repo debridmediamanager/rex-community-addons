@@ -99,9 +99,12 @@ test("SubDL unpacked season archives only offer files for the exact episode", as
       { url: "/subtitle/3197651/file456", season: 1, episode: 2, language: "EN", format: "srt" },
     ] }] }) };
   });
-  const answer = await subtitles.subtitles({ type: "episode", imdb: "tt12345", season: 1, episode: 2, languages: ["eng"] }, { config: { subdl_key: "fixture" } });
+  const ctx = { config: { subdl_key: "fixture" } };
+  const answer = await subtitles.subtitles({ type: "episode", imdb: "tt12345", season: 1, episode: 2, languages: ["eng"] }, ctx);
   assert.deepEqual(answer.map(({ id }) => id), ["subdl:3197651/file456"]);
-  assert.deepEqual(subtitles.subtitle(answer[0].id, { config: {} }), { url: "https://dl.subdl.com/subtitle/3197651/file456" });
+  assert.deepEqual(subtitles.subtitle(answer[0].id, ctx), {
+    url: "https://dl.subdl.com/subtitle/3197651/file456", headers: { "X-API-Key": "fixture" },
+  });
 });
 
 test("SubSource looks up the requested season by IMDb before listing that episode's subtitles", async (t) => {
