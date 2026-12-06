@@ -62,6 +62,21 @@ async function playlistPositions(get) {
   return positions;
 }
 
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
+  }
+}
+
 function formatFor(song) {
   const suffix = song.suffix?.toLowerCase();
   if (["oga", "opus"].includes(suffix)) return "ogg";
@@ -127,8 +142,8 @@ export default {
       }
     }
     const next = albums.length === PAGE_SIZE ? { offset: offset + albums.length, sync } : null;
-    // The last page is in: forget the covers no album uses now (a rescan renames them).
-    if (!next) for (const key of storage.keys("artwork:")) if (storage.get(key)?.sync !== sync) storage.delete(key);
+    // A rescan renames covers: the old names go after 30 days.
+    if (!next) forget(["artwork:"], sync);
     return warnings.length ? { items, next, warnings } : { items, next };
   },
 

@@ -50,10 +50,18 @@ function extension(media) {
   return /^[a-z\d]{2,6}$/i.test(container ?? "") ? container.toLowerCase() : "mp4";
 }
 
-// Forgets the pictures no title of this sync used, once its last page is in.
-function prune(sync) {
-  for (const key of storage.keys("artwork:")) {
-    if (storage.get(key)?.sync !== sync) storage.delete(key);
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
   }
 }
 
@@ -111,7 +119,7 @@ export default {
     const nextOffset = offset + listing.Items.length;
     const more = listing.Items.length > 0 && (Number.isFinite(listing.TotalRecordCount) ? nextOffset < listing.TotalRecordCount : listing.Items.length === PAGE_SIZE);
     const next = more ? { libraries, offset: nextOffset, sync } : remaining.length ? { libraries: remaining, offset: 0, sync } : null;
-    if (!next) prune(sync);
+    if (!next) forget(["artwork:"], sync);
     return { items, next };
   },
 

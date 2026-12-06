@@ -87,13 +87,20 @@ test("Navidrome says which tracks it left out for their format", async (t) => {
   assert.deepEqual(warnings, ["WMA Band - WMA Album: 2 .mpc files left out, a format rex cannot take from this addon"]);
 });
 
-test("Navidrome forgets covers no album uses any more", async (t) => {
+// Changed deliberately (2026-12-06): 1.2.0 deleted every cover the last sync didn't list, also when
+// rex refused that sync and kept the albums. A cover now goes once no sync has used it for 30 days.
+test("Navidrome keeps a cover rex may still show, and forgets it after 30 days", async (t) => {
   await serve(t);
   globalThis.storage = memory();
-  storage.set("artwork:renamed-by-a-rescan", { scope: "x", id: "al-old_0" });
+  const day = 24 * 60 * 60 * 1000;
   const pages = await sync(password, { artwork_url: "http://host/.artwork/" });
   const used = [...new Set(pages.flatMap((page) => page.items.map((item) => item.display.album.poster)).filter(Boolean))]
     .map((link) => `artwork:${link.split("/").at(-1)}`);
   assert.equal(used.length, 1);
-  assert.deepEqual(storage.keys("artwork:"), used);
+  const { scope } = storage.get(used[0]);
+  storage.set("artwork:left-yesterday", { scope, id: "al-old_0", sync: Date.now() - day });
+  storage.set("artwork:renamed-long-ago", { scope, id: "al-older_0", sync: Date.now() - 31 * day });
+  await sync(password, { artwork_url: "http://host/.artwork/" });
+  assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday"].sort());
+  assert.ok(navidrome.artwork("left-yesterday", { config: password }), "the cover still answers");
 });

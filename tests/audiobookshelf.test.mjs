@@ -77,12 +77,19 @@ test("Audiobookshelf strips HTML from a description when the server has no plain
   assert.equal(tom.display.album.summary, 'Tom & Huck run away. It\'s "great".\nTwo\'s — company.');
 });
 
-test("Audiobookshelf forgets the covers of books no longer listed", async (t) => {
+// Changed deliberately (2026-12-06): 1.0.1 deleted every cover the last sync didn't list, also
+// when rex refused that sync and kept the books. A cover now goes once no sync has listed its book
+// for 30 days.
+test("Audiobookshelf keeps the cover of a book rex may still show, and forgets it after 30 days", async (t) => {
   await server(t);
   globalThis.storage = memory();
-  storage.set("artwork:gone", { scope: "x", id: "gone" });
+  const day = 24 * 60 * 60 * 1000;
+  const scope = hash("sha256", `http://${config.server}/api`);
+  storage.set("artwork:left-yesterday", { scope, id: "gone", sync: Date.now() - day });
+  storage.set("artwork:left-long-ago", { scope, id: "gone", sync: Date.now() - 31 * day });
   const items = await sync({ artwork_url: "http://host/.artwork/" });
   const used = [...new Set(items.map((item) => item.display.album.poster).filter(Boolean))].map((link) => `artwork:${link.split("/").at(-1)}`);
   assert.equal(used.length, 1);
-  assert.deepEqual(storage.keys("artwork:"), used);
+  assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday"].sort());
+  assert.ok(abs.artwork("left-yesterday", { config }), "the cover still answers");
 });

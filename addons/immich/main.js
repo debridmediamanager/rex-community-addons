@@ -33,6 +33,21 @@ async function mayDownload(api, headers, asset) {
   return true;
 }
 
+// What no sync has listed for 30 days is forgotten. Not sooner: rex may refuse the sync that left
+// a title out (more than half gone) and keep showing it, and its picture must still answer.
+const FORGET_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function forget(prefixes, sync) {
+  for (const prefix of prefixes) {
+    for (const key of storage.keys(prefix)) {
+      const value = storage.get(key);
+      // A key an older version wrote has no time: its 30 days start now.
+      if (typeof value?.sync !== "number") storage.set(key, { ...value, sync });
+      else if (sync - value.sync > FORGET_AFTER_MS) storage.delete(key);
+    }
+  }
+}
+
 function dateOf(asset) {
   return (asset.localDateTime || asset.fileCreatedAt || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0];
 }
@@ -104,12 +119,10 @@ export default {
       });
     }
     const following = nextPage ? { albums: remaining, page: nextPage, sync, original } : next.length ? { albums: next, sync, original } : null;
-    // The last page is in: forget what belonged to videos and albums no longer listed.
-    if (!following) {
-      for (const prefix of ["episode:", "play:", "artwork:"]) {
-        for (const stale of storage.keys(prefix)) if (storage.get(stale)?.sync !== sync) storage.delete(stale);
-      }
-    }
+    // Episode numbers and what each video plays are never forgotten: a video taken out of an album
+    // and put back, or kept by rex through a refused sync, keeps its number rather than taking the
+    // next one, and the file its probe was taken of.
+    if (!following) forget(["artwork:"], sync);
     return { items, next: following };
   },
 

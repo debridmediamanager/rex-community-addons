@@ -80,14 +80,17 @@ test("Immich keeps playing what an earlier version listed, and gives a new video
   assert.match(await opened(byAsset.get(added.id).id), /\/original$/);
 });
 
-test("Immich forgets episode numbers of videos that left the album", async (t) => {
+// Changed deliberately (2026-12-06): 1.1.0 forgot the episode number of a video the last sync
+// didn't list. Taken out of its album and put back (Immich 3.4.2, 150 of 205 videos), or kept by rex
+// through a refused sync, a video then took the next number: episode 2 came back as 69.
+test("Immich keeps the episode number of a video that left the album", async (t) => {
   const { album, search } = await server(t, { download: true });
   globalThis.storage = memory();
   const gone = `episode:${SCOPE}:${album.id}:00000000-0000-4000-8000-000000000000:2018`;
-  storage.set(gone, 1);
+  storage.set(gone, { episode: 1, sync: Date.now() - 365 * 24 * 60 * 60 * 1000 });
   await immich.items({ config });
-  assert.equal(storage.get(gone), undefined);
-  assert.equal(storage.keys("episode:").length, search.assets.items.length);
+  assert.deepEqual(storage.get(gone)?.episode, 1);
+  assert.equal(storage.keys("episode:").length, search.assets.items.length + 1);
 });
 
 test("Immich's help text names every permission the addon uses", async () => {

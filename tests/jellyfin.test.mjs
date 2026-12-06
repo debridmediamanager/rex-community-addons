@@ -95,13 +95,21 @@ test("Jellyfin sends each other version as its own item, the first keeping its i
   assert.equal(new URL(opened.url).searchParams.get("MediaSourceId"), "da186af084246d41e6381e67ada3fa40");
 });
 
-test("Jellyfin forgets artwork keys no title uses any more", async (t) => {
+// Changed deliberately (2026-12-06): 1.1.0 deleted every key the last sync didn't write, on its
+// last page. When rex refused that sync as removing more than half, it kept showing the titles,
+// and their pictures answered 404 (Jellyfin 12.0.0, 50 of 72 films gone). A key now goes once no
+// sync has listed it for 30 days.
+test("Jellyfin keeps the artwork of a title rex may still show, and forgets it after 30 days", async (t) => {
   await server(t);
   globalThis.storage = memory();
-  storage.set("artwork:gone", { scope: SCOPE, id: "0c19a6f54d50d8bbbba00f8f4325de45", tag: "old" });
+  const day = 24 * 60 * 60 * 1000;
+  storage.set("artwork:left-yesterday", { scope: SCOPE, id: "0c19a6f54d50d8bbbba00f8f4325de45", tag: "a", sync: Date.now() - day });
+  storage.set("artwork:left-long-ago", { scope: SCOPE, id: "0c19a6f54d50d8bbbba00f8f4325de45", tag: "b", sync: Date.now() - 31 * day });
+  storage.set("artwork:from-1.0.0", { scope: SCOPE, id: "0c19a6f54d50d8bbbba00f8f4325de45", tag: "c" });
   const items = await sync({ artwork_url: "http://host/.artwork/" });
   const used = new Set(items.flatMap((item) => [item.display.thumb, item.display.show?.poster]).filter(Boolean)
     .map((link) => `artwork:${link.split("/").at(-1)}`));
   assert.ok(used.size > 0);
-  assert.deepEqual(storage.keys("artwork:"), [...used].sort());
+  assert.deepEqual(storage.keys("artwork:"), [...used, "artwork:left-yesterday", "artwork:from-1.0.0"].sort());
+  assert.ok(jellyfin.artwork("left-yesterday", { config }), "the picture still answers");
 });
