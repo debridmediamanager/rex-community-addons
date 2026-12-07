@@ -320,7 +320,9 @@ so when the YouTube addon is older.
 
 ## Subtitle Finder
 
-Enter a SubDL key, a SubSource key, or both. Search for a language in the Plex subtitle picker on a
+Enter a SubDL key, a SubSource key, or both. Without either, the addon shows **Set a SubDL or
+SubSource API key first**; an error from a search names the provider it came from, and says when that
+provider refused its key. Search for a language in the Plex subtitle picker on a
 Rex build with add-on subtitle search. If LibreTranslate is configured and the title already has an
 external SRT track, the results can also include an option to translate that track into the requested
 language.

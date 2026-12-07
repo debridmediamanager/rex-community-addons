@@ -20,11 +20,19 @@ function languages(tags) {
   }).filter((tag) => LANGUAGES[tag]))].slice(0, 3);
 }
 
-async function get(url, headers = {}) {
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(`subtitle provider answered HTTP ${response.status}`);
+async function get(provider, url, headers = {}) {
+  let response;
+  try {
+    response = await fetch(url, { headers });
+  } catch (error) {
+    throw new Error(`${provider}: ${error.message}`);
+  }
+  if (response.status === 401 || response.status === 403) throw new Error(`${provider} refused the API key (HTTP ${response.status}): check the ${provider} API key`);
+  if (!response.ok) throw new Error(`${provider} answered HTTP ${response.status}`);
   return response.json();
 }
+
+const NO_KEY = "Set a SubDL or SubSource API key first";
 
 function episodeMatch(entry, query) {
   if (query.type !== "episode") return true;
@@ -46,7 +54,7 @@ async function subdl(query, selected, key) {
     params.set("season_number", query.season);
     params.set("episode_number", query.episode);
   }
-  const answer = await get(`https://api.subdl.com/api/v1/subtitles?${params}`);
+  const answer = await get("SubDL", `https://api.subdl.com/api/v1/subtitles?${params}`);
   if (!Array.isArray(answer.subtitles)) throw new Error("SubDL returned an invalid subtitle list");
   return answer.subtitles.flatMap((entry) => {
     if (!episodeMatch(entry, query)) return [];
@@ -68,7 +76,7 @@ async function subsource(query, selected, key) {
   const headers = { "X-API-Key": key };
   const search = new URLSearchParams({ searchType: "imdb", imdb: query.imdb });
   if (query.type === "episode") search.set("season", query.season);
-  const found = await get(`${base}/movies/search?${search}`, headers);
+  const found = await get("SubSource", `${base}/movies/search?${search}`, headers);
   const movies = found.data ?? found.results;
   if (!Array.isArray(movies)) throw new Error("SubSource returned an invalid movie search");
   const title = movies.find((movie) => {
@@ -86,7 +94,7 @@ async function subsource(query, selected, key) {
       queryParams.set("seasonNumber", query.season);
       queryParams.set("episodeNumber", query.episode);
     }
-    const answer = await get(`${base}/subtitles?${queryParams}`, headers);
+    const answer = await get("SubSource", `${base}/subtitles?${queryParams}`, headers);
     const entries = answer.data ?? answer.subtitles;
     if (!Array.isArray(entries)) throw new Error("SubSource returned an invalid subtitle list");
     for (const entry of entries) {
@@ -101,13 +109,23 @@ async function subsource(query, selected, key) {
 }
 
 export default {
+  // No titles: a sync only says whether a provider key is set, so the app shows it on the addon.
+  items({ config }) {
+    if (!config.subdl_key && !config.subsource_key) throw new Error(NO_KEY);
+    return [];
+  },
+
+  open() {
+    throw new Error("Subtitle Finder has no titles to play");
+  },
+
   async subtitles(query, { config }) {
     const selected = languages(query.languages);
     if (!selected.length) return [];
     const providers = [];
     if (config.subdl_key) providers.push(subdl(query, selected, config.subdl_key));
     if (config.subsource_key) providers.push(subsource(query, selected, config.subsource_key));
-    if (!providers.length) throw new Error("Set a SubDL or SubSource API key first");
+    if (!providers.length) throw new Error(NO_KEY);
     const results = await Promise.allSettled(providers);
     const available = results.filter((result) => result.status === "fulfilled");
     if (!available.length) throw new Error(results.map((result) => result.reason.message).join("; "));
