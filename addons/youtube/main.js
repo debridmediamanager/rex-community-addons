@@ -1008,21 +1008,32 @@ export default {
     return listPlaylist(id, count);
   },
 
-  async playVideo(id) {
+  // For another addon (a trailer, a highlight). Asked with `{quality: "best"}`, it plays as this
+  // addon's own titles do: the best H.264 picture with AAC sound up to the person's Highest quality,
+  // the 360p file only when that is 360 or no such pair is offered. Asked without it, as 1.3.0
+  // answered: the 360p file first, which is what a caller's titles probed before were probed with,
+  // so what plays keeps matching what rex was told about.
+  async playVideo(id, ...rest) {
     if (typeof id !== "string" || !/^[\w-]{11}$/.test(id)) throw new Error("Give a YouTube video ID");
+    // `addons.call` adds the ctx last; a caller's options come before it.
+    const ctx = rest.at(-1);
+    const best = rest.length > 1 && rest[0]?.quality === "best";
+    const most = Math.max(360, Math.min(1080, Math.floor(Number(ctx?.config?.max_height) || 1080)));
     const script = await playerScript();
     const answer = await player(id, script);
     const refused = refusal(answer);
     if (refused) throw new Error(`${id} does not play: ${refused.why}`);
     const transform = transformer(script.code);
+    const chosen = best && most > 360 ? pair(answer, most) : null;
+    if (chosen) return presentation(chosen, transform);
     const file = muxed(answer);
     if (file) {
       const url = link(file, transform);
       if (await serves(url)) return { url };
     }
-    const chosen = pair(answer, 1080);
-    if (!chosen) throw new Error(`${id} does not have a playable picture and sound`);
-    return presentation(chosen, transform);
+    const fallback = best ? null : pair(answer, 1080);
+    if (!fallback) throw new Error(`${id} does not have a playable picture and sound`);
+    return presentation(fallback, transform);
   },
 
   async signIn() {
