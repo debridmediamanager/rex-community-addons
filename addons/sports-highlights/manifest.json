@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "sports-highlights",
   "name": "Sports Highlights",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Watch highlights from the official team and league playlists you follow.",
   "host": "0.10",
   "hosts": ["*.googlevideo.com"],

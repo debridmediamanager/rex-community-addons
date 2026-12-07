@@ -76,6 +76,8 @@ test("Sports Highlights keeps one video when it appears in two official playlist
     return { title: "League highlights", videos: [{ id: "AbCd0123456", title: "Match highlights" }] };
   } };
   t.after(() => { globalThis.addons = previous; });
+  const saved = new Map();
+  globalThis.storage = { get: (key) => saved.get(key), set: (key, value) => saved.set(key, value) };
   const [video, ...rest] = await sports.items({ config: {
     playlists: ["Team highlights | https://www.youtube.com/playlist?list=PLabcdefghij", "PLklmnopqrst"], count: 8,
   } });
@@ -84,7 +86,8 @@ test("Sports Highlights keeps one video when it appears in two official playlist
   assert.deepEqual(await sports.open(video.id), { url: "https://example.googlevideo.com/video.mp4" });
   assert.deepEqual(calls, [
     ["youtube", "playlistVideos", "PLabcdefghij", 8], ["youtube", "playlistVideos", "PLklmnopqrst", 8],
-    ["youtube", "playVideo", "AbCd0123456"],
+    // The addon's own probe (no ffprobe here, so it fails), then the play as rex-addons probed it.
+    ["youtube", "playVideo", "AbCd0123456", { quality: "best" }], ["youtube", "playVideo", "AbCd0123456"],
   ]);
 });
 
