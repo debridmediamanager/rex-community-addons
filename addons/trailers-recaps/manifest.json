@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "trailers-recaps",
   "name": "Trailers and Recaps",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Attach official trailers and season recaps to titles already in Plex.",
   "host": "0.11",
   "hosts": ["api.themoviedb.org", "*.googlevideo.com"],

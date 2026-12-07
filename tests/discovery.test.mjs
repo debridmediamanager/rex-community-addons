@@ -53,6 +53,8 @@ test("TMDB trailer metadata generates one external-ID extra and delegates playba
     assert.equal(new URL(url).pathname, "/3/movie/27205/videos");
     return { ok: true, json: async () => answer };
   });
+  const saved = new Map();
+  globalThis.storage = { get: (key) => saved.get(key), set: (key, value) => saved.set(key, value) };
   const [item] = await trailers.items({ config: { language: "en-US", token: "fixture", titles: ["movie 27205"] } });
   assert.equal(item.kind, "extra");
   assert.equal(item.extra_type, "trailer");
