@@ -7,6 +7,12 @@ import subtitles from "../addons/subtitle-finder/main.js";
 import stremio from "../addons/stremio/main.js";
 import sports from "../addons/sports-highlights/main.js";
 
+// Each test starts with the addon storage rex-addons gives every addon, empty.
+test.beforeEach(() => {
+  const saved = new Map();
+  globalThis.storage = { get: (key) => saved.get(key), set: (key, value) => saved.set(key, value), delete: (key) => saved.delete(key) };
+});
+
 const fixture = async (name) => JSON.parse(await readFile(new URL(`./fixtures/discovery/${name}.json`, import.meta.url), "utf8"));
 
 test("MDBList mixed response follows its cursor and keeps rank and external IDs", async (t) => {

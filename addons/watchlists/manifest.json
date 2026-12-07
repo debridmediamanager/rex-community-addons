@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "watchlists",
   "name": "Watchlist Sync",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Keep Plex collections in list order with titles from Trakt, MDBList and Simkl.",
   "host": "0.11",
   "hosts": ["api.trakt.tv", "api.mdblist.com", "api.simkl.com"],

@@ -1,3 +1,5 @@
+const KEPT = "lists";
+
 function listSource(link, config) {
   const url = new URL(link);
   const path = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -14,18 +16,18 @@ function listSource(link, config) {
     if (!tail) throw new Error("Use a Trakt list ID, user list or watchlist link");
     const headers = { "trakt-api-key": config.trakt_id, "trakt-api-version": "2" };
     if (config.trakt_token) headers.Authorization = `Bearer ${config.trakt_token}`;
-    return { base: `https://api.trakt.tv/${tail}`, headers, host, perPage: 100 };
+    return { base: `https://api.trakt.tv/${tail}`, headers, host, service: "Trakt", perPage: 100 };
   }
   if (host === "mdblist.com" && path[0] === "lists" && path[1] && path[2]) {
     if (!config.mdblist_key) throw new Error("Set MDBList API key first");
-    return { base: `https://api.mdblist.com/lists/${segment(1)}/${segment(2)}/items`, query: { apikey: config.mdblist_key }, host, perPage: 100 };
+    return { base: `https://api.mdblist.com/lists/${segment(1)}/${segment(2)}/items`, query: { apikey: config.mdblist_key }, host, service: "MDBList", perPage: 100 };
   }
   if (host === "simkl.com" && ((path[0] === "lists" && /^\d+$/.test(path[1] ?? "")) ||
     (path[1] === "list" && /^\d+$/.test(path[2] ?? "")))) {
     if (!config.simkl_id || !config.simkl_token) throw new Error("Set Simkl app client ID and PRO or VIP access token first");
     const query = { client_id: config.simkl_id, "app-name": "rex-watchlists", "app-version": "1.0.0", metadata: "full" };
     const headers = { Authorization: `Bearer ${config.simkl_token}`, "User-Agent": "rex-watchlists/1.0.0" };
-    return { base: `https://api.simkl.com/lists/${path[1] === "list" ? segment(2) : segment(1)}`, headers, query, host, perPage: 50 };
+    return { base: `https://api.simkl.com/lists/${path[1] === "list" ? segment(2) : segment(1)}`, headers, query, host, service: "Simkl", perPage: 50 };
   }
   throw new Error("Use a Trakt, MDBList or Simkl custom-list link");
 }
@@ -55,6 +57,17 @@ function entries(answer) {
   throw new Error("The list provider returned an unsupported list response");
 }
 
+// Why a list service said no, in the words of the setting to fix.
+function refusal(source, status) {
+  const { service } = source;
+  if (service === "Trakt" && status === 403) return "Trakt refused the app client ID (HTTP 403): check Trakt app client ID";
+  if (service === "Trakt" && status === 401) return "Trakt needs an access token for this list (HTTP 401): set Trakt access token for private lists";
+  if (service === "MDBList" && (status === 401 || status === 403)) return `MDBList refused the API key (HTTP ${status}): check MDBList API key`;
+  if (service === "Simkl" && (status === 401 || status === 403)) return `Simkl refused the client ID or access token (HTTP ${status})`;
+  if (status === 404) return `${service} has no such list (HTTP 404)`;
+  return `${service} answered HTTP ${status}`;
+}
+
 async function follow(source, limit) {
   const items = [];
   let page = 1;
@@ -65,7 +78,7 @@ async function follow(source, limit) {
       if (cursor) query.set("cursor", cursor);
     } else query.set("page", page);
     const response = await fetch(`${source.base}?${query}`, { headers: source.headers });
-    if (!response.ok) throw new Error(`${source.host} list answered HTTP ${response.status}`);
+    if (!response.ok) throw new Error(refusal(source, response.status));
     const answer = await response.json();
     if (answer?.error === "premium_only") throw new Error("This Simkl list requires a PRO or VIP account");
     const rows = entries(answer);
@@ -88,11 +101,33 @@ export default {
   async collections({ config }) {
     if (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 500) throw new Error("Titles per collection must be between 1 and 500");
     const result = [];
+    // Each list's members at its last sync that read it: a list that can't be read keeps them, so
+    // one broken list neither empties its collection nor stops the others from updating.
+    const kept = storage.get(KEPT) ?? {};
+    const keep = {};
+    const failed = [];
+    const unread = [];
     for (const entry of config.lists) {
       const [title, link] = entry.split("|").map((part) => part.trim());
-      if (!title || !link) throw new Error("Enter a collection name followed by | and its list URL");
-      result.push({ title, items: await follow(listSource(link, config), config.limit) });
+      if (!title || !link) throw new Error(`Enter a collection name followed by | and its list URL: ${entry}`);
+      const key = `${title}|${link}`;
+      try {
+        keep[key] = await follow(listSource(link, config), config.limit);
+      } catch (error) {
+        failed.push(`${title}: ${error.message}`);
+        // Never read before: leaving it out would empty its collection in rex, so the sync fails
+        // instead, as one list failing did before, and rex keeps every collection as it is.
+        if (!kept[key]) {
+          unread.push(title);
+          continue;
+        }
+        keep[key] = kept[key];
+        console.warn(`${title}: ${error.message}; it keeps its ${kept[key].length} titles from the last sync`);
+      }
+      result.push({ title, items: keep[key] });
     }
+    if (unread.length) throw new Error(failed.join("; "));
+    storage.set(KEPT, keep);
     return result;
   },
 };

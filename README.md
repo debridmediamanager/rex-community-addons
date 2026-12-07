@@ -283,6 +283,9 @@ Trakt uses an app client ID and an access token for lists that need sign-in. It 
 custom lists use an app client ID and a PRO or VIP access token. Each collection updates as its
 list changes. Rex matches existing movies and shows, and collections created by the add-on follow
 the list's order.
+A list that can't be read keeps its titles from the last sync while the others update, and the log
+names it. A list that was never read fails the sync instead, so no collection is emptied. Errors name
+the list and say when Trakt refused the app client ID or MDBList the API key.
 
 Watchlist Sync, Regional Discovery and Anime and Asian Drama require rex-addons 0.11 and a
 Rex build with the feed collections route.
