@@ -1,0 +1,976 @@
+{
+ "catalog": {
+  "metas": [
+   {
+    "id": "tt18224594",
+    "type": "series",
+    "name": "Blade Runner 2099",
+    "imdb_id": "tt18224594"
+   },
+   {
+    "id": "tt8014982",
+    "type": "series",
+    "name": "The Body",
+    "imdb_id": "tt8014982"
+   },
+   {
+    "id": "tt7631058",
+    "type": "series",
+    "name": "The Lord of the Rings: The Rings of Power",
+    "imdb_id": "tt7631058"
+   },
+   {
+    "id": "tt31038430",
+    "type": "series",
+    "name": "The Hunting Wives",
+    "imdb_id": "tt31038430"
+   },
+   {
+    "id": "tt31510819",
+    "type": "series",
+    "name": "MobLand",
+    "imdb_id": "tt31510819"
+   }
+  ]
+ },
+ "meta": {
+  "tt18224594": {
+   "meta": {
+    "id": "tt18224594",
+    "type": "series",
+    "name": "Blade Runner 2099",
+    "imdb_id": "tt18224594",
+    "videos": [
+     {
+      "id": "tt18224594:1:1",
+      "name": "Hades",
+      "season": 1,
+      "episode": 1,
+      "number": 1,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:2",
+      "name": "Birther of Worlds",
+      "season": 1,
+      "episode": 2,
+      "number": 2,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:3",
+      "name": "Ho, Ho, Folks",
+      "season": 1,
+      "episode": 3,
+      "number": 3,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:4",
+      "name": "Memory, Hither Come",
+      "season": 1,
+      "episode": 4,
+      "number": 4,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:5",
+      "name": "My Lord",
+      "season": 1,
+      "episode": 5,
+      "number": 5,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:6",
+      "name": "Kill the Killers",
+      "season": 1,
+      "episode": 6,
+      "number": 6,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:7",
+      "name": "One More Kiss, Dear",
+      "season": 1,
+      "episode": 7,
+      "number": 7,
+      "released": "2026-11-25T05:00:00.000Z"
+     },
+     {
+      "id": "tt18224594:1:8",
+      "name": "Share the Fantasy",
+      "season": 1,
+      "episode": 8,
+      "number": 8,
+      "released": "2026-11-25T05:00:00.000Z"
+     }
+    ]
+   }
+  },
+  "tt8014982": {
+   "meta": {
+    "id": "tt8014982",
+    "type": "series",
+    "name": "The Body",
+    "imdb_id": "tt8014982",
+    "videos": [
+     {
+      "id": "tt8014982:1:1",
+      "name": "Slutty God",
+      "season": 1,
+      "episode": 1,
+      "number": 1,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:2",
+      "name": "Jesus. Literally",
+      "season": 1,
+      "episode": 2,
+      "number": 2,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:3",
+      "name": "Unholy Thoughts",
+      "season": 1,
+      "episode": 3,
+      "number": 3,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:4",
+      "name": "I Saw Grace Franklin with the Devil",
+      "season": 1,
+      "episode": 4,
+      "number": 4,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:5",
+      "name": "Faking It",
+      "season": 1,
+      "episode": 5,
+      "number": 5,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:6",
+      "name": "Star Quality",
+      "season": 1,
+      "episode": 6,
+      "number": 6,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:7",
+      "name": "Holy Trinity",
+      "season": 1,
+      "episode": 7,
+      "number": 7,
+      "released": "2026-11-11T08:00:00.000Z"
+     },
+     {
+      "id": "tt8014982:1:8",
+      "name": "Coming Out",
+      "season": 1,
+      "episode": 8,
+      "number": 8,
+      "released": "2026-11-11T08:00:00.000Z"
+     }
+    ]
+   }
+  },
+  "tt7631058": {
+   "meta": {
+    "id": "tt7631058",
+    "type": "series",
+    "name": "The Lord of the Rings: The Rings of Power",
+    "imdb_id": "tt7631058",
+    "videos": [
+     {
+      "id": "tt7631058:0:1",
+      "name": "Stories from the Legendarium Featurette",
+      "season": 0,
+      "episode": 1,
+      "number": 1,
+      "released": "2022-08-03T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:10",
+      "name": "Stories of the Second Age \u2013 Lindon",
+      "season": 0,
+      "episode": 10,
+      "number": 10,
+      "released": "2022-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:11",
+      "name": "Stories of the Second Age \u2013 N\u00famenor",
+      "season": 0,
+      "episode": 11,
+      "number": 11,
+      "released": "2022-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:12",
+      "name": "Stories of the Second Age \u2013 The Southlands",
+      "season": 0,
+      "episode": 12,
+      "number": 12,
+      "released": "2022-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:13",
+      "name": "Stories of the Second Age \u2013 Rhovanion",
+      "season": 0,
+      "episode": 13,
+      "number": 13,
+      "released": "2022-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:14",
+      "name": "Stories of the Second Age \u2013 Khazad-d\u00fbm",
+      "season": 0,
+      "episode": 14,
+      "number": 14,
+      "released": "2022-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:15",
+      "name": "The Making of The Rings of Power - Episode 1",
+      "season": 0,
+      "episode": 15,
+      "number": 15,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:16",
+      "name": "The Making of The Rings of Power - Episode 2",
+      "season": 0,
+      "episode": 16,
+      "number": 16,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:17",
+      "name": "The Making of The Rings of Power - Episode 3",
+      "season": 0,
+      "episode": 17,
+      "number": 17,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:18",
+      "name": "The Making of The Rings of Power - Episode 4",
+      "season": 0,
+      "episode": 18,
+      "number": 18,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:19",
+      "name": "The Making of The Rings of Power - Episode 5",
+      "season": 0,
+      "episode": 19,
+      "number": 19,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:20",
+      "name": "The Making of The Rings of Power - Episode 6",
+      "season": 0,
+      "episode": 20,
+      "number": 20,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:21",
+      "name": "The Making of The Rings of Power - Episode 7",
+      "season": 0,
+      "episode": 21,
+      "number": 21,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:22",
+      "name": "The Making of The Rings of Power - Episode 8",
+      "season": 0,
+      "episode": 22,
+      "number": 22,
+      "released": "2022-11-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:23",
+      "name": " Inside The Rings of Power S2 E1",
+      "season": 0,
+      "episode": 23,
+      "number": 23,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:24",
+      "name": "Inside The Rings of Power S2 E2",
+      "season": 0,
+      "episode": 24,
+      "number": 24,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:25",
+      "name": "Inside The Rings of Power S2 E3",
+      "season": 0,
+      "episode": 25,
+      "number": 25,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:26",
+      "name": "Inside The Rings of Power S2 E4",
+      "season": 0,
+      "episode": 26,
+      "number": 26,
+      "released": "2024-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:27",
+      "name": "Inside The Rings of Power S2 E5",
+      "season": 0,
+      "episode": 27,
+      "number": 27,
+      "released": "2024-09-12T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:28",
+      "name": "Inside The Rings of Power S2 E6",
+      "season": 0,
+      "episode": 28,
+      "number": 28,
+      "released": "2024-09-19T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:29",
+      "name": "Inside The Rings of Power S2 E7",
+      "season": 0,
+      "episode": 29,
+      "number": 29,
+      "released": "2024-09-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:30",
+      "name": "Inside The Rings of Power S2 E8",
+      "season": 0,
+      "episode": 30,
+      "number": 30,
+      "released": "2024-10-03T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:31",
+      "name": "The Forging Of Season 3. Episode 1",
+      "season": 0,
+      "episode": 31,
+      "number": 31,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:32",
+      "name": "The Forging Of Season 3. Episode 2",
+      "season": 0,
+      "episode": 32,
+      "number": 32,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:33",
+      "name": "The Forging Of Season 3. Episode 3",
+      "season": 0,
+      "episode": 33,
+      "number": 33,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:34",
+      "name": "The Forging Of Season 3. Episode 4",
+      "season": 0,
+      "episode": 34,
+      "number": 34,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:35",
+      "name": "The Forging Of Season 3. Episode 5",
+      "season": 0,
+      "episode": 35,
+      "number": 35,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:36",
+      "name": "The Forging Of Season 3. Episode 6",
+      "season": 0,
+      "episode": 36,
+      "number": 36,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:37",
+      "name": "The Forging Of Season 3. Episode 7",
+      "season": 0,
+      "episode": 37,
+      "number": 37,
+      "released": "2026-11-25T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:38",
+      "name": "The Forging Of Season 3. Episode 8",
+      "season": 0,
+      "episode": 38,
+      "number": 38,
+      "released": "2026-11-25T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:39",
+      "name": "Bringing Season 3 Creatures to Life",
+      "season": 0,
+      "episode": 39,
+      "number": 39,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:40",
+      "name": "The Rings of Power - Season 3: Rings Explainer",
+      "season": 0,
+      "episode": 40,
+      "number": 40,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:41",
+      "name": "The Rings of Power - Season 3: Deception and Devotion",
+      "season": 0,
+      "episode": 41,
+      "number": 41,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:42",
+      "name": "The Rings of Power - Season 3: Many Faces",
+      "season": 0,
+      "episode": 42,
+      "number": 42,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:0:43",
+      "name": "Creating Morning Shall Come with Bear McCreary and AURORA",
+      "season": 0,
+      "episode": 43,
+      "number": 43,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:1",
+      "name": "A Shadow of the Past",
+      "season": 1,
+      "episode": 1,
+      "number": 1,
+      "released": "2022-09-01T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:2",
+      "name": "Adrift",
+      "season": 1,
+      "episode": 2,
+      "number": 2,
+      "released": "2022-09-01T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:3",
+      "name": "Adar",
+      "season": 1,
+      "episode": 3,
+      "number": 3,
+      "released": "2022-09-09T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:4",
+      "name": "The Great Wave",
+      "season": 1,
+      "episode": 4,
+      "number": 4,
+      "released": "2022-09-16T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:5",
+      "name": "Partings",
+      "season": 1,
+      "episode": 5,
+      "number": 5,
+      "released": "2022-09-23T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:6",
+      "name": "Ud\u00fbn",
+      "season": 1,
+      "episode": 6,
+      "number": 6,
+      "released": "2022-09-30T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:7",
+      "name": "The Eye",
+      "season": 1,
+      "episode": 7,
+      "number": 7,
+      "released": "2022-10-07T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:1:8",
+      "name": "Alloyed",
+      "season": 1,
+      "episode": 8,
+      "number": 8,
+      "released": "2022-10-14T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:1",
+      "name": "Elven Kings Under the Sky",
+      "season": 2,
+      "episode": 1,
+      "number": 1,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:2",
+      "name": "Where the Stars are Strange",
+      "season": 2,
+      "episode": 2,
+      "number": 2,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:3",
+      "name": "The Eagle and the Sceptre",
+      "season": 2,
+      "episode": 3,
+      "number": 3,
+      "released": "2024-08-29T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:4",
+      "name": "Eldest",
+      "season": 2,
+      "episode": 4,
+      "number": 4,
+      "released": "2024-09-05T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:5",
+      "name": "Halls of Stone",
+      "season": 2,
+      "episode": 5,
+      "number": 5,
+      "released": "2024-09-12T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:6",
+      "name": "Where Is He?",
+      "season": 2,
+      "episode": 6,
+      "number": 6,
+      "released": "2024-09-19T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:7",
+      "name": "Doomed to Die",
+      "season": 2,
+      "episode": 7,
+      "number": 7,
+      "released": "2024-09-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:2:8",
+      "name": "Shadow and Flame",
+      "season": 2,
+      "episode": 8,
+      "number": 8,
+      "released": "2024-10-03T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:1",
+      "name": "Marn\u00fbkh",
+      "season": 3,
+      "episode": 1,
+      "number": 1,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:2",
+      "name": "The Gift of Men",
+      "season": 3,
+      "episode": 2,
+      "number": 2,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:3",
+      "name": "The Secret Fire",
+      "season": 3,
+      "episode": 3,
+      "number": 3,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:4",
+      "name": "Gundabad",
+      "season": 3,
+      "episode": 4,
+      "number": 4,
+      "released": "2026-11-11T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:5",
+      "name": "The Lady of L\u00f3rien",
+      "season": 3,
+      "episode": 5,
+      "number": 5,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:6",
+      "name": "From Valinor",
+      "season": 3,
+      "episode": 6,
+      "number": 6,
+      "released": "2026-11-18T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:7",
+      "name": "Orodruin",
+      "season": 3,
+      "episode": 7,
+      "number": 7,
+      "released": "2026-11-25T11:00:00.000Z"
+     },
+     {
+      "id": "tt7631058:3:8",
+      "name": "The Doom of Men",
+      "season": 3,
+      "episode": 8,
+      "number": 8,
+      "released": "2026-11-25T11:00:00.000Z"
+     }
+    ]
+   }
+  },
+  "tt31038430": {
+   "meta": {
+    "id": "tt31038430",
+    "type": "series",
+    "name": "The Hunting Wives",
+    "imdb_id": "tt31038430",
+    "videos": [
+     {
+      "id": "tt31038430:1:1",
+      "name": "Strange and Unfamiliar Places",
+      "season": 1,
+      "episode": 1,
+      "number": 1,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:2",
+      "name": "Knockin\u2019 Boots",
+      "season": 1,
+      "episode": 2,
+      "number": 2,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:3",
+      "name": "Sunrise Tells the Story",
+      "season": 1,
+      "episode": 3,
+      "number": 3,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:4",
+      "name": "Cheat Day",
+      "season": 1,
+      "episode": 4,
+      "number": 4,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:5",
+      "name": "Not Her First Rodeo",
+      "season": 1,
+      "episode": 5,
+      "number": 5,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:6",
+      "name": "Deep in the Heart of Texas",
+      "season": 1,
+      "episode": 6,
+      "number": 6,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:7",
+      "name": "Shooting Star",
+      "season": 1,
+      "episode": 7,
+      "number": 7,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:1:8",
+      "name": "Sophie\u2019s Choice",
+      "season": 1,
+      "episode": 8,
+      "number": 8,
+      "released": "2025-07-21T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:1",
+      "name": "Scared Straight",
+      "season": 2,
+      "episode": 1,
+      "number": 1,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:2",
+      "name": "This is the Killer Speaking",
+      "season": 2,
+      "episode": 2,
+      "number": 2,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:3",
+      "name": "Back on the Saddle",
+      "season": 2,
+      "episode": 3,
+      "number": 3,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:4",
+      "name": "Riders on the Storm",
+      "season": 2,
+      "episode": 4,
+      "number": 4,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:5",
+      "name": "Sonny Came Home",
+      "season": 2,
+      "episode": 5,
+      "number": 5,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:6",
+      "name": "Last Dance",
+      "season": 2,
+      "episode": 6,
+      "number": 6,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:7",
+      "name": "Freak on a Leash",
+      "season": 2,
+      "episode": 7,
+      "number": 7,
+      "released": "2026-11-26T11:00:00.000Z"
+     },
+     {
+      "id": "tt31038430:2:8",
+      "name": "Good Luck, Babe!",
+      "season": 2,
+      "episode": 8,
+      "number": 8,
+      "released": "2026-11-26T11:00:00.000Z"
+     }
+    ]
+   }
+  },
+  "tt31510819": {
+   "meta": {
+    "id": "tt31510819",
+    "type": "series",
+    "name": "MobLand",
+    "imdb_id": "tt31510819",
+    "videos": [
+     {
+      "id": "tt31510819:1:1",
+      "name": "Stick or Twist",
+      "season": 1,
+      "episode": 1,
+      "number": 1,
+      "released": "2025-03-30T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:2",
+      "name": "Jigsaw Puzzle",
+      "season": 1,
+      "episode": 2,
+      "number": 2,
+      "released": "2025-04-06T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:3",
+      "name": "Plan B",
+      "season": 1,
+      "episode": 3,
+      "number": 3,
+      "released": "2025-04-13T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:4",
+      "name": "Rat Trap",
+      "season": 1,
+      "episode": 4,
+      "number": 4,
+      "released": "2025-04-20T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:5",
+      "name": "Funeral for a Friend",
+      "season": 1,
+      "episode": 5,
+      "number": 5,
+      "released": "2025-04-27T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:6",
+      "name": "Antwerp Blues",
+      "season": 1,
+      "episode": 6,
+      "number": 6,
+      "released": "2025-05-04T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:7",
+      "name": "The Crossroads",
+      "season": 1,
+      "episode": 7,
+      "number": 7,
+      "released": "2025-05-11T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:8",
+      "name": "Helter Skelter",
+      "season": 1,
+      "episode": 8,
+      "number": 8,
+      "released": "2025-05-18T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:9",
+      "name": "Beggars Banquet",
+      "season": 1,
+      "episode": 9,
+      "number": 9,
+      "released": "2025-05-25T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:1:10",
+      "name": "The Beast in Me",
+      "season": 1,
+      "episode": 10,
+      "number": 10,
+      "released": "2025-06-01T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:1",
+      "name": "I Wanna Be Your Dog",
+      "season": 2,
+      "episode": 1,
+      "number": 1,
+      "released": "2026-09-18T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:2",
+      "name": "Song 2",
+      "season": 2,
+      "episode": 2,
+      "number": 2,
+      "released": "2026-09-25T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:3",
+      "name": "Bonzo Goes to Bitburg",
+      "season": 2,
+      "episode": 3,
+      "number": 3,
+      "released": "2026-10-02T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:4",
+      "name": "Blank Curtain",
+      "season": 2,
+      "episode": 4,
+      "number": 4,
+      "released": "2026-10-09T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:5",
+      "name": "Birdland",
+      "season": 2,
+      "episode": 5,
+      "number": 5,
+      "released": "2026-10-16T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:6",
+      "name": "A Different Corner",
+      "season": 2,
+      "episode": 6,
+      "number": 6,
+      "released": "2026-10-23T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:7",
+      "name": "Ace of Spades",
+      "season": 2,
+      "episode": 7,
+      "number": 7,
+      "released": "2026-10-30T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:8",
+      "name": "We Don't Talk Anymore",
+      "season": 2,
+      "episode": 8,
+      "number": 8,
+      "released": "2026-11-06T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:9",
+      "name": "Nervous Breakdown",
+      "season": 2,
+      "episode": 9,
+      "number": 9,
+      "released": "2026-11-13T03:00:00.000Z"
+     },
+     {
+      "id": "tt31510819:2:10",
+      "name": "The Queen Is Dead",
+      "season": 2,
+      "episode": 10,
+      "number": 10,
+      "released": "2026-11-20T03:00:00.000Z"
+     }
+    ]
+   }
+  }
+ }
+}

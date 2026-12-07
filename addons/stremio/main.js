@@ -94,7 +94,8 @@ function ranked(streams, config, pinned) {
     .map((stream, at) => ({ stream, at, quality: quality(stream) }))
     .filter(({ stream, quality: [resolution, size] }) =>
       typeof stream.url === "string" && /^https?:\/\//.test(stream.url) &&
-      !(cap && resolution > cap && !config.measure_streams) && !(biggest && size && size > biggest))
+      // A stream labelled above the cap never plays; an unlabelled one (0) can be measured.
+      !(cap && resolution > cap) && !(biggest && size && size > biggest))
     .sort((a, b) =>
       (pinned ? Number(streamKey(a.stream) !== pinned) - Number(streamKey(b.stream) !== pinned) : 0) ||
       audioRank(streamAudio(a.stream), preferred) - audioRank(streamAudio(b.stream), preferred) ||
@@ -102,8 +103,13 @@ function ranked(streams, config, pinned) {
     .map(({ stream }) => stream);
 }
 
+/** How many streams "Check video resolution" probes at most, and how many that fit it compares. */
+const MEASURE_MOST = 8;
+const MEASURE_FITTING = 3;
+
 async function playableStreams(streams, config, pinned) {
   const measured = [];
+  let tried = 0;
   const preferred = list(config.audio_languages);
   const cap = Number(config.max_resolution) || 0;
   for (const stream of ranked(streams, config, pinned)) {
@@ -127,11 +133,12 @@ async function playableStreams(streams, config, pinned) {
     } catch (error) {
       console.warn(`${host(url)}: stream measurement failed`);
     }
-    measured.push({ key, answer, resolution, language: audioRank(audio, preferred) });
-    if (measured.length === 3) break;
+    tried += 1;
+    // A measured stream above the cap is left out, and measuring goes on until enough fit.
+    if (!cap || resolution <= cap) measured.push({ key, answer, resolution, language: audioRank(audio, preferred) });
+    if (measured.length >= MEASURE_FITTING || tried >= MEASURE_MOST) break;
   }
-  return measured.filter((stream) => !cap || stream.resolution <= cap)
-    .sort((a, b) => a.language - b.language || b.resolution - a.resolution)[0];
+  return measured.sort((a, b) => a.language - b.language || b.resolution - a.resolution)[0];
 }
 
 /** The headers a link must be asked with (Stremio's proxyHeaders); without its Referer a host can refuse. */
@@ -229,6 +236,33 @@ export default {
           throw new Error(`${catalog.name ?? catalog.id}: the catalog answered nothing`);
         }
         let taken = 0;
+        // Specials (season 0) wait until every series' regular episodes are taken, so they only
+        // use what the limit leaves, and the regular episodes a limit kept before stay.
+        const specials = [];
+        const addEpisode = ({ video, season, episode, series }) => {
+          const { own, imdb, ids, native, kind, full, meta, show } = series;
+          const id = `st-${name}-${imdb || hash("sha256", own)}-${season}-${episode}`;
+          // Two entries naming one episode (Kitsu lists each season of a show as an entry with
+          // the show's IMDb id): the first keeps it, and nothing replaces where it plays from.
+          if (Object.hasOwn(info, id)) return;
+          const nativeId = typeof video.id === "string" ? video.id : undefined;
+          const alias = own && own !== imdb ? `${own}:${season}:${episode}` : undefined;
+          const imdbId = imdb ? `${imdb}:${season}:${episode}` : undefined;
+          const sid = (native && nativeId) || imdbId || nativeId || alias;
+          const also = [...new Set([imdbId, nativeId, alias].filter((value) => value && value !== sid))];
+          info[id] = prune({ kind, sid, also });
+          items.push(prune({
+            id, path: `stremio/${name}/${id}.mkv`, kind: "episode", season, episode, ids,
+            tmdb_episode: /^[1-9]\d*$/.test(video.tmdb_episode ?? "") ? Number(video.tmdb_episode) : undefined,
+            name: full?.name || meta.name || imdb || own, release: `stremio:${imdb || own}`,
+            display: {
+              title: video.name || video.title, summary: video.overview || video.description, thumb: video.thumbnail,
+              date: released(video.released || video.firstAired),
+              show: { ...show, title: full?.name || meta.name },
+            },
+          }));
+          taken += 1;
+        };
         for (const meta of metas) {
           if (taken >= limit || !meta || typeof meta !== "object") continue;
           const own = typeof meta.id === "string" ? meta.id : "";
@@ -255,32 +289,29 @@ export default {
           const source = native ? root : Object.entries(manifests).find(([, m]) => serves(m, "meta", "series", imdb))?.[0] ?? CINEMETA;
           if (!native && !imdb) continue;
           const full = (await getJson(`${source}/meta/${native ? kind : "series"}/${encodeURIComponent(native ? own : imdb)}.json`))?.meta;
+          const series = { own, imdb, ids, native, kind, full, meta, show };
+          const whole = (value) => (value == null || value === "" ? NaN : Number(value));
           const episodes = list(full?.videos)
-            .map((video) => ({ ...video, season: Number(video?.season ?? undefined), episode: Number(video?.episode ?? video?.number) }))
-            .filter((video) => Number.isInteger(video.season) && video.season >= 0 && Number.isInteger(video.episode) && video.episode > 0)
+            .map((video) => {
+              // An addon numbering its own entry (Kitsu: each season an entry, numbered from 1)
+              // says where the episode sits in the IMDb show; with the IMDb id that is its number.
+              const mapped = imdb && Number.isInteger(whole(video?.imdbSeason)) && Number.isInteger(whole(video?.imdbEpisode));
+              return {
+                video, series,
+                season: mapped ? whole(video.imdbSeason) : whole(video?.season),
+                episode: mapped ? whole(video.imdbEpisode) : whole(video?.episode ?? video?.number),
+              };
+            })
+            .filter(({ season, episode }) => Number.isInteger(season) && season >= 0 && Number.isInteger(episode) && episode > 0)
             .sort((a, b) => a.season - b.season || a.episode - b.episode);
-          for (const video of episodes) {
-            if (taken >= limit) break;
-            const { season, episode } = video;
-            const id = `st-${name}-${imdb || hash("sha256", own)}-${season}-${episode}`;
-            const nativeId = typeof video.id === "string" ? video.id : undefined;
-            const alias = own && own !== imdb ? `${own}:${season}:${episode}` : undefined;
-            const imdbId = imdb ? `${imdb}:${season}:${episode}` : undefined;
-            const sid = (native && nativeId) || imdbId || nativeId || alias;
-            const also = [...new Set([imdbId, nativeId, alias].filter((value) => value && value !== sid))];
-            info[id] = prune({ kind, sid, also });
-            items.push(prune({
-              id, path: `stremio/${name}/${id}.mkv`, kind: "episode", season, episode, ids,
-              tmdb_episode: /^[1-9]\d*$/.test(video.tmdb_episode ?? "") ? Number(video.tmdb_episode) : undefined,
-              name: full?.name || meta.name || imdb || own, release: `stremio:${imdb || own}`,
-              display: {
-                title: video.name || video.title, summary: video.overview || video.description, thumb: video.thumbnail,
-                date: released(video.released || video.firstAired),
-                show: { ...show, title: full?.name || meta.name },
-              },
-            }));
-            taken += 1;
+          for (const entry of episodes) {
+            if (entry.season === 0) specials.push(entry);
+            else if (taken < limit) addEpisode(entry);
           }
+        }
+        for (const entry of specials) {
+          if (taken >= limit) break;
+          addEpisode(entry);
         }
       }
     }

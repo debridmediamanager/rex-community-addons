@@ -1,0 +1,623 @@
+{
+ "catalog": {
+  "metas": [
+   {
+    "id": "kitsu:11469",
+    "type": "series",
+    "name": "Boku no Hero Academia",
+    "imdb_id": "tt5626028"
+   },
+   {
+    "id": "kitsu:12268",
+    "type": "series",
+    "name": "Boku no Hero Academia 2",
+    "imdb_id": "tt5626028"
+   },
+   {
+    "id": "kitsu:13881",
+    "type": "series",
+    "name": "Boku no Hero Academia 3",
+    "imdb_id": "tt5626028"
+   }
+  ]
+ },
+ "meta": {
+  "kitsu:11469": {
+   "meta": {
+    "id": "kitsu:11469",
+    "type": "series",
+    "name": "Boku no Hero Academia",
+    "imdb_id": "tt5626028",
+    "videos": [
+     {
+      "id": "kitsu:11469:1",
+      "title": "Izuku Midoriya: Origin",
+      "season": 1,
+      "episode": 1,
+      "imdbSeason": 1,
+      "imdbEpisode": 1,
+      "released": "2016-04-03T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:2",
+      "title": "What It Takes to Be a Hero",
+      "season": 1,
+      "episode": 2,
+      "imdbSeason": 1,
+      "imdbEpisode": 2,
+      "released": "2016-04-10T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:3",
+      "title": "Roaring Muscles",
+      "season": 1,
+      "episode": 3,
+      "imdbSeason": 1,
+      "imdbEpisode": 3,
+      "released": "2016-04-17T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:4",
+      "title": "Start Line",
+      "season": 1,
+      "episode": 4,
+      "imdbSeason": 1,
+      "imdbEpisode": 4,
+      "released": "2016-04-24T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:5",
+      "title": "What I Can Do For Now",
+      "season": 1,
+      "episode": 5,
+      "imdbSeason": 1,
+      "imdbEpisode": 5,
+      "released": "2016-05-01T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:6",
+      "title": "Rage, You Damn Nerd",
+      "season": 1,
+      "episode": 6,
+      "imdbSeason": 1,
+      "imdbEpisode": 6,
+      "released": "2016-05-08T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:7",
+      "title": "Deku vs. Kacchan",
+      "season": 1,
+      "episode": 7,
+      "imdbSeason": 1,
+      "imdbEpisode": 7,
+      "released": "2016-05-15T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:8",
+      "title": "Bakugo's Start Line",
+      "season": 1,
+      "episode": 8,
+      "imdbSeason": 1,
+      "imdbEpisode": 8,
+      "released": "2016-05-22T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:9",
+      "title": "Yeah, Just Do Your Best, Iida!",
+      "season": 1,
+      "episode": 9,
+      "imdbSeason": 1,
+      "imdbEpisode": 9,
+      "released": "2016-05-29T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:10",
+      "title": "Encounter with the Unknown",
+      "season": 1,
+      "episode": 10,
+      "imdbSeason": 1,
+      "imdbEpisode": 10,
+      "released": "2016-06-05T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:11",
+      "title": "Game Over",
+      "season": 1,
+      "episode": 11,
+      "imdbSeason": 1,
+      "imdbEpisode": 11,
+      "released": "2016-06-12T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:12",
+      "title": "All Might",
+      "season": 1,
+      "episode": 12,
+      "imdbSeason": 1,
+      "imdbEpisode": 12,
+      "released": "2016-06-19T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:11469:13",
+      "title": "In Each of Our Hearts",
+      "season": 1,
+      "episode": 13,
+      "imdbSeason": 1,
+      "imdbEpisode": 13,
+      "released": "2016-06-26T08:30:00.000Z"
+     }
+    ]
+   }
+  },
+  "kitsu:12268": {
+   "meta": {
+    "id": "kitsu:12268",
+    "type": "series",
+    "name": "Boku no Hero Academia 2",
+    "imdb_id": "tt5626028",
+    "videos": [
+     {
+      "id": "kitsu:12268:1",
+      "title": "That's the Idea, Ochako",
+      "season": 1,
+      "episode": 1,
+      "imdbSeason": 2,
+      "imdbEpisode": 1,
+      "released": "2017-04-01T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:2",
+      "title": "Roaring Sports Festival",
+      "season": 1,
+      "episode": 2,
+      "imdbSeason": 2,
+      "imdbEpisode": 2,
+      "released": "2017-04-08T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:3",
+      "title": "In Their Own Quirky Ways",
+      "season": 1,
+      "episode": 3,
+      "imdbSeason": 2,
+      "imdbEpisode": 3,
+      "released": "2017-04-15T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:4",
+      "title": "Strategy, Strategy, Strategy",
+      "season": 1,
+      "episode": 4,
+      "imdbSeason": 2,
+      "imdbEpisode": 4,
+      "released": "2017-04-22T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:5",
+      "title": "Cavalry Battle Finale",
+      "season": 1,
+      "episode": 5,
+      "imdbSeason": 2,
+      "imdbEpisode": 5,
+      "released": "2017-04-29T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:6",
+      "title": "The Boy Born with Everything",
+      "season": 1,
+      "episode": 6,
+      "imdbSeason": 2,
+      "imdbEpisode": 6,
+      "released": "2017-05-06T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:7",
+      "title": "Victory or Defeat",
+      "season": 1,
+      "episode": 7,
+      "imdbSeason": 2,
+      "imdbEpisode": 7,
+      "released": "2017-05-13T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:8",
+      "title": "Battle on, Challengers!",
+      "season": 1,
+      "episode": 8,
+      "imdbSeason": 2,
+      "imdbEpisode": 8,
+      "released": "2017-05-20T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:9",
+      "title": "Bakugo VS Uraraka",
+      "season": 1,
+      "episode": 9,
+      "imdbSeason": 2,
+      "imdbEpisode": 9,
+      "released": "2017-05-27T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:10",
+      "title": "Shouto Todoroki: Origin",
+      "season": 1,
+      "episode": 10,
+      "imdbSeason": 2,
+      "imdbEpisode": 10,
+      "released": "2017-06-03T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:11",
+      "title": "Fight on, Iida",
+      "season": 1,
+      "episode": 11,
+      "imdbSeason": 2,
+      "imdbEpisode": 11,
+      "released": "2017-06-10T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:12",
+      "title": "Todoroki VS Bakugou",
+      "season": 1,
+      "episode": 12,
+      "imdbSeason": 2,
+      "imdbEpisode": 12,
+      "released": "2017-06-17T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:13",
+      "title": "Time to Pick Some Names",
+      "season": 1,
+      "episode": 13,
+      "imdbSeason": 2,
+      "imdbEpisode": 13,
+      "released": "2017-06-24T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:14",
+      "title": "Bizarre! Grantorino Appears",
+      "season": 1,
+      "episode": 14,
+      "imdbSeason": 2,
+      "imdbEpisode": 14,
+      "released": "2017-07-08T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:15",
+      "title": "Midoriya and Shigaraki",
+      "season": 1,
+      "episode": 15,
+      "imdbSeason": 2,
+      "imdbEpisode": 15,
+      "released": "2017-07-15T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:16",
+      "title": "Hero Killer: Stain vs U.A. Students",
+      "season": 1,
+      "episode": 16,
+      "imdbSeason": 2,
+      "imdbEpisode": 16,
+      "released": "2017-07-22T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:17",
+      "title": "Climax",
+      "season": 1,
+      "episode": 17,
+      "imdbSeason": 2,
+      "imdbEpisode": 17,
+      "released": "2017-07-29T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:18",
+      "title": "The Aftermath of Hero Killer Stain",
+      "season": 1,
+      "episode": 18,
+      "imdbSeason": 2,
+      "imdbEpisode": 18,
+      "released": "2017-08-05T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:19",
+      "title": "Everyone's Internships",
+      "season": 1,
+      "episode": 19,
+      "imdbSeason": 2,
+      "imdbEpisode": 19,
+      "released": "2017-08-12T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:20",
+      "title": "Listen Up!! A Tale from the Past",
+      "season": 1,
+      "episode": 20,
+      "imdbSeason": 2,
+      "imdbEpisode": 20,
+      "released": "2017-08-19T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:21",
+      "title": "Gear up for Final Exams",
+      "season": 1,
+      "episode": 21,
+      "imdbSeason": 2,
+      "imdbEpisode": 21,
+      "released": "2017-09-02T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:22",
+      "title": "Yaoyorozu: Rising",
+      "season": 1,
+      "episode": 22,
+      "imdbSeason": 2,
+      "imdbEpisode": 22,
+      "released": "2017-09-09T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:23",
+      "title": "Stripping the Varnish",
+      "season": 1,
+      "episode": 23,
+      "imdbSeason": 2,
+      "imdbEpisode": 23,
+      "released": "2017-09-16T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:24",
+      "title": "Katsuki Bakugou: Origin",
+      "season": 1,
+      "episode": 24,
+      "imdbSeason": 2,
+      "imdbEpisode": 24,
+      "released": "2017-09-23T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:12268:25",
+      "title": "Encounter",
+      "season": 1,
+      "episode": 25,
+      "imdbSeason": 2,
+      "imdbEpisode": 25,
+      "released": "2017-09-30T08:30:00.000Z"
+     }
+    ]
+   }
+  },
+  "kitsu:13881": {
+   "meta": {
+    "id": "kitsu:13881",
+    "type": "series",
+    "name": "Boku no Hero Academia 3",
+    "imdb_id": "tt5626028",
+    "videos": [
+     {
+      "id": "kitsu:13881:1",
+      "title": "Game Start",
+      "season": 1,
+      "episode": 1,
+      "imdbSeason": 3,
+      "imdbEpisode": 1,
+      "released": "2018-04-07T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:2",
+      "title": "Wild, Wild Pussycats",
+      "season": 1,
+      "episode": 2,
+      "imdbSeason": 3,
+      "imdbEpisode": 2,
+      "released": "2018-04-14T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:3",
+      "title": "Kota",
+      "season": 1,
+      "episode": 3,
+      "imdbSeason": 3,
+      "imdbEpisode": 3,
+      "released": "2018-04-21T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:4",
+      "title": "My Hero",
+      "season": 1,
+      "episode": 4,
+      "imdbSeason": 3,
+      "imdbEpisode": 4,
+      "released": "2018-04-28T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:5",
+      "title": "Drive it Home, Iron Fist!!!",
+      "season": 1,
+      "episode": 5,
+      "imdbSeason": 3,
+      "imdbEpisode": 5,
+      "released": "2018-05-05T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:6",
+      "title": "Roaring Upheaval",
+      "season": 1,
+      "episode": 6,
+      "imdbSeason": 3,
+      "imdbEpisode": 6,
+      "released": "2018-05-12T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:7",
+      "title": "What a Twist!",
+      "season": 1,
+      "episode": 7,
+      "imdbSeason": 3,
+      "imdbEpisode": 7,
+      "released": "2018-05-19T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:8",
+      "title": "From Iida to Midoriya",
+      "season": 1,
+      "episode": 8,
+      "imdbSeason": 3,
+      "imdbEpisode": 8,
+      "released": "2018-05-26T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:9",
+      "title": "All For One",
+      "season": 1,
+      "episode": 9,
+      "imdbSeason": 3,
+      "imdbEpisode": 9,
+      "released": "2018-06-02T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:10",
+      "title": "Symbol of Peace",
+      "season": 1,
+      "episode": 10,
+      "imdbSeason": 3,
+      "imdbEpisode": 10,
+      "released": "2018-06-09T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:11",
+      "title": "One For All",
+      "season": 1,
+      "episode": 11,
+      "imdbSeason": 3,
+      "imdbEpisode": 11,
+      "released": "2018-06-16T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:12",
+      "title": "End of the Beginning, Beginning of the End",
+      "season": 1,
+      "episode": 12,
+      "imdbSeason": 3,
+      "imdbEpisode": 12,
+      "released": "2018-06-23T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:13",
+      "title": "Moving into Dorms",
+      "season": 1,
+      "episode": 13,
+      "imdbSeason": 3,
+      "imdbEpisode": 13,
+      "released": "2018-06-30T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:14",
+      "title": "Create Those Ultimate Moves",
+      "season": 1,
+      "episode": 14,
+      "imdbSeason": 3,
+      "imdbEpisode": 14,
+      "released": "2018-07-14T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:15",
+      "title": "The Test",
+      "season": 1,
+      "episode": 15,
+      "imdbSeason": 3,
+      "imdbEpisode": 15,
+      "released": "2018-07-21T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:16",
+      "title": "Shiketsu High Lurking",
+      "season": 1,
+      "episode": 16,
+      "imdbSeason": 3,
+      "imdbEpisode": 16,
+      "released": "2018-07-28T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:17",
+      "title": "Class 1-A",
+      "season": 1,
+      "episode": 17,
+      "imdbSeason": 3,
+      "imdbEpisode": 17,
+      "released": "2018-08-04T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:18",
+      "title": "RUSH!",
+      "season": 1,
+      "episode": 18,
+      "imdbSeason": 3,
+      "imdbEpisode": 18,
+      "released": "2018-08-11T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:19",
+      "title": "Rescue Exercises",
+      "season": 1,
+      "episode": 19,
+      "imdbSeason": 3,
+      "imdbEpisode": 19,
+      "released": "2018-08-18T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:20",
+      "title": "Special Episode: Save the World with Love!",
+      "season": 1,
+      "episode": 20,
+      "imdbSeason": 3,
+      "imdbEpisode": 20,
+      "released": "2018-08-25T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:21",
+      "title": "What's the Big Idea?",
+      "season": 1,
+      "episode": 21,
+      "imdbSeason": 3,
+      "imdbEpisode": 21,
+      "released": "2018-09-01T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:22",
+      "title": "A Talk about Your Quirk",
+      "season": 1,
+      "episode": 22,
+      "imdbSeason": 3,
+      "imdbEpisode": 22,
+      "released": "2018-09-08T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:23",
+      "title": "Deku vs. Kacchan, Pt. 2",
+      "season": 1,
+      "episode": 23,
+      "imdbSeason": 3,
+      "imdbEpisode": 23,
+      "released": "2018-09-15T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:24",
+      "title": "A Season for Encounters",
+      "season": 1,
+      "episode": 24,
+      "imdbSeason": 3,
+      "imdbEpisode": 24,
+      "released": "2018-09-22T08:30:00.000Z"
+     },
+     {
+      "id": "kitsu:13881:25",
+      "title": "Unrivaled",
+      "season": 1,
+      "episode": 25,
+      "imdbSeason": 3,
+      "imdbEpisode": 25,
+      "released": "2018-09-29T08:30:00.000Z"
+     }
+    ]
+   }
+  }
+ }
+}

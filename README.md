@@ -45,12 +45,15 @@ app, or remove the addon and install it from here.
 ## Stremio addons
 
 Set **Preferred audio languages** to rank streams by language. **Check video resolution and audio
-tracks** probes up to three candidates when first choosing a source. The chosen source stays pinned
-while it can still open on subsequent requests.
+tracks** probes candidates when first choosing a source: streams labelled above **Highest
+resolution** are skipped, and it keeps probing (up to eight) until three fit. The chosen source stays
+pinned while it can still open on subsequent requests.
 Enable **Retry failed file streams at the next request** to let the add-on host see failures on
 seekable files and try another source on reconnect. A different file can require restarting playback.
 Anime and series catalogs can use their own episode IDs and include specials when they supply
-season and episode numbers.
+season and episode numbers. Specials only fill what **Titles per catalog** leaves after every
+series' regular episodes. An anime addon that lists each season as its own entry (Kitsu) is placed
+by the IMDb season and episode it gives, so each season keeps its own episodes.
 
 Paste your Stremio addons' manifest links in the addon's settings: catalog addons (such as
 Cinemeta) give the films and series, stream addons give what plays. Each title goes to rex with its
