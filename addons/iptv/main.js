@@ -187,8 +187,16 @@ function inGroup(channel, group) {
     (Array.isArray(channel.tags) && channel.tags.some((tag) => tag.toLowerCase() === group));
 }
 
+// A picture a Stremio catalog gives: an absolute link, or one from its server's root. A relative
+// path is dropped, as it would resolve against the configured manifest link and its token.
+function pictureLink(value, origin) {
+  if (typeof value !== "string" || !/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(value)) return undefined;
+  return webLink(value, `${origin}/`);
+}
+
 async function stremioChannels(link, limit, chosen, group, search) {
   const root = manifestRoot(link);
+  const origin = new URL(root).origin;
   const manifest = await stremioJson(`${root}/manifest.json`);
   const guideDay = new Date().toISOString().slice(0, 10);
   const channels = new Map();
@@ -225,12 +233,12 @@ async function stremioChannels(link, limit, chosen, group, search) {
           const start = Math.floor(Date.parse(programme.startTime) / 1000);
           const end = Math.floor(Date.parse(programme.endTime) / 1000);
           const title = programme.title || programme.name;
-          return start < end && title ? [{ start, end, title, summary: programme.overview, thumb: webLink(programme.thumbnail, root) }] : [];
+          return start < end && title ? [{ start, end, title, summary: programme.overview, thumb: pictureLink(programme.thumbnail, origin) }] : [];
         });
         const older = channels.get(entry.id);
         const channel = {
           title: entry.name, guideId: entry.epgChannelId, group: catalog.name, tags: entry.genres,
-          logo: webLink(entry.logo || entry.poster, root), number: String(entry.channelNumber ?? ""),
+          logo: pictureLink(entry.logo || entry.poster, origin), number: String(entry.channelNumber ?? ""),
           key: `stremio:${new URL(root).hostname}:${manifest.id}:${entry.id}`, root, entry: entry.id,
           guide: guide.length ? guide : older?.guide,
         };
@@ -319,7 +327,12 @@ async function sportsGuide(config, warnings) {
 function isPlaylist(response, url) {
   const type = String(response.headers?.["content-type"] ?? "").split(";")[0].trim().toLowerCase();
   if (type.includes("mpegurl") || type.startsWith("text/")) return true;
-  const path = new URL(response.url || url).pathname;
+  let path = "";
+  try {
+    path = new URL(response.url || url).pathname;
+  } catch {
+    // Not a link to judge by its path.
+  }
   return /\.m3u8?$/i.test(path) && (!type || type === "application/octet-stream");
 }
 
@@ -343,6 +356,22 @@ const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
 // Stored channels: raised when what a probe is made of changes, so each channel is probed again.
 const PLAYBACK = "playback:2";
 const GUIDE = "guide";
+// The channels each playlist or Stremio manifest listed at the last sync that read it.
+const SOURCES = "sources";
+
+// A source as warnings name it: which setting, and its server, never the rest of a secret link.
+function hostOf(url) {
+  try {
+    return new URL(url.replace(/^stremio:\/\//i, "https://")).host;
+  } catch {
+    return "an invalid link";
+  }
+}
+
+function sourceName(url, config) {
+  if (url === config.playlist) return `M3U playlist (${hostOf(url)})`;
+  return `Additional M3U playlist ${(config.playlists ?? []).indexOf(url) + 1} (${hostOf(url)})`;
+}
 const KEPT_AHEAD = 2 * 24 * 60 * 60;
 
 function keptGuide(cache, key, channelIds) {
@@ -387,19 +416,28 @@ export default {
     const search = config.live_search?.trim();
     const warnings = [];
     const channels = [];
-    for (const url of new Set(playlists)) {
+    // Each source's listed channels from the last sync, by source: one that fails keeps them, so
+    // a playlist down for a moment doesn't take its channels out of Live TV.
+    const keptSources = storage.get(SOURCES) ?? {};
+    const loaded = new Set();
+    let sourceFailed = false;
+    const sources = [
+      ...[...new Set(playlists)].map((url) => ({ url, name: owncast ? "Owncast Directory" : sourceName(url, config) })),
+      ...[...new Set(manifests)].map((url, at) => ({ url, name: `Stremio Live TV manifest ${at + 1} (${hostOf(url)})`, stremio: true })),
+    ];
+    for (const { url, name, stremio } of sources) {
+      const key = hash("sha256", url);
       try {
-        const playlist = await getText(url, owncast ? "Owncast Directory" : "M3U playlist");
-        channels.push(...m3u(playlist.text, playlist.base));
+        const found = stremio ? await stremioChannels(url, limit, config.live_catalogs ?? [], group, search)
+          : await getText(url, name).then((playlist) => m3u(playlist.text, playlist.base));
+        channels.push(...found.map((channel) => ({ ...channel, source: key })));
+        loaded.add(key);
       } catch (error) {
-        warnings.push(error.message);
-      }
-    }
-    for (const url of new Set(manifests)) {
-      try {
-        channels.push(...await stremioChannels(url, limit, config.live_catalogs ?? [], group, search));
-      } catch (error) {
-        warnings.push(`Stremio Live TV: ${error.message}`);
+        const kept = owncast ? [] : keptSources[key] ?? [];
+        const why = stremio ? `${name}: ${error.message}` : error.message;
+        sourceFailed = true;
+        warnings.push(kept.length ? `${why}; its ${kept.length} channels from the last sync are kept` : why);
+        channels.push(...kept.map((channel) => ({ ...channel, source: key })));
       }
     }
     const selected = channels.filter((channel) => inGroup(channel, group));
@@ -431,6 +469,7 @@ export default {
     const items = [];
     const listedGuideIds = new Set();
     const reasons = [];
+    const listedGroups = [];
     let next = first;
     const slot = 6 * 60 * 60;
     const now = Math.floor(Date.now() / 1000 / slot) * slot;
@@ -439,6 +478,7 @@ export default {
       const { title, guideId } = channel;
       const id = hash("sha256", key);
       const previous = prior?.current?.[id] ?? prior?.previous?.[id];
+      const failures = [];
       let playable;
       for (const variant of variants) {
         try {
@@ -450,27 +490,32 @@ export default {
                 probe = same(previous, stream) ? previous.probe : await ffprobe(source(stream));
               } catch (error) {
                 if (/not available/.test(error.message)) throw error;
-                reasons.push(`${title}: the stream could not be checked: ${error.message}`);
+                failures.push(`${title}: the stream could not be checked: ${error.message}`);
                 continue;
               }
               if (probe.format?.format_name !== "hls" || Number(probe.format.duration) > 0) {
-                reasons.push(`${title}: expected a live HLS stream`);
+                failures.push(`${title}: expected a live HLS stream`);
                 continue;
               }
               playable = { ...stream, probe };
               break;
             } catch (error) {
               if (/not available/.test(error.message)) throw error;
-              reasons.push(`${title}: ${error.message}`);
+              failures.push(`${title}: ${error.message}`);
             }
           }
         } catch (error) {
           if (/not available/.test(error.message)) throw new Error(`Channels can't be checked: ${error.message}`);
-          reasons.push(`${title}: ${error.message}`);
+          failures.push(`${title}: ${error.message}`);
         }
         if (playable) break;
       }
-      if (!playable) continue;
+      // A backup that played makes the failures before it nothing to report.
+      if (!playable) {
+        reasons.push(...failures);
+        continue;
+      }
+      listedGroups.push(variants);
       let number = channel.number;
       if (!channelNumber.test(number ?? "") || items.some((item) => item.channel.number === number)) {
         number = assigned[id];
@@ -502,12 +547,30 @@ export default {
     storage.set(`numbers:${first}`, assigned);
     storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     storage.delete("playback");
+    if (!owncast) {
+      const now = Date.now() / 1000;
+      const listed = {};
+      for (const variant of listedGroups.flat()) {
+        const { source, ...channel } = variant;
+        if (channel.guide) channel.guide = channel.guide.filter((programme) => programme.end > now);
+        (listed[source] ??= []).push(channel);
+      }
+      // A source that loaded keeps what it listed now; one that failed, what it had before.
+      const keep = {};
+      for (const { url } of sources) {
+        const key = hash("sha256", url);
+        const channels = loaded.has(key) ? listed[key] : keptSources[key];
+        if (channels?.length) keep[key] = channels;
+      }
+      if (Object.keys(keep).length) storage.set(SOURCES, keep);
+      else storage.delete(SOURCES);
+    }
     if (guideSources.size) {
       storage.set(GUIDE, Object.fromEntries([...guideSources].map(([key, guides]) => [key, keepGuide(guides, listedGuideIds)])));
     } else {
       storage.delete(GUIDE);
     }
-    return guideFailed ? { items, warnings, sync_again_in: 3600 } : { items, warnings };
+    return guideFailed || sourceFailed ? { items, warnings, sync_again_in: 3600 } : { items, warnings };
   },
 
   // The master is cut again at each open: its variant links can carry session or expiry tokens

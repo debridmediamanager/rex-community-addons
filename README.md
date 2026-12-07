@@ -192,6 +192,10 @@ configured Stremio TV add-on link, with a choice of TV catalog IDs and native EP
 channel matches add sports fixtures when the existing guide leaves that time open.
 Use **Channel group or tag** to filter on a Stremio catalog name or genre before applying the
 channel limit. **Stremio channel name contains** filters by name before rex checks the streams.
+When one playlist or Stremio manifest can't be read, its channels from the last sync stay in Live
+TV, a warning names it by its setting and server, and the addon tries again in an hour. A channel
+whose backup stream played is not reported. A catalog's channel logo given as a relative path is
+left out, so it never resolves against a manifest link that carries a token.
 
 For PenguPlay, enable Live TV in its setup and add the configured manifest link. Enter
 `pp-live-channels` under **Stremio TV catalog IDs** to import the channel guide. If a stream

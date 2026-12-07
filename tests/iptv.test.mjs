@@ -358,3 +358,77 @@ test("when no channel plays, the error says why the first ones were left out", a
   await assert.rejects(iptv.items({ config: config(), last_sync: null }),
     /No playable live HLS channels were found in the selected M3U playlist: Das Erste HD \(1080p\): the stream answered HTTP 404; hr-fernsehen \(1080p\): the stream answered HTTP 404; tagesschau24 \(720p\): the stream answered HTTP 403/);
 });
+
+// The German excerpt split into two playlists, as a person combining lists has them.
+async function splitPlaylists() {
+  const lines = (await fixture("iptv-org-de-excerpt.m3u")).toString("utf8").trimEnd().split("\n");
+  return { main: [...lines.slice(0, 5), ""].join("\n"), extra: [lines[0], ...lines.slice(5), ""].join("\n") };
+}
+const EXTRA = "https://lists.example/extra.m3u?token=SECRET";
+
+test("an additional playlist that fails keeps its channels from the last sync and is named", async (t) => {
+  const { main, extra } = await splitPlaylists();
+  await rig(t, { [PLAYLIST]: main, [EXTRA]: extra });
+  storing();
+  probing();
+  const settings = config({ playlists: [EXTRA] });
+  const before = await iptv.items({ config: settings, last_sync: null });
+  assert.equal(before.items.length, 3);
+  t.mock.restoreAll();
+  await rig(t, { [PLAYLIST]: main, [EXTRA]: 503 });
+  const after = await iptv.items({ config: settings, last_sync: 1 });
+  assert.deepEqual(after.items.map((item) => [item.id, item.channel.number]), before.items.map((item) => [item.id, item.channel.number]));
+  assert.deepEqual(after.warnings, ["Additional M3U playlist 1 (lists.example): HTTP 503; its 1 channels from the last sync are kept"]);
+  assert.equal(after.sync_again_in, 3600);
+  assert.ok(!JSON.stringify(after.warnings).includes("SECRET"));
+});
+
+test("a channel whose backup stream played is not reported as failing", async (t) => {
+  const { main } = await splitPlaylists();
+  const dead = "https://dead.example/daserste/master.m3u8";
+  const first = main.split("\n").slice(0, 3).join("\n").replace(DAS_ERSTE, dead);
+  await rig(t, { [PLAYLIST]: `${first}\n`, [EXTRA]: `${main.split("\n").slice(0, 3).join("\n")}\n`, [dead]: 404 });
+  storing();
+  probing();
+  const { items, warnings } = await iptv.items({ config: config({ playlists: [EXTRA] }), last_sync: null });
+  assert.equal(items.length, 1);
+  assert.deepEqual(warnings, []);
+});
+
+test("a Stremio Live TV manifest that fails keeps its channels, and relative logos never carry its token", async (t) => {
+  const root = "https://example.net/TOKEN123/configured";
+  const day = new Date().toISOString().slice(0, 10);
+  const recorded = JSON.parse(await fixture("penguplay-channel-search.json"));
+  // The recorded answer gives no logo; these are the two relative forms a catalog can give.
+  const response = structuredClone(recorded.response);
+  response.metasDetailed[0].logo = "logos/nhk.png";
+  response.metasDetailed[0].videos[0].thumbnail = "/thumbs/nhk.jpg";
+  const catalog = `${root}/catalog/tv/pp-live-channels/date=${day}&search=NHK+WORLD+JAPAN.json`;
+  await rig(t, {
+    [`${root}/manifest.json`]: JSON.stringify(recorded.manifest), [catalog]: JSON.stringify(response),
+    [`${root}/stream/tv/tv%3Asample.json`]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }),
+  });
+  storing();
+  probing();
+  const settings = config({ playlist: "", count: 1, live_search: "NHK WORLD JAPAN", live_addons: [`${root}/manifest.json`], live_catalogs: ["pp-live-channels"] });
+  const before = await iptv.items({ config: settings, last_sync: null });
+  assert.equal(before.items[0].display.thumb, undefined);
+  assert.equal(before.items[0].channel.guide[0].thumb, "https://example.net/thumbs/nhk.jpg");
+  assert.ok(!JSON.stringify(before.items).includes("TOKEN123"));
+  t.mock.restoreAll();
+  await rig(t, { [`${root}/manifest.json`]: 503, [`${root}/stream/tv/tv%3Asample.json`]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }) });
+  const after = await iptv.items({ config: settings, last_sync: 1 });
+  assert.deepEqual(after.items.map((item) => item.id), before.items.map((item) => item.id));
+  assert.deepEqual(after.warnings, ["Stremio Live TV manifest 1 (example.net): HTTP 503; its 1 channels from the last sync are kept"]);
+  assert.equal(after.sync_again_in, 3600);
+});
+
+test("a stream whose answer names no parseable link is judged by its content type alone", async (t) => {
+  // A host's answer can carry a url that is no absolute link; the path check must not throw.
+  const { main } = await splitPlaylists();
+  storing();
+  probing();
+  await rig(t, { [PLAYLIST]: `${main.split("\n").slice(0, 3).join("\n")}\n` }, { [DAS_ERSTE]: "not a link" });
+  const { items } = await iptv.items({ config: config(), last_sync: null });
+  assert.equal(items.length, 1);
+});

@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "iptv",
   "name": "IPTV",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "trash": false,
   "description": "Merge M3U playlists, XMLTV guides and Stremio live channels for Plex Live TV.",
   "host": "0.10",
