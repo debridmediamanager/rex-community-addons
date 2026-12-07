@@ -2,14 +2,14 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "anime-drama",
   "name": "Anime and Asian Drama",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find airing anime and Asian dramas already in your Plex libraries.",
   "host": "0.11",
   "hosts": ["graphql.anilist.co", "api.ani.zip", "api.themoviedb.org"],
   "refresh_minutes": 360,
   "config": [
     {"key": "airing", "label": "Show anime airing this week", "type": "bool", "default": true},
-    {"key": "count", "label": "Titles per collection", "type": "number", "default": 25},
+    {"key": "count", "label": "Titles per drama collection", "type": "number", "default": 25, "help": "Anime airing this week holds every airing show in your libraries."},
     {"key": "tmdb_token", "label": "TMDB read access token for drama collections", "type": "secret"},
     {"key": "dramas", "label": "Drama collections", "type": "list", "default": ["Korean drama | KO", "Japanese drama | JA", "Thai drama | TH", "South Indian drama | TA TE ML KN"], "help": "Collection name | original-language codes. Drama collections use your TMDB read access token."}
   ]

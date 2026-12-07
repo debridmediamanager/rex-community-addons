@@ -298,7 +298,9 @@ with matching TMDB IDs. Availability is sourced from TMDB and JustWatch.
 
 ## Anime and Asian Drama
 
-**Anime airing this week** follows AniList schedules and uses AniZip to match shows already in Rex.
+**Anime airing this week** follows AniList's schedule for the next seven days and uses AniZip to
+match shows already in Rex: every airing show in your libraries, whatever day it airs. AniZip is asked
+about 30 new shows each sync and each show once, so a first sync may take a few to fill.
 Add a TMDB read access token or API key for language-based drama collections such as **Korean drama**
 or **South Indian drama**. Anime collections group whole shows.
 

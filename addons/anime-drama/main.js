@@ -1,34 +1,66 @@
-const AIRING = `query ($from: Int, $until: Int, $count: Int) {
-  Page(perPage: $count) {
+const AIRING = `query ($from: Int, $until: Int, $page: Int) {
+  Page(page: $page, perPage: 50) {
+    pageInfo { hasNextPage }
     airingSchedules(airingAt_greater: $from, airingAt_lesser: $until, sort: TIME) {
       media { id isAdult }
     }
   }
 }`;
+// A week of airings is a few pages; this bounds a schedule that never says it ended.
+const AIRING_PAGES = 20;
+// AniZip lookups a sync makes for shows it hasn't mapped before; the rest wait for the next sync.
+const NEW_MAPPINGS = 30;
 
-async function airing(count) {
+/** Every show airing in the next seven days, each once, by its first airing: the whole week, so a
+ * show in the library that airs on day six is in the collection too. Rex keeps those it has. */
+async function airing() {
   const from = Math.floor(Date.now() / 1000);
-  const response = await fetch("https://graphql.anilist.co", { method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "Rex Anime and Asian Drama" },
-    body: JSON.stringify({ query: AIRING, variables: { from, until: from + 7 * 86400, count } }),
-  });
-  if (!response.ok) throw new Error(`AniList answered HTTP ${response.status}`);
-  const answer = await response.json();
-  const schedules = answer.data?.Page?.airingSchedules;
-  if (!Array.isArray(schedules)) throw new Error("AniList returned an invalid airing schedule");
-  const shows = new Set(schedules.filter((row) => row.media?.id && !row.media.isAdult).map((row) => row.media.id));
+  const shows = new Set();
+  for (let page = 1; page <= AIRING_PAGES; page += 1) {
+    const response = await fetch("https://graphql.anilist.co", { method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "Rex Anime and Asian Drama" },
+      body: JSON.stringify({ query: AIRING, variables: { from, until: from + 7 * 86400, page } }),
+    });
+    if (response.status === 429) throw new Error("AniList asked to wait (HTTP 429): the next sync tries again");
+    if (!response.ok) throw new Error(`AniList answered HTTP ${response.status}`);
+    const answer = await response.json();
+    const schedules = answer.data?.Page?.airingSchedules;
+    if (!Array.isArray(schedules)) throw new Error("AniList returned an invalid airing schedule");
+    for (const row of schedules) if (row.media?.id && !row.media.isAdult) shows.add(row.media.id);
+    if (!answer.data.Page.pageInfo?.hasNextPage || !schedules.length) break;
+  }
+  // A show's ids don't change: each is looked up once and kept, a show AniZip doesn't know as null.
+  const known = storage.get("mappings") ?? {};
+  const mappings = {};
+  let looked = 0;
+  let limited = false;
   const items = [];
   for (const show of shows) {
-    const response = await fetch(`https://api.ani.zip/mappings?anilist_id=${show}`);
-    if (response.status === 404) continue;
-    if (!response.ok) throw new Error(`AniZip answered HTTP ${response.status}`);
-    const { mappings } = await response.json();
-    const ids = {};
-    if (/^tt\d+$/.test(mappings?.imdb_id ?? "")) ids.imdb = mappings.imdb_id;
-    if (/^[1-9]\d*$/.test(mappings?.themoviedb_id ?? "")) ids.tmdb = mappings.themoviedb_id;
-    if (/^[1-9]\d*$/.test(mappings?.thetvdb_id ?? "")) ids.tvdb = mappings.thetvdb_id;
-    if (Object.keys(ids).length) items.push({ kind: "show", ids });
+    let ids = known[show];
+    if (ids === undefined) {
+      if (limited || looked >= NEW_MAPPINGS) continue;
+      looked += 1;
+      const response = await fetch(`https://api.ani.zip/mappings?anilist_id=${show}`);
+      // AniZip asks to slow down: what is mapped stays, and the next sync maps more.
+      if (response.status === 429) {
+        limited = true;
+        console.warn("AniZip asked to wait (HTTP 429): the next sync maps the remaining shows");
+        continue;
+      }
+      if (response.status === 404) ids = null;
+      else if (!response.ok) throw new Error(`AniZip answered HTTP ${response.status}`);
+      else {
+        const { mappings: found } = await response.json();
+        ids = {};
+        if (/^tt\d+$/.test(found?.imdb_id ?? "")) ids.imdb = found.imdb_id;
+        if (/^[1-9]\d*$/.test(found?.themoviedb_id ?? "")) ids.tmdb = found.themoviedb_id;
+        if (/^[1-9]\d*$/.test(found?.thetvdb_id ?? "")) ids.tvdb = found.thetvdb_id;
+      }
+    }
+    mappings[show] = ids;
+    if (ids && Object.keys(ids).length) items.push({ kind: "show", ids });
   }
+  storage.set("mappings", mappings);
   return items;
 }
 
@@ -58,7 +90,7 @@ export default {
   async collections({ config }) {
     if (!Number.isInteger(config.count) || config.count < 1 || config.count > 50) throw new Error("Titles per collection must be between 1 and 50");
     const lists = [];
-    if (config.airing) lists.push({ title: "Anime airing this week", items: await airing(config.count) });
+    if (config.airing) lists.push({ title: "Anime airing this week", items: await airing() });
     if (config.tmdb_token) for (const entry of config.dramas) {
       const [title, raw] = entry.split("|").map((part) => part.trim());
       const languages = raw?.toLowerCase().split(/[\s,]+/);
