@@ -97,8 +97,18 @@ async function follow(source, limit) {
   return items.slice(0, limit);
 }
 
+// Whether rex-addons is `version` or newer ("0.12.0" against "0.12").
+function hostAtLeast(host, version) {
+  const have = String(host ?? "0").split(".").map(Number);
+  const need = version.split(".").map(Number);
+  for (let i = 0; i < need.length; i += 1) {
+    if ((have[i] || 0) !== need[i]) return (have[i] || 0) > need[i];
+  }
+  return true;
+}
+
 export default {
-  async collections({ config }) {
+  async collections({ config, host }) {
     if (!Number.isInteger(config.limit) || config.limit < 1 || config.limit > 500) throw new Error("Titles per collection must be between 1 and 500");
     const result = [];
     // Each list's members at its last sync that read it: a list that can't be read keeps them, so
@@ -107,6 +117,7 @@ export default {
     const keep = {};
     const failed = [];
     const unread = [];
+    const warnings = [];
     for (const entry of config.lists) {
       const [title, link] = entry.split("|").map((part) => part.trim());
       if (!title || !link) throw new Error(`Enter a collection name followed by | and its list URL: ${entry}`);
@@ -122,12 +133,17 @@ export default {
           continue;
         }
         keep[key] = kept[key];
-        console.warn(`${title}: ${error.message}; it keeps its ${kept[key].length} titles from the last sync`);
+        const warning = `${title}: ${error.message}; it keeps its ${kept[key].length} titles from the last sync`;
+        console.warn(warning);
+        warnings.push(warning);
       }
       result.push({ title, items: keep[key] });
     }
     if (unread.length) throw new Error(failed.join("; "));
     storage.set(KEPT, keep);
+    // rex-addons 0.12 shows the warnings in the app and syncs again in an hour; an older one
+    // takes a list only, and the warnings stay in its log.
+    if (warnings.length && hostAtLeast(host, "0.12")) return { collections: result, warnings, sync_again_in: 3600 };
     return result;
   },
 };
