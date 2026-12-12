@@ -1,0 +1,25 @@
+{
+  "$schema": "../../types/manifest.schema.json",
+  "id": "ai-subtitles",
+  "name": "AI Subtitle Translator",
+  "version": "1.0.0",
+  "description": "Translate an existing SRT with surrounding dialogue. The selected model receives subtitle text and may charge for use.",
+  "host": "0.10",
+  "hosts": ["api.openai.com", "generativelanguage.googleapis.com", "api.anthropic.com"],
+  "config": [
+    {"key": "provider", "label": "Translation provider", "type": "select", "default": "openai", "options": [
+      {"value": "openai", "label": "OpenAI"},
+      {"value": "gemini", "label": "Google Gemini"},
+      {"value": "claude", "label": "Anthropic Claude"},
+      {"value": "ollama", "label": "Ollama"},
+      {"value": "custom", "label": "OpenAI-compatible server"}
+    ]},
+    {"key": "model", "label": "Model ID", "type": "text", "required": true, "help": "Enter a chat model available on the selected provider. For Ollama use the installed model name and tag."},
+    {"key": "variants", "label": "Preferred language variants (optional)", "type": "list", "default": [], "help": "One per language, such as zh-Hant or es-419. Used only when rex sends the matching base code, such as zh or es."},
+    {"key": "openai_key", "label": "OpenAI API key", "type": "secret"},
+    {"key": "gemini_key", "label": "Gemini API key", "type": "secret"},
+    {"key": "claude_key", "label": "Anthropic API key", "type": "secret"},
+    {"key": "server", "label": "Ollama or compatible server URL", "type": "host", "help": "Use a trusted LAN address such as http://192.168.1.20:11434 or an HTTPS API base ending in /v1. Loopback is blocked."},
+    {"key": "server_key", "label": "Compatible server API key (optional)", "type": "secret", "help": "Only sent to your custom OpenAI-compatible server."}
+  ]
+}

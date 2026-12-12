@@ -88,6 +88,7 @@ or later and a version of rex with the [collections API](https://github.com/debr
 
 | Addon | What appears in Plex | Guide |
 | --- | --- | --- |
+| <a name="ai-subtitle-translator"></a>[AI Subtitle Translator](addons/ai-subtitles/) | Translations of existing subtitles using OpenAI, Gemini, Claude, Ollama or another OpenAI-compatible server | [Setup](addons/ai-subtitles/README.md) |
 | <a name="libretranslate-subtitles"></a>[LibreTranslate Subtitles](addons/libretranslate/) | Translations of existing subtitles using your own server | [Setup](addons/libretranslate/README.md) · [Preview](docs/images/libretranslate.png) |
 | <a name="sports-highlights"></a>[Sports Highlights](addons/sports-highlights/) | Highlights from team and league playlists on YouTube | [Setup](addons/sports-highlights/README.md) · [Preview](docs/images/sports-highlights.png) |
 | [Stremio addons](addons/stremio/) | Optional matches from your Stremio subtitle addons in the subtitle picker | [Setup](addons/stremio/README.md#subtitles-from-your-subtitle-addons) |
