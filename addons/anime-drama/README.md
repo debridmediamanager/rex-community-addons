@@ -1,0 +1,11 @@
+# Anime and Asian Drama
+
+[All addons](../../README.md#addons-in-this-repository) · [Installation](../../README.md#add-this-repository)
+
+**Anime airing this week** follows AniList's schedule for the next seven days and uses AniZip to
+match shows already in Rex: every airing show in your libraries, whatever day it airs. AniZip is asked
+about 30 new shows each sync and each show once, so a first sync may take a few to fill.
+Add a TMDB read access token or API key for language-based drama collections such as **Korean drama**
+or **South Indian drama**. Anime collections group whole shows.
+
+Requires rex-addons 0.11 or later and a version of rex with the [collections API](https://github.com/debridmediamanager/rex/blob/main/docs/feed-api.md#collections-from-separate-sources).
