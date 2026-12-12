@@ -37,3 +37,11 @@ hundred KB to check playback. It streams the video when you press play and reque
 fresh links each time because they expire after six hours. When YouTube changes
 its player script, the addon fetches it (about 2.5 MB) and keeps the part needed
 to open video links.
+
+## Check the current player
+
+From the repository root, run `python3 tests/check-youtube-player.py` with `rex-addons`
+on your PATH. It runs the addon's player code inside a temporary rex-addons sandbox and
+checks both link transformations. It needs no sign-in or running server and exits nonzero
+on failure. A pass covers the player script only. Account access and actual media playback
+still need a signed-in test.
