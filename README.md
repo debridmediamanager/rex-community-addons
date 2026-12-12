@@ -1,46 +1,88 @@
-# rex-community-addons
+# Community addons for rex
 
-More addons for [rex-addons](https://github.com/debridmediamanager/rex-addons), which brings things
-into [rex](https://rex.debridmediamanager.com) and so into every Plex app. They run wherever
-rex-addons runs: [rex for Android](https://notes.debridmediamanager.com/rex/android/),
-[zurg+rex](https://notes.debridmediamanager.com/zurg/guides/android/), or beside rex on a computer.
+Turn a list into a Plex collection, listen to podcasts in Plexamp or watch live TV in Plex.
+These addons run in [rex for Android](https://notes.debridmediamanager.com/rex/android/),
+[zurg+rex](https://notes.debridmediamanager.com/zurg/guides/android/) and
+[rex-addons on a computer](https://github.com/debridmediamanager/rex-addons#running-it-yourself).
 
 ## Add this repository
 
-In the app, under **Addons**, add the repository `github.com/debridmediamanager/rex-community-addons`,
-then install the addons you want from its list.
+1. On Android, open **Addons**. Under **Add a repository**, paste this address and press **Add**.
 
-These addons used to be in rex-addons. If you installed one from there, it keeps working. Add this
-repository and it shows an update; installing that moves the addon here, with your settings, sign-in
-and titles kept. If it shows as Installed with no update, the app is too old to move it: update the
-app, or remove the addon and install it from here.
+   ```text
+   https://github.com/debridmediamanager/rex-community-addons
+   ```
+
+2. Under **Repositories**, select **Addons** next to this repository. Choose **Install** under the addon you want and review the websites it can reach.
+3. Open the addon's **Settings** and follow its setup guide below.
+
+On a computer, follow the [rex-addons installation steps](https://github.com/debridmediamanager/rex-addons#running-it-yourself).
+Use the folder name as the addon ID, for example `watchlists` for Watchlist Sync.
+Open `http://127.0.0.1:32410/` on that computer to change settings.
+
+<details>
+<summary>Already installed an addon from rex-addons?</summary>
+
+It keeps working. Add this repository and install the offered update to keep your settings,
+sign-in and titles. If you only see **Installed**, update the app and check again. You can also remove the old addon and install it from here.
+
+</details>
 
 ## Addons in this repository
 
-| Addon | What it brings |
-|---|---|
-| Stremio addons | Films and series from your Stremio addons' catalogs, played from your stream addons' links |
-| YouTube | Your YouTube playlists (Liked videos, Watch later, your own) and any playlist you link, each a playlist in Plex, played from YouTube up to 1080p |
-| Spotify | Your Spotify library (Liked Songs, your playlists, saved albums) as music in Plexamp and the Plex apps, each song played as its recording on YouTube |
-| PeerTube | Public channel videos as shows in a PeerTube library in Plex |
-| Podcasts | Public audio RSS feeds as albums in a Podcasts library in Plex and Plexamp |
-| Internet Radio | Audio-only HLS radio stations from Radio Browser in Plex Live TV |
-| LibriVox | Public-domain audiobooks as albums with chapters in order |
-| Live Music Archive | Concert recordings as albums in Plex and Plexamp |
-| IPTV | Your live HLS M3U playlist and XMLTV guide in Plex Live TV |
-| Navidrome / OpenSubsonic | Your self-hosted music and playlists in Plex and Plexamp |
-| Immich Home Videos | Videos from selected Immich albums as shows in Plex |
-| MediathekViewWeb | Current episodes of the public-broadcaster shows you follow |
-| Audiobookshelf | Your books and covers in Plex and Plexamp |
-| Jellyfin | Movies and series from your Jellyfin libraries, played directly from that server |
-| LibreTranslate Subtitles | Translate an existing subtitle through your LibreTranslate server |
-| NASA Video Library | NASA footage and documentaries grouped by mission or topic |
-| Watchlist Sync | Follow Trakt, MDBList and Simkl lists as Plex collections |
-| Regional Discovery | Popular, recent and free titles available in your country |
-| Anime and Asian Drama | Airing anime and drama collections in the languages you choose |
-| Trailers and Recaps | Official YouTube extras for selected movies and shows |
-| Sports Highlights | Highlights from the team and league playlists you follow |
-| Subtitle Finder | Search SubDL and SubSource for your release |
+[Collections](#collections) · [Video](#video) · [Live TV and radio](#live-tv-and-radio) · [Music and audio](#music-and-audio) · [Subtitles and extras](#subtitles-and-extras)
+
+Select an addon name to open its folder or **Setup** for instructions. For a first addon that needs no account, try [Podcasts](#podcasts).
+
+### Collections
+
+These addons organize movies and shows you already have in rex. They need rex-addons 0.11
+or later and a version of rex with the [collections API](https://github.com/debridmediamanager/rex/blob/main/docs/feed-api.md#collections-from-separate-sources).
+
+| Addon | What appears in Plex | Guide |
+| --- | --- | --- |
+| [Watchlist Sync](addons/watchlists/) | A collection for each MDBList, Trakt or Simkl list, in list order | [Setup](#watchlist-sync) |
+| [Regional Discovery](addons/regional-discovery/) | Popular, recent and free-to-watch titles in your countries | [Setup](#regional-discovery) |
+| [Anime and Asian Drama](addons/anime-drama/) | Anime airing this week and dramas grouped by language | [Setup](#anime-and-asian-drama) |
+
+### Video
+
+| Addon | What appears in Plex | Guide |
+| --- | --- | --- |
+| [Immich Home Videos](addons/immich/) | A show for each selected Immich album | [Setup](#immich-home-videos) |
+| [Jellyfin](addons/jellyfin/) | Movies and shows streamed from your Jellyfin server | [Setup](#jellyfin) |
+| [MediathekViewWeb](addons/mediathekviewweb/) | New episodes from German-language public broadcasters | [Setup](#mediathekviewweb) |
+| [NASA Video Library](addons/nasa/) | Footage and documentaries grouped by mission or topic | [Setup](#nasa-video-library) |
+| [PeerTube](addons/peertube/) | A show for each public channel, with one season per year | [Setup](#peertube) |
+| [Stremio addons](addons/stremio/) | Movies and series from your catalogs, played through your stream addons | [Setup](#stremio-addons) |
+| [YouTube](addons/youtube/) | Liked videos, Watch later and playlists you follow by link | [Setup](#youtube) |
+
+### Live TV and radio
+
+| Addon | What appears in Plex Live TV | Guide |
+| --- | --- | --- |
+| [Internet Radio](addons/radio/) | Radio Browser stations by name, language or country | [Setup](#internet-radio) |
+| [IPTV](addons/iptv/) | Channels from M3U playlists or Stremio, with an optional XMLTV guide | [Setup](#iptv) |
+
+### Music and audio
+
+| Addon | What appears in Plex and Plexamp | Guide |
+| --- | --- | --- |
+| [Audiobookshelf](addons/audiobookshelf/) | Audiobooks with their covers and tracks in order | [Setup](#audiobookshelf) |
+| [LibriVox](addons/librivox/) | Public-domain audiobooks with one track per chapter | [Setup](#librivox) |
+| [Live Music Archive](addons/live-music-archive/) | Concert albums in setlist order from the Internet Archive | [Setup](#live-music-archive) |
+| [Navidrome / OpenSubsonic](addons/navidrome/) | Music and playlists from your own server | [Setup](#navidrome--opensubsonic) |
+| [Podcasts](addons/podcasts/) | An album for each public RSS feed, newest episode first | [Setup](#podcasts) |
+| [Spotify](addons/spotify/) | Liked Songs, playlists and saved albums, with audio from YouTube | [Setup](#spotify) |
+
+### Subtitles and extras
+
+| Addon | What appears in Plex | Guide |
+| --- | --- | --- |
+| [LibreTranslate Subtitles](addons/libretranslate/) | Translations of existing subtitles using your own server | [Setup](#libretranslate-subtitles) |
+| [Sports Highlights](addons/sports-highlights/) | Highlights from team and league playlists on YouTube | [Setup](#sports-highlights) |
+| [Subtitle Finder](addons/subtitle-finder/) | SubDL and SubSource matches in the subtitle picker | [Setup](#subtitle-finder) |
+| [Trailers and Recaps](addons/trailers-recaps/) | YouTube trailers and season recaps under Extras | [Setup](#trailers-and-recaps) |
 
 ## Stremio addons
 
@@ -132,6 +174,13 @@ Paste the publisher's public audio RSS feed in **Podcast RSS feed links**, for e
 `https://feed.syntax.fm/rss`. Each podcast becomes an album, ordered newest episode first, in
 the **Podcasts** music library. Plex and Plexamp stream the episode audio from the links in the
 feed. **Latest episodes per podcast** defaults to 25 and can be set as high as 200.
+
+<details>
+<summary>Show Podcasts settings on a computer (five latest episodes)</summary>
+
+![Podcasts settings in rex-addons with the Syntax RSS feed and episode limit](docs/images/podcasts.png)
+
+</details>
 
 The addon reads RSS feeds with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures. A feed over
 8 MB is read from its start and its end, where its newest episodes are, if its server answers
@@ -277,19 +326,43 @@ NASA lists for a video are available through the addon host's
 
 ## Watchlist Sync
 
-Enter each list as `Collection name | list URL`. Supply the credentials for the services you use.
-Trakt uses an app client ID and an access token for lists that need sign-in. It accepts both public
-`app.trakt.tv/lists/<id>` links and user list or watchlist links. MDBList uses an API key. Simkl
-custom lists use an app client ID and a PRO or VIP access token. Each collection updates as its
-list changes. Rex matches existing movies and shows, and collections created by the add-on follow
-the list's order.
-A list that can't be read keeps its titles from the last sync while the others update; the app
-names it and the addon tries again within the hour (rex-addons 0.12; an older one names it in its
-log). A list that was never read fails the sync instead, so no collection is emptied. Errors name
-the list and say when Trakt refused the app client ID or MDBList the API key.
+Give each list a name and rex creates a collection in the matching library. A list with both
+movies and shows can appear in both libraries. Only titles in rex appear. If you add a missing
+title later, it joins automatically.
 
-Watchlist Sync, Regional Discovery and Anime and Asian Drama require rex-addons 0.11 and a
-Rex build with the feed collections route.
+### Try an MDBList collection
+
+1. In **Watchlist Sync → Settings**, enter your **MDBList API key**.
+2. Paste either or both lines into **Lists to follow**. The text before `|` becomes the collection name.
+
+   ```text
+   IMDb Top 250 | https://mdblist.com/lists/aramil89/imdb-top-250
+   IMDb Top 250 TV | https://mdblist.com/lists/treeman183/imdb-top-250-tv-shows
+   ```
+
+3. Set **Titles per collection** to **250** to include the full lists. The default is 100 and the maximum is 500.
+4. Save, then open **Collections** in your Plex movie or TV library. Watchlist Sync checks for changes every six hours and keeps titles in list order.
+
+<details>
+<summary>Show Watchlist Sync settings on a computer (API key left blank)</summary>
+
+![Watchlist Sync settings in rex-addons with two named MDBList lists](docs/images/watchlist-sync.png)
+
+</details>
+
+### Other list services
+
+Use the same `Collection name | list URL` format. Only enter credentials for services you use.
+
+- **Trakt** accepts `https://app.trakt.tv/lists/2142753`, user list links and watchlist links. Enter your Trakt app client ID and, for private lists, an access token.
+- **Simkl** custom lists require an app client ID and a PRO or VIP access token.
+
+### If a list fails to sync
+
+If a list worked before, it keeps its last members while the others update. With rex-addons 0.12
+or later the app names the failing list and retries within an hour. Older versions name it in
+the log. If a new list fails on its first sync, all collections stay as they were. Check the
+list URL and the credentials for that service.
 
 ## Regional Discovery
 
