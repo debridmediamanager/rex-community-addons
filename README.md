@@ -56,7 +56,7 @@ or later and a version of rex with the [collections API](https://github.com/debr
 | <a name="nasa-video-library"></a>[NASA Video Library](addons/nasa/) | Footage and documentaries grouped by mission or topic | [Setup](addons/nasa/README.md) |
 | <a name="peertube"></a>[PeerTube](addons/peertube/) | A show for each public channel, with one season per year | [Setup](addons/peertube/README.md) |
 | <a name="stremio-addons"></a>[Stremio addons](addons/stremio/) | Movies and series from your catalogs, played through your stream addons | [Setup](addons/stremio/README.md) |
-| <a name="youtube"></a>[YouTube](addons/youtube/) | Liked videos, Watch later and playlists you follow by link | [Setup](addons/youtube/README.md) |
+| <a name="youtube"></a>[YouTube](addons/youtube/) | Liked videos, Watch later and playlists you follow by link | [Setup](addons/youtube/README.md) · [Player check](#check-the-youtube-player) |
 
 ### Live TV and radio
 
@@ -84,6 +84,19 @@ or later and a version of rex with the [collections API](https://github.com/debr
 | <a name="sports-highlights"></a>[Sports Highlights](addons/sports-highlights/) | Highlights from team and league playlists on YouTube | [Setup](addons/sports-highlights/README.md) |
 | <a name="subtitle-finder"></a>[Subtitle Finder](addons/subtitle-finder/) | SubDL and SubSource matches in the subtitle picker | [Setup](addons/subtitle-finder/README.md) |
 | <a name="trailers-and-recaps"></a>[Trailers and Recaps](addons/trailers-recaps/) | YouTube trailers and season recaps under Extras | [Setup](addons/trailers-recaps/README.md) |
+
+## Check the YouTube player
+
+If playlists still sync but YouTube videos or Spotify tracks stop playing, check whether
+the addon can still build stream links with YouTube's current TV player. From the root
+of this repository, with `rex-addons` on your PATH, run
+
+```sh
+python3 tests/check-youtube-player.py
+```
+
+The [player check](addons/youtube/README.md#check-the-current-player) runs without signing in.
+If both samples pass, try playing the affected video or track while signed in to verify playback.
 
 ## Writing addons
 
