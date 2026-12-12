@@ -1,6 +1,6 @@
 # YouTube
 
-[All addons](../../README.md#addons-in-this-repository) · [Installation](../../README.md#add-this-repository)
+[All addons](../../README.md#addons-in-this-repository) · [Installation](../../README.md#add-this-repository) · [Troubleshoot playback](#check-the-current-player)
 
 Your **YouTube** library in Plex groups videos by channel. Each channel appears
 as a show and each video as an episode with its YouTube title, date and picture.
@@ -40,8 +40,22 @@ to open video links.
 
 ## Check the current player
 
-From the repository root, run `python3 tests/check-youtube-player.py` with `rex-addons`
-on your PATH. It runs the addon's player code inside a temporary rex-addons sandbox and
-checks both link transformations. It needs no sign-in or running server and exits nonzero
-on failure. A pass covers the player script only. Account access and actual media playback
-still need a signed-in test.
+If playlists still sync but YouTube videos or [Spotify tracks](../spotify/README.md)
+stop playing, check whether the addon can still build stream links with YouTube's
+current TV player.
+
+On a computer with `rex-addons` on your PATH, run this from the repository root.
+
+```sh
+python3 tests/check-youtube-player.py
+```
+
+The check uses a temporary sandbox. You don't need to sign in or start a server.
+
+- **Both samples pass.** The addon can process the current player script. Play the
+  affected video or track while signed in to check account access and streaming.
+- **The check times out.** Retry when the computer is less busy. The sandbox limits
+  how long the player code can run.
+- **The player check keeps failing.** Check for a YouTube addon update under
+  **Repositories**. After updating, retry playback. If it still fails, include the
+  player ID and error message when reporting the problem.
