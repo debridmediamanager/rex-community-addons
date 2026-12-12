@@ -18,9 +18,28 @@ Use a server you trust. The addon host blocks `localhost` and `127.0.0.1`. A bar
 uses HTTP, so use HTTPS for remote servers. Only the selected provider receives the subtitle text
 and surrounding dialogue. Cloud providers may charge for each request, including retries.
 
-In Plex, open a movie or episode with an external SRT. In **Search Subtitles**, choose a different
-language and select **Translate from** for provider `ai-subtitles`. If you only have embedded
-subtitles, download or upload an SRT first. The new track uses the original timings.
+## Translate subtitles in Plex Web
+
+1. Open a movie or episode with an external SRT that shows a language, such as **English (SRT External)**.
+   Open the **Subtitles** menu and choose **Search...**. If you only see embedded tracks or an
+   upload without a language, add a language-tagged SRT through your media source first.
+
+   <img src="../../docs/images/ai-subtitles-source.webp" width="405" alt="Plex Web subtitle menu with English (SRT External) checked and Search below it">
+
+2. Choose the language you want. For German, select **Deutsch**, then choose **Translate from English**
+   with `ai-subtitles` under it. The language after **from** is the original track's language.
+
+   ![Plex Web search for Deutsch showing Translate from English and the ai-subtitles provider](../../docs/images/ai-subtitles-translate.webp)
+
+3. When the translation finishes, check **Subtitles** on the movie or episode page.
+   **Deutsch (SRT ai-subtitles)** is now selected. The translated track keeps the original timings.
+
+   ![Sintel in Plex Web with English audio and Deutsch (SRT ai-subtitles) selected](../../docs/images/ai-subtitles-german.webp)
+
+These screenshots show [Sintel](https://durian.blender.org/) by the Blender Foundation in Plex Web.
+The example used a local test endpoint for the German translation.
+
+## Languages and timing
 
 The addon accepts every language code rex-addons sends it. Plex determines which languages you can
 pick. rex usually sends the base language, with a special case for Brazilian Portuguese. To choose
