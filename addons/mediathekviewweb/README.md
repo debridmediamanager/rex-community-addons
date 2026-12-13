@@ -11,3 +11,5 @@ episode keeps its number for good: one the broadcaster takes down takes its numb
 older one found later gets the next free number. A broadcast listed again with audio description,
 subtitles or sign language appears once. Trailers the broadcaster files under the show stay listed.
 Availability follows the broadcaster's window and region.
+
+<img src="../../docs/images/mediathekviewweb.png" width="640" alt="MediathekViewWeb settings for ten episodes each of tagesschau, Terra X and an ARTE nature series">

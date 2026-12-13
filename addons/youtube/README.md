@@ -18,6 +18,10 @@ in the library only once.
 4. Set **Videos per playlist** and save. The default is the first 200 videos
    in playlist order. For Liked videos, those are the newest ones.
 
+To follow [Blender’s open movies](https://www.youtube.com/playlist?list=PL6B3937A5D230E335), add the playlist as shown below.
+
+<img src="../../docs/images/youtube.png" width="640" alt="YouTube settings with the Blender playlist added, 200 videos per playlist and 1080p selected">
+
 ## Playback quality
 
 Set **Highest quality** to 1080 (the default), 720, 480 or 360. At higher

@@ -8,3 +8,5 @@ the source's track order. A single M4B stays one seekable track. WMA and MKA fil
 from 2026-12-06 on. Enable **Store track progress**
 in the library's advanced settings to save your place. Covers use the authenticated artwork relay
 when the host provides it. A new address for the same server keeps your books and their progress.
+
+<img src="../../docs/images/audiobookshelf.png" width="640" alt="Audiobookshelf settings with Audiobooks and Short Stories selected as book libraries">

@@ -10,3 +10,5 @@ Switching between a password and an API key, or to a new address for the same se
 tracks and their history. WMA and MKA files
 need rex-addons from 2026-12-06 on; a format rex can't take is left out, and the addon's warnings
 say which.
+
+<img src="../../docs/images/navidrome.png" width="640" alt="Navidrome settings with a local server, a sample username and playlist imports enabled">

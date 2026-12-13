@@ -19,12 +19,7 @@ title later, it joins automatically.
 3. Set **Titles per collection** to **250** to include the full lists. The default is 100 and the maximum is 500.
 4. Save, then open **Collections** in your Plex movie or TV library. Watchlist Sync checks for changes every six hours and keeps titles in list order.
 
-<details>
-<summary>Show Watchlist Sync settings on a computer (API key left blank)</summary>
-
-![Watchlist Sync settings in rex-addons with two named MDBList lists](../../docs/images/watchlist-sync.png)
-
-</details>
+<img src="../../docs/images/watchlist-sync.png" width="640" alt="Watchlist Sync settings with two IMDb Top 250 lists from MDBList, a limit of 250 and blank credential fields">
 
 ## Other list services
 

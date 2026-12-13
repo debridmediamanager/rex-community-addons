@@ -9,3 +9,5 @@ publication year. The addon includes the latest 25 recordings per channel by def
 the largest file that has both picture and sound, which Plex apps play as it is. A video whose
 server keeps its sound apart plays as HLS at its best resolution, which needs FFmpeg on the rex
 server.
+
+<img src="../../docs/images/peertube.png" width="640" alt="PeerTube settings for the latest 25 videos from the JoinPeerTube channel on Framatube">

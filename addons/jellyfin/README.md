@@ -10,3 +10,5 @@ versions arrives as one title with each version, when it has TMDB or IMDb ids (o
 first, and the addon's warnings say so); a file holding
 several episodes is placed on its first. A film split into several files plays its first file only.
 A new address for the same server keeps your titles and their history.
+
+<img src="../../docs/images/jellyfin.png" width="640" alt="Jellyfin settings with Movies and TV Shows selected from a local server">

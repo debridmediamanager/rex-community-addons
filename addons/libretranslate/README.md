@@ -11,3 +11,5 @@ two rows, so its meaning holds, blank rows kept. One with italics or other marku
 written without spaces (Chinese, Japanese, Thai and the like) is translated row by row, its markup
 kept. Languages are matched by their two- or three-letter codes; a source language the server has
 no code for is left for it to detect.
+
+<img src="../../docs/images/libretranslate.png" width="640" alt="LibreTranslate settings with a local server on port 5000 and the optional API key left blank">

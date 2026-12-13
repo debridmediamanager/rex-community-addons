@@ -14,6 +14,10 @@ Stream addons supply the links that play them. You need both functions.
 3. Choose **Titles per catalog**. The default is 50. For series, the limit counts episodes.
 4. Save your settings. The addon sends each title's IMDb ID to rex so Plex can name it.
 
+This example uses Cinemeta for both catalogs. Add your stream addon link in the same list.
+
+<img src="../../docs/images/stremio.png" width="640" alt="Cinemeta in Addon links with movie/top and series/top selected and a limit of 50">
+
 ## Choose a stream
 
 When you press play, the addon chooses the best available stream within your limits.
@@ -29,6 +33,8 @@ It keeps using that source while it still opens.
 - **Retry failed file streams at the next request** lets rex-addons detect a failed
   seekable stream and try another source on reconnect. If the file changes,
   you may need to restart playback.
+
+<img src="../../docs/images/stremio-stream.png" width="640" alt="Playback settings with a 1080p limit, German preferred over English and stream checks enabled">
 
 ## Episodes and specials
 

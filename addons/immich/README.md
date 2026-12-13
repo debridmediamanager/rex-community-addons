@@ -11,3 +11,5 @@ warnings and the error on play say. Each album becomes a show with its videos gr
 The first import numbers videos in date order. Subsequent imports keep the existing episode numbers.
 Album covers use the authenticated artwork relay when the host provides it. A new address for the
 same server keeps your videos and their history.
+
+<img src="../../docs/images/immich.png" width="640" alt="Immich settings with the Family Trips and School Concerts albums selected">

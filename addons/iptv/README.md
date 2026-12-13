@@ -12,6 +12,8 @@ as XML, including with HTTP compression. A downloadable `.gz` archive isn't read
 sync without a guide and the app says why. A guide that fails to load keeps each channel's
 programmes from the last sync that read it, for the next two days, and is tried again an hour later.
 
+<img src="../../docs/images/iptv.png" width="640" alt="IPTV settings for an M3U playlist and an optional XMLTV guide">
+
 ## Playback and channel numbers
 
 Live playback uses FFmpeg on the rex server, at the best quality each stream offers. Only HLS
@@ -40,8 +42,12 @@ TV, a warning names it by its setting and server, and the addon tries again in a
 whose backup stream played is not reported. A catalog's channel logo given as a relative path is
 left out, so it never resolves against a manifest link that carries a token.
 
+<img src="../../docs/images/iptv-sports.png" width="640" alt="IPTV sports guide mapping TSN 1 to channel 500 and following the English Premier League">
+
 ## PenguPlay
 
 For PenguPlay, enable Live TV in its setup and add the configured manifest link. Enter
 `pp-live-channels` under **Stremio TV catalog IDs** to import the channel guide. If a stream
 redirects to a numeric IP address, enter that server's address and port in **Local server address**.
+
+<img src="../../docs/images/iptv-search.png" width="640" alt="PenguPlay catalog pp-live-channels filtered to channel names containing NHK World Japan">

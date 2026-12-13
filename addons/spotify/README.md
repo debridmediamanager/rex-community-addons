@@ -8,6 +8,8 @@ with Spotify's title, album, artist, track number, release date and cover, under
 album's artist. Each Spotify playlist, and Liked Songs, is a playlist in Plex in Spotify's order. A
 song in several playlists is there once.
 
+<img src="../../docs/images/spotify-plexamp.webp" width="360" alt="The Spotify library in Plexamp with recent plays and newly added albums">
+
 - **The sound comes from YouTube.** Spotify doesn't let apps like this one play its music, so each
   song plays as its recording on YouTube, through the [YouTube addon](../youtube/README.md): YouTube Music's own recording
   of it where YouTube has one, else an upload of it at the same length. Now and
@@ -27,3 +29,5 @@ song in several playlists is there once.
   not Plex's, so there are no artist bios or similar artists; a song shows
   under its album's first artist; lyrics aren't brought. Playlists you follow that went private are
   left out.
+
+<img src="../../docs/images/spotify.png" width="640" alt="Spotify settings with Liked Songs, playlists and saved albums enabled and 30 songs checked per sync">

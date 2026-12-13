@@ -8,3 +8,5 @@ It takes audio-only HLS streams at their highest bitrate, lists a station once w
 has it under two links to the same stream, and each station keeps its channel number across syncs.
 A station whose link isn't an audio-only HLS stream is left out, and when none plays the app says
 why for the first few. Playback uses FFmpeg on the rex server.
+
+<img src="../../docs/images/radio.png" width="640" alt="Internet Radio searching for Power POP by station name with no country or language filter">

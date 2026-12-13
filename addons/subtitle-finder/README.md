@@ -8,3 +8,5 @@ provider refused its key. Search for a language in the Plex subtitle picker on a
 Rex build with add-on subtitle search. If [LibreTranslate](../libretranslate/README.md) is configured and the title already has an
 external SRT track, the results can also include an option to translate that track into the requested
 language.
+
+<img src="../../docs/images/subtitle-finder.png" width="640" alt="Subtitle Finder settings with separate API key fields for SubDL and SubSource">

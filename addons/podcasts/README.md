@@ -7,12 +7,7 @@ Paste the publisher's public audio RSS feed in **Podcast RSS feed links**, for e
 the **Podcasts** music library. Plex and Plexamp stream the episode audio from the links in the
 feed. **Latest episodes per podcast** defaults to 25 and can be set as high as 200.
 
-<details>
-<summary>Show Podcasts settings on a computer (five latest episodes)</summary>
-
-![Podcasts settings in rex-addons with the Syntax RSS feed and episode limit](../../docs/images/podcasts.png)
-
-</details>
+<img src="../../docs/images/podcasts.png" width="640" alt="Podcasts settings with the Syntax RSS feed and the five latest episodes">
 
 The addon reads RSS feeds with MP3, M4A, AAC, Ogg, WAV or FLAC audio enclosures. A feed over
 8 MB is read from its start and its end, where its newest episodes are, if its server answers

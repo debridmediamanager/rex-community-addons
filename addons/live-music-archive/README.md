@@ -9,3 +9,5 @@ the Archive often has of one night, the addon takes one with audio and keeps it.
 Archive no longer has is left out, with a note in the app, and the others still sync. The addon
 streams the Archive's MP3 files when available, or FLAC files when the recording offers those
 instead.
+
+<img src="../../docs/images/live-music-archive.png" width="640" alt="Live Music Archive settings following Grateful Dead and including a specific July 1995 concert by its Archive identifier">
