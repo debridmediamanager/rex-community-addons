@@ -37,16 +37,110 @@ function serves(manifest, resource, kind, id) {
   });
 }
 
-/** Film and series catalogs an addon lists without being asked something first (a search, a genre). */
-function catalogsOf(manifest) {
+function catalogFilters(catalog, config) {
+  const values = new Map();
+  const key = catalog.type + "/" + catalog.id + " ";
+  for (const line of list(config.filters)) {
+    if (!line.startsWith(key)) continue;
+    const eq = line.indexOf("=", key.length);
+    if (eq <= key.length) throw new Error("Use type/catalog filter=value");
+    const name = line.slice(key.length, eq);
+    if (name === "skip") throw new Error("Use Catalog pages to control paging");
+    values.set(name, line.slice(eq + 1));
+  }
+  return values;
+}
+
+function catalogsOf(manifest, config) {
   return list(manifest?.catalogs).filter((catalog) => {
     if (!catalog || !["movie", "series", "anime"].includes(catalog.type) || typeof catalog.id !== "string" || !catalog.id) return false;
-    const required = list(catalog.extra).some((extra) => extra?.isRequired) || list(catalog.extraRequired).length > 0;
-    return !required;
+    const filters = catalogFilters(catalog, config);
+    return list(catalog.extraRequired).every(k => filters.get(k)) &&
+      list(catalog.extra).every(extra => !extra?.isRequired || filters.get(extra.name));
   });
 }
 
-/** [resolution, bytes] as a stream's labels give them; 0 or null where they do not. */
+async function catalogPages(root, catalog, config, limit) {
+  const params = catalogFilters(catalog, config);
+  const paged = list(catalog.extra).some(x => x?.name === "skip") || list(catalog.extraSupported).includes("skip");
+  const count = paged ? Math.min(20, Math.max(1, Math.floor(Number(config.pages) || 1))) : 1;
+  const seen = new Set();
+  const results = [];
+  let offset = 0;
+  for (let page = 0; page < count; page++) {
+    if (offset) params.set("skip", String(offset));
+    const extra = [...params].map(([k,v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
+    const path = root + "/catalog/" + catalog.type + "/" + encodeURIComponent(catalog.id);
+    const rows = (await getJson(path + (extra ? "/" + extra : "") + ".json"))?.metas;
+    if (!Array.isArray(rows) || !page && !rows.length) throw new Error("Catalog returned no titles");
+    const before = results.length;
+    for (const meta of rows) {
+      if (!meta || seen.has(meta.id)) continue;
+      seen.add(meta.id);
+      results.push(meta);
+    }
+    if (results.length === before || results.length >= limit && catalog.type === "movie") break;
+    offset += rows.length;
+  }
+  return results;
+}
+
+// Enable these transports only with an operator-provided engine. Probing a
+// stream can make the engine fetch it, even before a player asks for bytes.
+function engineLink(stream, config) {
+  const server = String(config.streaming_server || "").replace(/\/+$/, "");
+  if (!server || !/^https?:\/\//i.test(server)) return null;
+  if (typeof stream.ytId === "string" && /^[\w-]+$/.test(stream.ytId)) {
+    return server + "/yt/" + stream.ytId;
+  }
+  if (!/^[a-f\d]{40}$/i.test(stream.infoHash ?? "")) return null;
+  const idx = stream.fileIdx ?? -1;
+  if (!Number.isSafeInteger(idx) || idx < -1) return null;
+  const params = new URLSearchParams();
+  for (const value of list(stream.sources ?? stream.announce)) params.append("tr", String(value));
+  for (const value of list(stream.fileMustInclude)) params.append("f", String(value));
+  const query = params.toString();
+  return server + "/" + stream.infoHash.toLowerCase() + "/" + idx + (query ? "?" + query : "");
+}
+
+async function resolveStreams(streams, config) {
+  const ready = [];
+  const pending = [];
+  for (const stream of streams) {
+    if (/^https?:\/\//.test(stream.url || "")) {
+      ready.push(stream);
+      continue;
+    }
+    const url = engineLink(stream, config);
+    if (url) {
+      // Never forward addon-supplied proxy headers to the engine.
+      ready.push({ name: stream.name, title: stream.title, url });
+    } else if (config.resolver && pending.length < 20 &&
+      (stream.infoHash || stream.ytId || stream.nzbUrl || stream.nzbUrls ||
+        ["rarUrls","zipUrls","7zipUrls","tgzUrls","tarUrls"].some(key => stream[key]) ||
+        /^(ftps?|rtmp|magnet):/i.test(stream.url || ""))) {
+      // Only pass descriptors. News accounts belong to the resolver operator.
+      const fields = ["name","title","url","infoHash","fileIdx","fileMustInclude","sources","announce",
+        "ytId","nzbUrl","nzbUrls","rarUrls","zipUrls","7zipUrls","tgzUrls","tarUrls"];
+      pending.push(Object.fromEntries(fields.filter(k => stream[k] != null).map(k => [k, stream[k]])));
+    }
+  }
+  if (pending.length) {
+    try {
+      const response = await fetch(config.resolver, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ streams: pending }),
+      });
+      if (!response.ok) throw new Error("resolver unavailable");
+      for (const result of list((await response.json()).streams).slice(0,20)) {
+        if (typeof result?.url === "string" && /^https?:\/\//.test(result.url)) ready.push(result);
+      }
+    } catch {
+      console.warn("The configured stream resolver did not answer");
+    }
+  }
+  return ready;
+}
+
 function quality(stream) {
   const hints = stream.behaviorHints ?? {};
   const text = `${stream.name ?? ""} ${stream.title ?? ""} ${stream.description ?? ""} ${hints.filename ?? ""}`;
@@ -228,13 +322,10 @@ export default {
     const items = [];
     const info = {};
     for (const [root, manifest] of Object.entries(manifests)) {
-      for (const catalog of catalogsOf(manifest)) {
+      for (const catalog of catalogsOf(manifest, config)) {
         if (wanted.length && !wanted.includes(`${catalog.type}/${catalog.id}`)) continue;
         const name = slug(`${manifest.id ?? manifest.name}-${catalog.type}-${catalog.id}`);
-        const metas = (await getJson(`${root}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}.json`))?.metas;
-        if (!Array.isArray(metas) || !metas.length) {
-          throw new Error(`${catalog.name ?? catalog.id}: the catalog answered nothing`);
-        }
+        const metas = await catalogPages(root, catalog, config, limit);
         let taken = 0;
         // Specials (season 0) wait until every series' regular episodes are taken, so they only
         // use what the limit leaves, and the regular episodes a limit kept before stay.
@@ -328,7 +419,7 @@ export default {
     const info = (storage.get("info") ?? {})[id];
     if (!info) throw new Error(`${id} is not in the last sync`);
     const pinned = storage.get(`pin:${id}`);
-    const chosen = await playableStreams(await streamsFor(info, ctx.config), ctx.config, pinned);
+    const chosen = await playableStreams(await resolveStreams(await streamsFor(info, ctx.config), ctx.config), ctx.config, pinned);
     if (chosen) {
       if (pinned && chosen.key !== pinned) console.warn(`${id}: the checked stream stopped opening; playing the next one`);
       if (chosen.key !== pinned) storage.set(`pin:${id}`, chosen.key);

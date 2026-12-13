@@ -44,3 +44,34 @@ space under **Titles per catalog**.
 
 When an addon such as Kitsu lists each season separately, rex uses the IMDb season
 and episode numbers the addon supplies to keep each episode in the right season.
+
+## Filters and additional pages
+
+In **Catalog filters** enter one filter per line. For example, enter
+`movie/top genre=Drama` or `movie/top search=His Girl Friday`. The catalog ID
+and filter name must match the manifest. Required filters must all have values.
+For addons that advertise `skip`, **Catalog pages** can request up to 20 pages.
+The default is one. A repeated page with no new IDs ends the scan.
+
+## Optional playback engines
+
+Leave both fields empty to use direct HTTP and HLS links only. **A library sync
+can open a stream to probe it before you press play.** Only enable these options
+for content you can access and servers you trust. A torrent engine may send
+traffic to peers and trackers, share your IP address and use disk space.
+
+- **Stremio streaming server URL** takes an HTTP(S) base URL. Torrent streams use
+  the server's info hash and file index route. A missing index selects the
+  largest file. The addon forwards tracker and filename selection hints.
+  YouTube IDs use the server's `/yt/` route. Support depends on the engine.
+- **External stream resolver URL** takes a complete HTTP(S) endpoint. It receives
+  a JSON POST with `{"streams":[...]}` for up to 20 remaining descriptors such
+  as NZB, RAR, ZIP, 7zip, TGZ, TAR, FTP, RTMP and magnet sources. It should return
+  `{"streams":[{"url":"https://media.example/video.mkv"}]}` with seekable
+  HTTP(S) files or HLS streams. The addon checks those URLs using the usual host
+  permissions and quality rules. Configure any provider accounts on your resolver.
+  Stream descriptors may contain private links. Keep the resolver private,
+  restrict its outbound destinations and set download and unpacking limits.
+
+Use addresses reachable from rex-addons. The host blocks loopback. A browser
+player or an external app link alone cannot supply media bytes to Plex.

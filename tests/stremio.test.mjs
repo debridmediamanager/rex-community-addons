@@ -106,3 +106,64 @@ test("Checking resolution under a cap skips labelled streams above it and plays 
   assert.deepEqual(await stremio.open(film.id, ctx), { url: recorded.streams[3].url });
   assert.deepEqual(measured, [recorded.streams[3].url]);
 });
+
+test("Only an explicit streaming server can open a torrent. Preserve file index zero", async (t) => {
+  const saved = storing(t);
+  const answer = await fixture("public-domain-stream.json");
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [STREAMS]: STREAM_MANIFEST });
+  const asked = serving(t, { [`${STREAMS}/stream/movie/tt0063350.json`]: answer });
+  const config = { addons: [STREAMS] };
+  await assert.rejects(stremio.open("film", { config }), /no stream addon/);
+  assert.equal(asked.length, 1);
+  config.streaming_server = "https://files.example";
+  assert.deepEqual(await stremio.open("film", { config }), { url: `https://files.example/${answer.streams[0].infoHash}/0` });
+  answer.streams = [{ infoHash: answer.streams[0].infoHash, sources: ["dht:a", "tracker:b"], fileMustInclude: ["s01 e01"] }];
+  const link = new URL((await stremio.open("film", { config })).url);
+  assert.ok(link.pathname.endsWith("/-1"));
+  assert.deepEqual(link.searchParams.getAll("tr"), ["dht:a","tracker:b"]);
+  assert.deepEqual(link.searchParams.getAll("f"), ["s01 e01"]);
+});
+
+test("Required catalog extras and paging stop at a repeated page", async (t) => {
+  storing(t);
+  const root = "https://films.example";
+  const catalog = { type: "movie", id: "search", extra: [{name:"search",isRequired:true},{name:"skip"}] };
+  const page = { metas: [{id:"tt0063350", name:"Night of the Living Dead"}] };
+  const asked = serving(t, {
+    [`${root}/manifest.json`]: { id:"cinema",catalogs:[catalog],resources:["catalog"] },
+    [`${root}/catalog/movie/search/search=Night of.json`]: page,
+    [`${root}/catalog/movie/search/search=Night of&skip=1.json`]: page,
+  });
+  const items = await stremio.items({config:{addons:[root],filters:["movie/search search=Night of"],pages:5}});
+  assert.equal(items.length,1);
+  assert.equal(asked.length,3);
+  assert.ok(asked[1].includes("Night%20of"));
+});
+
+test("Only a configured resolver receives archive and NZB descriptors, without news accounts", async (t) => {
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [STREAMS]: STREAM_MANIFEST });
+  const streams = [
+    { zipUrls: [["https://files.example/a.zip", 4194304]], fileIdx: 0 },
+    { nzbUrl: "https://files.example/a.nzb", servers: ["ignored"], nzbServers: ["ignored"] },
+    { externalUrl: "https://example.com/" },
+  ];
+  let sent;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (url.startsWith(STREAMS)) return {ok:true,json:async()=>({streams})};
+    if (url === "https://resolver.example/open") {
+      assert.equal(opts.method,"POST");
+      sent = JSON.parse(opts.body);
+      return {ok:true,json:async()=>({streams:[{url:"https://files.example/video.mp4"}]})};
+    }
+    return { status:206, url, headers:{"content-type":"video/mp4","content-range":"bytes 0-0/4194304"} };
+  });
+  const config={ addons:[STREAMS] };
+  await assert.rejects(stremio.open("film",{config}), /no stream addon/);
+  assert.equal(sent,undefined);
+  config.resolver="https://resolver.example/open";
+  assert.deepEqual(await stremio.open("film",{config}),{url:"https://files.example/video.mp4"});
+  assert.deepEqual(sent.streams,[streams[0],{nzbUrl:streams[1].nzbUrl}]);
+});
