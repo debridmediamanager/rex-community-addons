@@ -55,7 +55,7 @@ The default is one. A repeated page with no new IDs ends the scan.
 
 ## Optional playback engines
 
-Leave both fields empty to use direct HTTP and HLS links only. **A library sync
+Leave the playback engine fields empty to use direct HTTP and HLS links only. **A library sync
 can open a stream to probe it before you press play.** Only enable these options
 for content you can access and servers you trust. A torrent engine may send
 traffic to peers and trackers, share your IP address and use disk space.
@@ -75,3 +75,23 @@ traffic to peers and trackers, share your IP address and use disk space.
 
 Use addresses reachable from rex-addons. The host blocks loopback. A browser
 player or an external app link alone cannot supply media bytes to Plex.
+
+### Archive playback
+
+With **Trusted archive origins** empty, the addon never asks an archive
+server to download anything. To opt in, set **Archive staging URL** to
+a private service and list exact source origins such as
+`https://files.example`. With no staging URL, the addon uses the
+configured streaming server. Many torrent servers lack reliable archive
+playback. The [Linux supervisor](https://github.com/debridmediamanager/rex-addons/tree/main/native)
+includes a separate libarchive service.
+
+When ordinary playback and any external resolver have no working link, the
+addon tries one single-volume ZIP, RAR, 7z, TAR or TGZ descriptor. It sends
+`POST /<format>/create` with `urls` and optional `fileIdx` and
+`fileMustInclude`. It reuses the returned `key` while a range request to
+`/<format>/stream?key=…` works. An expired session is recreated at open.
+An external resolver still receives the descriptors you enabled it to
+process, independently of these origin settings. Use trusted providers and
+restrict server egress. Archive URLs can contain secrets. A probe can
+download and unpack a full file before playback.

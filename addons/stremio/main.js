@@ -197,6 +197,59 @@ function ranked(streams, config, pinned) {
     .map(({ stream }) => stream);
 }
 
+// Stream Server downloads the entire archive on create. Try these only after
+// direct playback and any external resolver, and only for selected origins.
+async function openArchive(streams, config, id, pinned) {
+  const server = String(config.archive_server || config.streaming_server || "").replace(/\/+$/, "");
+  const allowed = list(config.archive_origins).map(s => String(s).replace(/\/+$/, ""));
+  if (!/^https?:\/\//i.test(server) || !allowed.length) return null;
+  for (const stream of streams) {
+    const format = ["zip","rar","7zip","tar","tgz"].find(f => Array.isArray(stream[f + "Urls"]));
+    if (!format) continue;
+    const [resolution, size] = quality(stream);
+    if ((Number(config.max_resolution) && resolution > Number(config.max_resolution)) ||
+        (Number(config.max_size_gb) && size > Number(config.max_size_gb) * 2 ** 30)) continue;
+    const entries = stream[format + "Urls"];
+    if (entries.length !== 1) continue;
+    const raw = Array.isArray(entries[0]) ? entries[0][0] : entries[0];
+    if (typeof raw !== "string") continue;
+    let source;
+    try { source = new URL(raw); } catch { continue; }
+    if (!["http:","https:"].includes(source.protocol) || source.username || source.password ||
+        !allowed.includes(source.origin)) continue;
+    const body = { urls: [source.href] };
+    if (stream.fileIdx != null) {
+      if (!Number.isSafeInteger(stream.fileIdx) || stream.fileIdx < 0) continue;
+      body.fileIdx = stream.fileIdx;
+    }
+    if (Array.isArray(stream.fileMustInclude)) body.fileMustInclude = stream.fileMustInclude;
+    const base = server + "/" + format;
+    const create = base + "/create";
+    const key = hash("sha256", base + JSON.stringify(body));
+    const saved = storage.get("archive:" + id);
+    const link = token => base + "/stream?key=" + encodeURIComponent(token);
+    const play = async token => {
+      // Never forward the source's cookies or request headers to the engine.
+      const candidate = { name:stream.name, title:stream.title, url:link(token), behaviorHints:{filename:key} };
+      const result = await playableStreams([candidate], config, pinned);
+      return result ? { key, answer:result.answer } : null;
+    };
+    if (saved?.key === key) {
+      const previous = await play(saved.token);
+      if (previous) return previous;
+    }
+    try {
+      const response = await fetch(create, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+      if (!response.ok) return null;
+      const token = (await response.json()).key;
+      if (typeof token !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(token)) return null;
+      storage.set("archive:" + id, {key,token});
+      return await play(token);
+    } catch { return null; }
+  }
+  return null;
+}
+
 /** How many streams "Check video resolution" probes at most, and how many that fit it compares. */
 const MEASURE_MOST = 8;
 const MEASURE_FITTING = 3;
@@ -412,6 +465,9 @@ export default {
     for (const key of storage.keys("pin:")) {
       if (!Object.hasOwn(info, key.slice("pin:".length))) storage.delete(key);
     }
+    for (const key of storage.keys("archive:")) {
+      if (!Object.hasOwn(info, key.slice("archive:".length))) storage.delete(key);
+    }
     return items;
   },
 
@@ -419,7 +475,9 @@ export default {
     const info = (storage.get("info") ?? {})[id];
     if (!info) throw new Error(`${id} is not in the last sync`);
     const pinned = storage.get(`pin:${id}`);
-    const chosen = await playableStreams(await resolveStreams(await streamsFor(info, ctx.config), ctx.config), ctx.config, pinned);
+    const streams = await streamsFor(info, ctx.config);
+    const chosen = await playableStreams(await resolveStreams(streams, ctx.config), ctx.config, pinned)
+      || await openArchive(streams, ctx.config, id, pinned);
     if (chosen) {
       if (pinned && chosen.key !== pinned) console.warn(`${id}: the checked stream stopped opening; playing the next one`);
       if (chosen.key !== pinned) storage.set(`pin:${id}`, chosen.key);

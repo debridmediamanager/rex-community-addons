@@ -167,3 +167,32 @@ test("Only a configured resolver receives archive and NZB descriptors, without n
   assert.deepEqual(await stremio.open("film",{config}),{url:"https://files.example/video.mp4"});
   assert.deepEqual(sent.streams,[streams[0],{nzbUrl:streams[1].nzbUrl}]);
 });
+
+test("Create a single archive only at a trusted origin, reuse the engine session and preserve index zero", async (t) => {
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [STREAMS]: STREAM_MANIFEST });
+  const streams = [
+    { zipUrls: [["file:///secret",1]] },
+    { zipUrls: [["https://trusted.example@private.example/film.zip",1]] },
+    { zipUrls: [["https://trusted.example/1",1],["https://trusted.example/2",1]] },
+    { zipUrls: [["https://trusted.example/film.zip",3000000]], fileIdx:0, fileMustInclude:["orbit"] },
+  ];
+  let created=0;
+  t.mock.method(globalThis,"fetch",async (url, opts) => {
+    if (url.startsWith(STREAMS)) return {ok:true,json:async()=>({streams})};
+    if (url==="http://engine.example/zip/create") {
+      created++;
+      assert.equal(opts.method,"POST");
+      assert.deepEqual(JSON.parse(opts.body),{urls:["https://trusted.example/film.zip"],fileIdx:0,fileMustInclude:["orbit"]});
+      return {ok:true,json:async()=>({key:"session-1"})};
+    }
+    assert.equal(url,"http://engine.example/zip/stream?key=session-1");
+    return {status:206,url,headers:{"content-range":"bytes 0-0/2097152"}};
+  });
+  const config={addons:[STREAMS],archive_server:"http://engine.example",streaming_server:"http://torrent.example"};
+  await assert.rejects(stremio.open("film",{config}), /no stream addon/);
+  config.archive_origins=["https://trusted.example"];
+  for(let i=0;i<2;i++) assert.equal((await stremio.open("film",{config})).url,"http://engine.example/zip/stream?key=session-1");
+  assert.equal(created,1);
+});
