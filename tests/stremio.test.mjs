@@ -250,6 +250,23 @@ test("Subtitles for a title from any source: ids hide links and keys, languages 
   assert.deepEqual(all.map((c) => c.lang), ["en", "pt-BR", "es", "en"]);
 });
 
+test("An identical OpenSubtitles URL on different releases gets distinct candidate IDs", async (t) => {
+  // Public manifest and first English result for His Girl Friday, 2026-12-13. Download URL replaced.
+  const { manifest, subtitles } = await fixture("opensubtitles-v3-tt0032599.json");
+  const root = "https://opensubtitles-v3.strem.io";
+  serving(t, {
+    [`${root}/manifest.json`]: manifest,
+    [`${root}/subtitles/movie/tt0032599.json`]: { subtitles },
+  });
+  storing(t);
+  const config = { addons: [root], subtitles: true };
+  const lookup = async (size) => (await stremio.subtitles(subtitleQuery({ size }), { config }))[0].id;
+  const first = await lookup(734003200);
+  assert.equal(first, await lookup(734003200));
+  assert.notEqual(first, await lookup(1468006400));
+  assert.throws(() => stremio.subtitle(first, { config: { ...config, subtitle_extras: true } }), /search again/);
+});
+
 test("A subtitle id found under other addon links is refused", async (t) => {
   subtitleRoutes(t, { [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER });
   storing(t);

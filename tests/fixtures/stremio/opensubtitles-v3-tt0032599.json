@@ -1,0 +1,37 @@
+{
+  "manifest": {
+    "id": "org.stremio.opensubtitlesv3",
+    "version": "1.0.0",
+    "name": "OpenSubtitles v3",
+    "description": "OpenSubtitles v3 Addon for Stremio",
+    "catalogs": [],
+    "resources": [
+      "subtitles"
+    ],
+    "types": [
+      "movie",
+      "series"
+    ],
+    "idPrefixes": [
+      "tt"
+    ],
+    "logo": "http://www.strem.io/images/addons/opensubtitles-logo.png"
+  },
+  "subtitles": [
+    {
+      "id": "3612325",
+      "url": "https://subs.example/en/download/subencoding-stremio-utf8/src-api/file/1",
+      "SubEncoding": "ASCII",
+      "lang": "eng",
+      "m": "i",
+      "g": "1",
+      "subtitleFileName": "His.Girl.Friday.1940.iNTERNAL.DVDRip.XViD-iLS.srt",
+      "movieReleaseName": "His.Girl.Friday.1940.iNTERNAL.DVDRip.XViD-iLS",
+      "releaseGroup": "iLS",
+      "releaseFormat": "DVD",
+      "fpsMilli": 25000,
+      "season": 0,
+      "episode": 0
+    }
+  ]
+}

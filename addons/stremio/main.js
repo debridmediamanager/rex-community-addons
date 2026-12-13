@@ -421,7 +421,7 @@ function languageRank(lang, wanted) {
 /** Which addons and switches a subtitle id belongs to, so one found under other settings is refused. */
 function subtitleFingerprint(config) {
   const roots = [...new Set(list(config.addons).map(base))].sort();
-  return hash("sha256", JSON.stringify(["stremio-subtitles", roots]));
+  return hash("sha256", JSON.stringify(["stremio-subtitles", roots, config.subtitle_extras === true]));
 }
 
 const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
@@ -502,6 +502,9 @@ async function findSubtitles(query, config) {
   const wanted = [...new Set(list(query.languages).map(subtitleLanguage).filter(Boolean))];
   const manifests = { ...(storage.get("manifests") ?? {}) };
   const fingerprint = subtitleFingerprint(config);
+  // A provider can return the same URL for many cuts of a movie or episodes in
+  // a pack. Keep each release's expiry independent, even without sending extras.
+  const media = JSON.stringify([asks, query.hash, query.size, query.filename]);
   const found = [];
   let asked = 0;
   let answered = 0;
@@ -540,7 +543,7 @@ async function findSubtitles(query, config) {
         const rank = languageRank(lang, wanted);
         if (rank < 0) continue;
         // An id says nothing of the link or the addon's: both can carry account keys.
-        const id = "st" + hash("sha256", fingerprint + "\n" + root + "\n" + url).slice(0, 40);
+        const id = "st" + hash("sha256", JSON.stringify([fingerprint, media, root, url])).slice(0, 40);
         const ext = /\.([a-z]{3})(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase();
         found.push({ rank, at: found.length, root, url, candidate: prune({
           id, lang, provider, format: ext && SUBTITLE_FORMATS.includes(ext) ? ext : undefined,
