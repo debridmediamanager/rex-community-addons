@@ -53,6 +53,33 @@ and filter name must match the manifest. Required filters must all have values.
 For addons that advertise `skip`, **Catalog pages** can request up to 20 pages.
 The default is one. A repeated page with no new IDs ends the scan.
 
+## Subtitles from your subtitle addons
+
+The addon can also put your Stremio subtitle addons, such as OpenSubtitles v3, in rex's
+subtitle picker. This is off until you turn on **Find subtitles with your subtitle addons**.
+
+1. Add each subtitle addon's `manifest.json` link to **Addon links**.
+2. Turn on **Find subtitles with your subtitle addons** and save.
+
+Subtitles appear for any movie or episode in rex that has an IMDb or TMDB ID, whichever
+source added it. You can use this addon for subtitles alone: with no catalog addons in
+**Addon links**, it adds no titles.
+
+- The addon asks only addons whose manifest lists `subtitles` for that type and ID prefix.
+  Episodes use IMDb episode IDs such as `tt0903747:1:2`.
+- With **Share video details for subtitle matching** enabled, the addon sends the video's
+  hash, size and file name only to providers that declare `videoHash`,
+  `videoSize` or `filename` for subtitles.
+- Language names and three-letter codes, such as `eng` or `pob`, become codes like `en`
+  and `pt-BR`. Subtitles outside the languages rex asks for are left out.
+- Searches stop after about 5 seconds and ask at most six subtitle addons. Addons already
+  known to serve subtitles are asked first. An addon that fails doesn't hide the others'
+  results. If none answers, the search fails rather than reporting no subtitles.
+- The addon never offers a link that contains a user name or password. It also refuses links
+  to the local, streaming, resolver or archive servers you set, unless the subtitle addon
+  itself runs on that server. A subtitle's ID doesn't contain its link or your addon links.
+  After you change **Addon links**, search again.
+
 ## Optional playback engines
 
 Leave the playback engine fields empty to use direct HTTP and HLS links only. **A library sync

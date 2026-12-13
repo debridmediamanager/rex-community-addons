@@ -356,6 +356,228 @@ function prune(value) {
   return Object.fromEntries(kept);
 }
 
+// Subtitles from Stremio subtitle addons, for any title rex asks about (its own or another
+// source's). Off until the person turns it on; rex gives `subtitles()` 8 s in all.
+const SUBTITLE_BUDGET_MS = 5000;
+const SUBTITLE_ADDONS_MOST = 6;
+const SUBTITLE_KEEP_MS = 3 * 24 * 3600 * 1000;
+// rex-addons answers a search from its copy for 12 hours: ids that young are never dropped for room.
+const SUBTITLE_SEARCH_MS = 13 * 3600 * 1000;
+const SUBTITLE_KEEP_MOST = 2000;
+const SUBTITLE_EXTRAS = { videoHash: "hash", videoSize: "size", filename: "filename" };
+const SUBTITLE_FORMATS = ["srt", "ass", "ssa", "vtt", "sub"];
+// ISO 639-2 codes (bibliographic, terminology and OpenSubtitles' own) and English names that
+// Stremio subtitle addons send, as the codes rex reads.
+const SUBTITLE_LANGUAGES = {
+  eng: "en", english: "en", spa: "es", spn: "es", spanish: "es", spl: "es-419", ea: "es-419",
+  fre: "fr", fra: "fr", french: "fr", ger: "de", deu: "de", german: "de", ita: "it", italian: "it",
+  por: "pt", portuguese: "pt", pob: "pt-BR", pb: "pt-BR", "brazilian portuguese": "pt-BR", "portuguese (brazil)": "pt-BR",
+  dut: "nl", nld: "nl", dutch: "nl", pol: "pl", polish: "pl", rus: "ru", russian: "ru", ukr: "uk", ukrainian: "uk",
+  tur: "tr", turkish: "tr", ara: "ar", arabic: "ar", heb: "he", hebrew: "he", per: "fa", fas: "fa", persian: "fa", farsi: "fa",
+  hin: "hi", hindi: "hi", jpn: "ja", japanese: "ja", kor: "ko", korean: "ko", chi: "zh", zho: "zh", chinese: "zh",
+  zhs: "zh-Hans", zht: "zh-Hant", ze: "zh", tha: "th", thai: "th", vie: "vi", vietnamese: "vi", ind: "id", indonesian: "id",
+  may: "ms", msa: "ms", malay: "ms", tgl: "tl", fil: "tl", tagalog: "tl", filipino: "tl",
+  swe: "sv", swedish: "sv", nor: "no", nob: "nb", norwegian: "no", dan: "da", danish: "da", fin: "fi", finnish: "fi",
+  cze: "cs", ces: "cs", czech: "cs", slo: "sk", slk: "sk", slovak: "sk", hun: "hu", hungarian: "hu",
+  rum: "ro", ron: "ro", romanian: "ro", gre: "el", ell: "el", greek: "el", bul: "bg", bulgarian: "bg",
+  hrv: "hr", croatian: "hr", srp: "sr", scc: "sr", serbian: "sr", slv: "sl", slovenian: "sl",
+  est: "et", estonian: "et", lav: "lv", latvian: "lv", lit: "lt", lithuanian: "lt", cat: "ca", catalan: "ca",
+  baq: "eu", eus: "eu", basque: "eu", glg: "gl", galician: "gl", ice: "is", isl: "is", icelandic: "is",
+  ben: "bn", bengali: "bn", tam: "ta", tamil: "ta", tel: "te", telugu: "te", mal: "ml", malayalam: "ml",
+  urd: "ur", urdu: "ur", bur: "my", mya: "my", burmese: "my",
+};
+
+/** A language code as rex reads it (`en`, `pt-BR`, `zh-Hant`), from a code or English name; null otherwise. */
+function subtitleLanguage(value) {
+  if (typeof value !== "string") return null;
+  const text = value.trim().toLowerCase();
+  if (Object.hasOwn(SUBTITLE_LANGUAGES, text)) return SUBTITLE_LANGUAGES[text];
+  const [primary, ...rest] = text.split(/[-_]/);
+  if (!/^[a-z]{2,3}$/.test(primary ?? "")) return null;
+  const mapped = SUBTITLE_LANGUAGES[primary];
+  // `pob` is already regional; an explicit region beside a mapped code replaces the mapped one.
+  let code = mapped && !(rest.length && mapped.includes("-")) ? mapped : mapped ? mapped.split("-")[0] : primary;
+  for (const part of rest) {
+    if (/^[a-z]{2}$/.test(part)) code += "-" + part.toUpperCase();
+    else if (/^\d{3}$/.test(part)) code += "-" + part;
+    else if (/^[a-z]{4}$/.test(part)) code += "-" + part[0].toUpperCase() + part.slice(1);
+    else if (/^[a-z\d]{5,8}$/.test(part)) code += "-" + part;
+    else return null;
+  }
+  return code;
+}
+
+/** Where a subtitle in `lang` sits among the wanted languages: 0 best; -1 not wanted. */
+function languageRank(lang, wanted) {
+  if (!wanted.length) return 0;
+  const primary = lang.split("-")[0];
+  const exact = wanted.indexOf(lang);
+  if (exact >= 0) return exact * 2;
+  // `pt` asked takes `pt-BR`; `pt-BR` asked takes a plain `pt` after the exact ones, never `pt-PT`.
+  const near = wanted.findIndex((want) => want.split("-")[0] === primary && (!want.includes("-") || !lang.includes("-")));
+  return near >= 0 ? near * 2 + 1 : -1;
+}
+
+/** Which addons and switches a subtitle id belongs to, so one found under other settings is refused. */
+function subtitleFingerprint(config) {
+  const roots = [...new Set(list(config.addons).map(base))].sort();
+  return hash("sha256", JSON.stringify(["stremio-subtitles", roots]));
+}
+
+const DEFAULT_PORTS = { "http:": "80", "https:": "443" };
+const hostPort = (url) => url.hostname.toLowerCase() + ":" + (url.port || DEFAULT_PORTS[url.protocol]);
+
+/** The host:port pairs the person's own servers are reached at, as rex-addons grants a typed
+ * `host` setting: `192.168.1.20:8096`, `http://nas.local`, or `nas.local` (ports 80 and 443). */
+function privateServers(config) {
+  return ["local_server", "streaming_server", "resolver", "archive_server"].flatMap((key) => {
+    const text = String(config[key] ?? "").trim();
+    if (!text) return [];
+    const schemed = text.includes("://");
+    try {
+      const url = new URL(schemed ? text : "http://" + text);
+      if (schemed || url.port) return [hostPort(url)];
+      return [url.hostname.toLowerCase() + ":80", url.hostname.toLowerCase() + ":443"];
+    } catch { return []; }
+  });
+}
+
+/** A subtitle link that is safe to download: http(s), no account in it, and not on one of the
+ * person's own servers unless the addon answering lives on that same server. */
+function subtitleUrl(raw, config, root) {
+  let url;
+  try { url = new URL(String(raw)); } catch { return null; }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+  let own = "";
+  try { own = hostPort(new URL(root)); } catch { /* no root: nothing is its own */ }
+  const at = hostPort(url);
+  if (at !== own && privateServers(config).includes(at)) return null;
+  return url.href;
+}
+
+/** The Stremio type and id a subtitle addon is asked by, IMDb first; null when there is neither id. */
+function subtitleIds(query) {
+  const tail = query.type === "episode" ? `:${query.season}:${query.episode}` : "";
+  const kind = query.type === "episode" ? "series" : "movie";
+  const ids = [];
+  if (typeof query.imdb === "string" && /^tt\d+$/.test(query.imdb)) ids.push(query.imdb + tail);
+  if (query.tmdb != null && /^[1-9]\d*$/.test(String(query.tmdb))) ids.push(`tmdb:${query.tmdb}${tail}`);
+  return ids.map((id) => ({ kind, id }));
+}
+
+/** The extras an addon's subtitles resource declares, by name. Only those are sent: a file's hash
+ * and name say what is on the disk. */
+function declaredExtras(manifest) {
+  const entry = list(manifest?.resources).find((item) => item && typeof item === "object" && item.name === "subtitles");
+  const names = new Set([...list(entry?.extraSupported), ...list(entry?.extra).map((x) => (typeof x === "string" ? x : x?.name))]);
+  return Object.keys(SUBTITLE_EXTRAS).filter((name) => names.has(name));
+}
+
+function subtitlePath(root, kind, id, manifest, query) {
+  const extras = declaredExtras(manifest)
+    .map((name) => [name, query[SUBTITLE_EXTRAS[name]]])
+    .filter(([, value]) => value != null && value !== "")
+    .map(([name, value]) => encodeURIComponent(name) + "=" + encodeURIComponent(String(value)));
+  return `${root}/subtitles/${kind}/${encodeURIComponent(id)}${extras.length ? "/" + extras.join("&") : ""}.json`;
+}
+
+function forgetSubtitles(now) {
+  const kept = storage.keys("sub:").map((key) => [key, storage.get(key)]);
+  const fresh = kept.filter(([key, value]) => {
+    if (value && now - value.at < SUBTITLE_KEEP_MS) return true;
+    storage.delete(key);
+    return false;
+  });
+  // Past the count, the oldest go first, but never one a cached search may still hand out.
+  fresh.sort((a, b) => a[1].at - b[1].at).slice(0, Math.max(0, fresh.length - SUBTITLE_KEEP_MOST))
+    .filter(([, value]) => now - value.at >= SUBTITLE_SEARCH_MS)
+    .forEach(([key]) => storage.delete(key));
+}
+
+async function findSubtitles(query, config) {
+  if (config.subtitles !== true) return [];
+  const asks = subtitleIds(query);
+  if (!asks.length) return [];
+  const started = Date.now();
+  const wanted = [...new Set(list(query.languages).map(subtitleLanguage).filter(Boolean))];
+  const manifests = { ...(storage.get("manifests") ?? {}) };
+  const fingerprint = subtitleFingerprint(config);
+  const found = [];
+  let asked = 0;
+  let answered = 0;
+  let failed = 0;
+  let cut = false;
+  const late = () => {
+    if (asked < SUBTITLE_ADDONS_MOST && Date.now() - started <= SUBTITLE_BUDGET_MS) return false;
+    cut = true;
+    console.warn("subtitles: out of time, the remaining addons were not asked");
+    return true;
+  };
+  // Addons whose saved manifest serves these subtitles go first; unread manifests take what is left.
+  const roots = [...new Set(list(config.addons).map(base))].filter((root) => /^https?:\/\//.test(root));
+  const known = (root) => manifests[root] && asks.some(({ kind, id }) => serves(manifests[root], "subtitles", kind, id));
+  for (const root of [...roots.filter(known), ...roots.filter((root) => !manifests[root])]) {
+    if (late()) break;
+    try {
+      if (!manifests[root]) {
+        manifests[root] = await getJson(`${root}/manifest.json`);
+        const saved = storage.get("manifests") ?? {};
+        storage.set("manifests", { ...saved, [root]: manifests[root] });
+        if (!known(root)) continue;
+        if (late()) break;
+      }
+      const manifest = manifests[root];
+      const ask = asks.find(({ kind, id }) => serves(manifest, "subtitles", kind, id));
+      if (!ask) continue;
+      asked += 1;
+      const answer = await getJson(subtitlePath(root, ask.kind, ask.id, manifest, config.subtitle_extras === true ? query : {}));
+      answered += 1;
+      const provider = "Stremio · " + String(manifest?.name || manifest?.id || host(root)).slice(0, 100);
+      for (const entry of list(answer?.subtitles)) {
+        const lang = subtitleLanguage(entry?.lang);
+        const url = lang && subtitleUrl(entry?.url, config, root);
+        if (!url) continue;
+        const rank = languageRank(lang, wanted);
+        if (rank < 0) continue;
+        // An id says nothing of the link or the addon's: both can carry account keys.
+        const id = "st" + hash("sha256", fingerprint + "\n" + root + "\n" + url).slice(0, 40);
+        const ext = /\.([a-z]{3})(?:$|[?#])/i.exec(new URL(url).pathname)?.[1]?.toLowerCase();
+        found.push({ rank, at: found.length, root, url, candidate: prune({
+          id, lang, provider, format: ext && SUBTITLE_FORMATS.includes(ext) ? ext : undefined,
+          hi: entry?.hearing_impaired === true || entry?.hi === true || undefined,
+          forced: entry?.forced === true || undefined,
+        }) });
+      }
+    } catch (error) {
+      failed += 1;
+      console.warn(`subtitles: ${host(root)} did not answer`);
+    }
+  }
+  // Every addon asked failed or went unasked: say so, rather than a list rex keeps for 12 hours as empty.
+  if (cut && !answered) throw new Error("No subtitle addon answered: out of time");
+  if (failed && !answered) throw new Error("No subtitle addon answered");
+  const now = Date.now();
+  const seen = new Set();
+  const result = [];
+  for (const { rank, at, root, url, candidate } of found.sort((a, b) => a.rank - b.rank || a.at - b.at)) {
+    if (seen.has(candidate.id) || result.length >= 200) continue;
+    seen.add(candidate.id);
+    storage.set("sub:" + candidate.id, { fingerprint, root, url, at: now });
+    result.push(candidate);
+  }
+  forgetSubtitles(now);
+  return result;
+}
+
+function openSubtitle(id, config) {
+  const saved = typeof id === "string" && /^st[a-f\d]{40}$/.test(id) ? storage.get("sub:" + id) : undefined;
+  if (config.subtitles !== true) throw new Error("Subtitles from Stremio addons are turned off");
+  if (!saved || !(Date.now() - saved.at < SUBTITLE_KEEP_MS) || saved.fingerprint !== subtitleFingerprint(config)) throw new Error("Unknown subtitle ID: search again");
+  const url = subtitleUrl(saved.url, config, saved.root);
+  if (!url) throw new Error("Unknown subtitle ID: search again");
+  return { url };
+}
+
 const released = (value) => (/^\d{4}-\d{2}-\d{2}/.test(String(value ?? "")) ? String(value).slice(0, 10) : undefined);
 
 /** @type {Addon} */
@@ -484,5 +706,13 @@ export default {
       return chosen.answer;
     }
     throw new Error(`${id}: no stream addon has a stream that opens`);
+  },
+
+  async subtitles(query, ctx) {
+    return findSubtitles(query, ctx.config);
+  },
+
+  subtitle(id, ctx) {
+    return openSubtitle(id, ctx.config);
   },
 };

@@ -196,3 +196,208 @@ test("Create a single archive only at a trusted origin, reuse the engine session
   for(let i=0;i<2;i++) assert.equal((await stremio.open("film",{config})).url,"http://engine.example/zip/stream?key=session-1");
   assert.equal(created,1);
 });
+
+// A Stremio subtitle addon as OpenSubtitles v3 answers: ISO 639-2 codes, links on its own host.
+// The link carries an account key in its path, as configured Stremio addons do.
+const SUBS = "https://subs.example/key=SECRET123";
+const SUBS_MANIFEST = { id: "subs", name: "Example subtitles", types: ["movie", "series"], idPrefixes: ["tt"], resources: ["subtitles"], catalogs: [] };
+const SUBS_ANSWER = { subtitles: [
+  { id: "1", url: "https://dl.subs.example/SECRET123/1.srt", lang: "eng" },
+  { id: "2", url: "https://dl.subs.example/SECRET123/2.srt", lang: "pob" },
+  { id: "3", url: "https://dl.subs.example/SECRET123/3.srt", lang: "spa" },
+  { id: "4", url: "https://dl.subs.example/SECRET123/4.vtt", lang: "English" },
+  { id: "5", url: "https://dl.subs.example/5.srt", lang: "Klingon-ish" },
+  { id: "6", url: "ftp://dl.subs.example/6.srt", lang: "eng" },
+  { id: "7", url: "https://user:pw@dl.subs.example/7.srt", lang: "eng" },
+] };
+const subtitleQuery = (extra) => ({ type: "movie", imdb: "tt0032599", languages: [], ...extra });
+
+function subtitleRoutes(t, routes) {
+  return serving(t, { [`${SUBS}/manifest.json`]: SUBS_MANIFEST, ...routes });
+}
+
+test("Subtitles stay off until turned on, and asking makes no request", async (t) => {
+  const asked = subtitleRoutes(t, {});
+  storing(t);
+  assert.deepEqual(await stremio.subtitles(subtitleQuery(), { config: { addons: [`${SUBS}/manifest.json`] } }), []);
+  assert.deepEqual(asked, []);
+  assert.throws(() => stremio.subtitle("st" + "0".repeat(40), { config: { addons: [SUBS] } }), /turned off/);
+});
+
+test("A subtitle-only setup syncs no titles and fails no sync", async (t) => {
+  subtitleRoutes(t, {});
+  storing(t);
+  assert.deepEqual(await stremio.items({ config: { addons: [`${SUBS}/manifest.json`], subtitles: true } }), []);
+});
+
+test("Subtitles for a title from any source: ids hide links and keys, languages are codes rex reads", async (t) => {
+  const asked = subtitleRoutes(t, { [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER });
+  storing(t);
+  const config = { addons: [`${SUBS}/manifest.json`], subtitles: true };
+  // No sync ran: the manifest is read within the search.
+  const found = await stremio.subtitles(subtitleQuery({ languages: ["pt", "en"], hash: "8e245d9679d31e12", filename: "Private.Name.mkv" }), { config });
+  assert.deepEqual(found.map((c) => c.lang), ["pt-BR", "en", "en"]);
+  assert.deepEqual(found.map((c) => c.format), ["srt", "srt", "vtt"]);
+  for (const candidate of found) {
+    assert.match(candidate.id, /^st[a-f\d]{40}$/);
+    assert.equal(candidate.provider, "Stremio · Example subtitles");
+    assert.doesNotMatch(JSON.stringify(candidate), /SECRET|subs\.example/);
+  }
+  // Undeclared extras are never sent.
+  assert.ok(asked.every((url) => !/videoHash|filename|Private/.test(url)));
+  assert.deepEqual(stremio.subtitle(found[0].id, { config }), { url: "https://dl.subs.example/SECRET123/2.srt" });
+  const all = await stremio.subtitles(subtitleQuery(), { config });
+  assert.deepEqual(all.map((c) => c.lang), ["en", "pt-BR", "es", "en"]);
+});
+
+test("A subtitle id found under other addon links is refused", async (t) => {
+  subtitleRoutes(t, { [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER });
+  storing(t);
+  const config = { addons: [`${SUBS}/manifest.json`], subtitles: true };
+  const [first] = await stremio.subtitles(subtitleQuery(), { config });
+  assert.throws(() => stremio.subtitle(first.id, { config: { ...config, addons: ["https://subs.example/key=OTHER"] } }), /search again/);
+  assert.throws(() => stremio.subtitle(first.id, { config: { ...config, addons: [SUBS, STREAMS] } }), /search again/);
+  assert.throws(() => stremio.subtitle("../" + first.id, { config }), /search again/);
+});
+
+test("Episodes are asked by IMDb episode id, only of addons whose resources, types and prefixes serve them", async (t) => {
+  const kitsuOnly = "https://kitsu-subs.example";
+  const moviesOnly = "https://movie-subs.example";
+  const asked = subtitleRoutes(t, {
+    [`${kitsuOnly}/manifest.json`]: { id: "k", resources: [{ name: "subtitles", types: ["series"], idPrefixes: ["kitsu:"] }], types: ["series"] },
+    [`${moviesOnly}/manifest.json`]: { id: "m", resources: ["subtitles"], types: ["movie"], idPrefixes: ["tt"] },
+    [`${STREAMS}/manifest.json`]: STREAM_MANIFEST,
+    [`${SUBS}/subtitles/series/tt0903747:1:2.json`]: { subtitles: [{ url: "https://dl.subs.example/e.srt", lang: "ger" }] },
+  });
+  storing(t);
+  const config = { addons: [kitsuOnly, moviesOnly, STREAMS, SUBS], subtitles: true };
+  const found = await stremio.subtitles({ type: "episode", imdb: "tt0903747", season: 1, episode: 2, languages: ["de"] }, { config });
+  assert.deepEqual(found.map((c) => c.lang), ["de"]);
+  assert.deepEqual(asked.filter((url) => url.includes("/subtitles/")), [`${SUBS}/subtitles/series/${encodeURIComponent("tt0903747:1:2")}.json`]);
+});
+
+test("Release details require opt-in and saved subtitle links expire", async (t) => {
+  let now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  const asked = serving(t, {
+    [`${SUBS}/manifest.json`]: { ...SUBS_MANIFEST, resources: [{ name: "subtitles", extraSupported: ["filename", "videoHash", "videoSize"] }] },
+    [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER,
+  });
+  storing(t);
+  const config = { addons: [SUBS], subtitles: true };
+  const found = await stremio.subtitles(subtitleQuery({ hash: "8e245d9679d31e12", size: 734003200, filename: "Private.Name.mkv" }), { config });
+  assert.deepEqual(asked.filter((url) => url.includes("/subtitles/")), [`${SUBS}/subtitles/movie/tt0032599.json`]);
+  assert.ok(stremio.subtitle(found[0].id, { config }).url);
+  now += 3 * 24 * 3600 * 1000;
+  assert.throws(() => stremio.subtitle(found[0].id, { config }), /search again/);
+});
+
+test("Declared extras are sent; a link to the person's own servers is never offered", async (t) => {
+  const declared = { ...SUBS_MANIFEST, resources: [{ name: "subtitles", extraSupported: ["videoHash", "videoSize"] }] };
+  const asked = serving(t, {
+    [`${SUBS}/manifest.json`]: declared,
+    [`${SUBS}/subtitles/movie/tt0032599/videoHash=8e245d9679d31e12&videoSize=734003200.json`]: { subtitles: [
+      { url: "http://192.168.1.20:11470/subtitles.vtt?from=x", lang: "eng" },
+      { url: "https://files.example/1.srt", lang: "eng" },
+    ] },
+  });
+  storing(t);
+  const config = { addons: [SUBS], subtitles: true, subtitle_extras: true, streaming_server: "http://192.168.1.20:11470" };
+  const found = await stremio.subtitles(subtitleQuery({ hash: "8e245d9679d31e12", size: 734003200, filename: "Private.Name.mkv" }), { config });
+  assert.equal(found.length, 1);
+  assert.deepEqual(stremio.subtitle(found[0].id, { config }), { url: "https://files.example/1.srt" });
+  assert.ok(asked.every((url) => !url.includes("Private")));
+});
+
+test("One failing subtitle addon leaves the others' answers; all failing is an error, not an empty list", async (t) => {
+  const broken = "https://broken.example";
+  subtitleRoutes(t, { [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER });
+  storing(t);
+  const some = await stremio.subtitles(subtitleQuery({ languages: ["en"] }), { config: { addons: [broken, SUBS], subtitles: true } });
+  assert.equal(some.length, 2);
+  await assert.rejects(stremio.subtitles(subtitleQuery(), { config: { addons: [broken], subtitles: true } }), /No subtitle addon answered/);
+  // A title with neither IMDb nor TMDB id asks nobody.
+  assert.deepEqual(await stremio.subtitles({ type: "movie", filename: "x.mkv", languages: [] }, { config: { addons: [broken], subtitles: true } }), []);
+});
+
+test("Subtitle addons past the time budget are not asked, and a search cut short with no answer fails", async (t) => {
+  const slow = "https://slow.example";
+  let now = 1_000_000;
+  t.mock.method(Date, "now", () => now);
+  const asked = [];
+  let slowManifests = false;
+  const answer = (url, body) => ({ ok: true, status: 200, url, headers: {}, json: async () => body });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    asked.push(url);
+    if (slowManifests) {
+      now += 6000;
+      return answer(url, SUBS_MANIFEST);
+    }
+    if (url === `${slow}/manifest.json`) return answer(url, { ...SUBS_MANIFEST, id: "slow" });
+    if (url === `${SUBS}/manifest.json`) return answer(url, SUBS_MANIFEST);
+    if (url.startsWith(`${slow}/subtitles/`)) {
+      now += 6000;
+      return answer(url, { subtitles: [{ url: "https://dl.slow.example/1.srt", lang: "en" }] });
+    }
+    if (url.startsWith(`${SUBS}/subtitles/`)) return answer(url, SUBS_ANSWER);
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  storing(t);
+  const found = await stremio.subtitles(subtitleQuery(), { config: { addons: [slow, SUBS], subtitles: true } });
+  assert.equal(found.length, 1);
+  assert.ok(!asked.some((url) => url.startsWith(SUBS)));
+  // A manifest read that uses up the time: nothing answered, so no empty list rex would keep.
+  storage.set("manifests", {});
+  asked.length = 0;
+  slowManifests = true;
+  await assert.rejects(stremio.subtitles(subtitleQuery(), { config: { addons: [SUBS], subtitles: true } }), /out of time/);
+  assert.deepEqual(asked, [`${SUBS}/manifest.json`]);
+});
+
+test("A known subtitle addon is asked before an unread manifest", async (t) => {
+  const unknown = "https://unknown.example";
+  const asked = subtitleRoutes(t, { [`${unknown}/manifest.json`]: { id: "u", resources: ["catalog"], types: ["movie"] },
+    [`${SUBS}/subtitles/movie/tt0032599.json`]: SUBS_ANSWER });
+  storing(t).set("manifests", { [SUBS]: SUBS_MANIFEST });
+  await stremio.subtitles(subtitleQuery(), { config: { addons: [unknown, SUBS], subtitles: true } });
+  assert.deepEqual(asked, [`${SUBS}/subtitles/movie/tt0032599.json`, `${unknown}/manifest.json`]);
+});
+
+test("A title with only a TMDB id asks addons that take tmdb: ids", async (t) => {
+  const tmdb = "https://tmdb-subs.example";
+  const asked = serving(t, {
+    [`${tmdb}/manifest.json`]: { id: "t", resources: ["subtitles"], types: ["series"], idPrefixes: ["tmdb:"] },
+    [`${SUBS}/manifest.json`]: SUBS_MANIFEST,
+    [`${tmdb}/subtitles/series/tmdb:1396:1:2.json`]: { subtitles: [{ url: "https://dl.tmdb.example/1.srt", lang: "fre" }] },
+  });
+  storing(t);
+  const found = await stremio.subtitles({ type: "episode", tmdb: 1396, season: 1, episode: 2, languages: [] }, { config: { addons: [SUBS, tmdb], subtitles: true } });
+  assert.deepEqual(found.map((c) => c.lang), ["fr"]);
+  assert.equal(asked.filter((url) => url.includes("/subtitles/")).length, 1);
+});
+
+test("A typed server address without a scheme is still private; a self-hosted addon may link to itself", async (t) => {
+  const local = "http://192.168.1.20:7000";
+  serving(t, {
+    [`${SUBS}/manifest.json`]: SUBS_MANIFEST,
+    [`${SUBS}/subtitles/movie/tt0032599.json`]: { subtitles: [
+      { url: "https://192.168.1.30/a.srt", lang: "eng" },
+      { url: "http://192.168.1.30:80/b.srt", lang: "eng" },
+      { url: "http://192.168.1.20:7000/c.srt", lang: "eng" },
+    ] },
+    [`${local}/manifest.json`]: { ...SUBS_MANIFEST, id: "local" },
+    [`${local}/subtitles/movie/tt0032599.json`]: { subtitles: [{ url: "http://192.168.1.20:7000/own.srt", lang: "eng" }] },
+  });
+  storing(t);
+  const config = { addons: [SUBS, local], subtitles: true, subtitle_extras: true, streaming_server: "192.168.1.30", local_server: "192.168.1.20:7000" };
+  const found = await stremio.subtitles(subtitleQuery(), { config });
+  assert.deepEqual(found.map((c) => stremio.subtitle(c.id, { config }).url), ["http://192.168.1.20:7000/own.srt"]);
+});
+
+test("Turning subtitles on leaves playback as it was", async (t) => {
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [STREAMS]: STREAM_MANIFEST, [SUBS]: SUBS_MANIFEST });
+  serving(t, {});
+  assert.deepEqual(await stremio.open("film", { config: { addons: [STREAMS, SUBS], subtitles: true } }), { url: "https://files.example/tt0063350.mkv" });
+});

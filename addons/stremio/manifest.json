@@ -2,9 +2,9 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "stremio",
   "name": "Stremio addons",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "host": "0.7",
-  "description": "Your Stremio addons' film and series catalogs, played from the streams your stream addons give.",
+  "description": "Your Stremio addons' film and series catalogs, played from the streams your stream addons give, and optional subtitles from your subtitle addons for any title.",
   "hosts": ["*"],
   "config": [
     {"key":"archive_server","label":"Archive staging URL","type":"host","help":"Optional separate server for archive extraction and playback. Receives the archive URL."},
@@ -21,6 +21,8 @@
     {"key": "max_size_gb", "label": "Largest file, in GB (0 for any)", "type": "number", "default": 0},
     {"key": "audio_languages", "label": "Preferred audio languages", "type": "list", "default": [], "help": "Enter ISO language codes in priority order, such as de, en, or ja. Audio languages are read from stream metadata."},
     {"key": "measure_streams", "label": "Check video resolution and audio tracks", "type": "bool", "default": false, "help": "Probe up to three candidate streams when choosing a source; it can make the first play slower."},
+    {"key": "subtitles", "label": "Find subtitles with your subtitle addons", "type": "bool", "default": false, "help": "Ask the subtitle addons in Addon links for subtitles of any title in rex, by its IMDb or TMDB ID."},
+    {"key": "subtitle_extras", "label": "Share video details for subtitle matching", "type": "bool", "default": false, "help": "Send the file name, size and video hash to subtitle providers that request them."},
     {"key": "relay_recovery", "label": "Retry failed file streams at the next request", "type": "bool", "default": false, "help": "Relay seekable files through the addon host so it can notice an upstream failure and try a fresh source on reconnect."}
   ],
   "refresh_minutes": 360

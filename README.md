@@ -63,7 +63,7 @@ or later and a version of rex with the [collections API](https://github.com/debr
 | <a name="mediathekviewweb"></a>[MediathekViewWeb](addons/mediathekviewweb/) | New episodes from German-language public broadcasters | [Setup](addons/mediathekviewweb/README.md) · [Preview](docs/images/mediathekviewweb.png) |
 | <a name="nasa-video-library"></a>[NASA Video Library](addons/nasa/) | Footage and documentaries grouped by mission or topic | [Setup](addons/nasa/README.md) · [Preview](docs/images/nasa.png) |
 | <a name="peertube"></a>[PeerTube](addons/peertube/) | A show for each public channel, with one season per year | [Setup](addons/peertube/README.md) · [Preview](docs/images/peertube.png) |
-| <a name="stremio-addons"></a>[Stremio addons](addons/stremio/) | Movies and series from your catalogs, played through your stream addons | [Setup](addons/stremio/README.md) · [Preview](docs/images/stremio.png) |
+| <a name="stremio-addons"></a>[Stremio addons](addons/stremio/) | Movies and series from your catalogs, played through your stream addons, plus optional subtitles | [Setup](addons/stremio/README.md) · [Preview](docs/images/stremio.png) |
 | <a name="youtube"></a>[YouTube](addons/youtube/) | Liked videos, Watch later and playlists you follow by link | [Setup](addons/youtube/README.md) · [Preview](docs/images/youtube.png) · [Player check](addons/youtube/README.md#check-the-current-player) |
 
 ### Live TV and radio
@@ -90,6 +90,7 @@ or later and a version of rex with the [collections API](https://github.com/debr
 | --- | --- | --- |
 | <a name="libretranslate-subtitles"></a>[LibreTranslate Subtitles](addons/libretranslate/) | Translations of existing subtitles using your own server | [Setup](addons/libretranslate/README.md) · [Preview](docs/images/libretranslate.png) |
 | <a name="sports-highlights"></a>[Sports Highlights](addons/sports-highlights/) | Highlights from team and league playlists on YouTube | [Setup](addons/sports-highlights/README.md) · [Preview](docs/images/sports-highlights.png) |
+| [Stremio addons](addons/stremio/) | Optional matches from your Stremio subtitle addons in the subtitle picker | [Setup](addons/stremio/README.md#subtitles-from-your-subtitle-addons) |
 | <a name="subtitle-finder"></a>[Subtitle Finder](addons/subtitle-finder/) | SubDL and SubSource matches in the subtitle picker | [Setup](addons/subtitle-finder/README.md) · [Preview](docs/images/subtitle-finder.png) |
 | <a name="trailers-and-recaps"></a>[Trailers and Recaps](addons/trailers-recaps/) | YouTube trailers and season recaps under Extras | [Setup](addons/trailers-recaps/README.md) · [Preview](docs/images/trailers-recaps.png) |
 
