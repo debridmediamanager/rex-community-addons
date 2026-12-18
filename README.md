@@ -13,6 +13,9 @@ These addons run in [rex for Android](https://notes.debridmediamanager.com/rex/a
   <a href="addons/nasa/README.md">NASA</a> · <a href="addons/spotify/README.md">Spotify in Plexamp</a> · <a href="addons/podcasts/README.md">Podcasts</a>
 </p>
 
+**From the rex-addons forum** · [Explore independent projects for rex](https://notes.debridmediamanager.com/rex/community-addons/)
+including IPTV Smarters, Scud and rex-youtube. Each runs as a separate service with its own setup instructions.
+
 ## Add this repository
 
 1. On Android, open **Addons**. Under **Add a repository**, paste this address and press **Add**.
