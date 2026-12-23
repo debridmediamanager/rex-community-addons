@@ -5,10 +5,20 @@
 Catalog addons such as Cinemeta supply the movies and series you see in Plex.
 Stream addons supply the links that play them. You need both functions.
 
+| Addon | Lists films and shows | Gives streams |
+|---|---|---|
+| Cinemeta | Yes | No |
+| AIOMetadata | Yes | No |
+| AIOStreams | Only with a catalog addon inside its own setup | Yes |
+
+So AIOStreams or AIOMetadata alone adds nothing you can play. Put both links in **Addon links**.
+If one side is missing, the addon stops with a message that says which.
+
 ## Set up your catalogs
 
 1. Open **Settings** and paste your addons' `manifest.json` URLs into **Addon links**.
    The app hides links containing account keys after you save them.
+   Use the link you get after setting the addon up, not the one of an addon still waiting for its setup.
 2. In **Catalogs to take**, enter the catalogs you want, such as `movie/top` and
    `series/top`. Leave the list empty to include every catalog.
 3. Choose **Titles per catalog**. The default is 50. For series, the limit counts episodes.
@@ -22,6 +32,11 @@ This example uses Cinemeta for both catalogs. Add your stream addon link in the 
 
 When you press play, the addon chooses the best available stream within your limits.
 It keeps using that source while it still opens.
+
+A new title shows in Plex once one of its streams opens. Some stream addons limit how often
+they can be asked. AIOStreams allows 10 titles every 15 seconds by default, so 100 titles take
+about three minutes. The addon waits its turn. Titles without a stream stay hidden and are
+tried again later.
 
 - **Highest resolution** and **Largest file** limit the picture size and file size.
   Set either to `0` to remove that limit.
