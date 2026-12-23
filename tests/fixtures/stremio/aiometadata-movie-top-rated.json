@@ -1,0 +1,88 @@
+{
+  "metas": [
+    {
+      "id": "tt32333324",
+      "imdb_id": "tt32333324",
+      "type": "movie",
+      "name": "Batman: Knightfall Part 1: Knightfall",
+      "releaseInfo": "2026"
+    },
+    {
+      "id": "tt18259538",
+      "imdb_id": "tt18259538",
+      "type": "movie",
+      "name": "Avatar Aang: The Last Airbender",
+      "releaseInfo": "2026"
+    },
+    {
+      "id": "tt29552248",
+      "imdb_id": "tt29552248",
+      "type": "movie",
+      "name": "Swapped",
+      "releaseInfo": "2026"
+    },
+    {
+      "id": "tt32820897",
+      "imdb_id": "tt32820897",
+      "type": "movie",
+      "name": "Demon Slayer: Kimetsu no Yaiba Infinity Castle",
+      "releaseInfo": "2025"
+    },
+    {
+      "id": "tt0111161",
+      "imdb_id": "tt0111161",
+      "type": "movie",
+      "name": "The Shawshank Redemption",
+      "releaseInfo": "1994"
+    },
+    {
+      "id": "tt39390497",
+      "imdb_id": "tt39390497",
+      "type": "movie",
+      "name": "Facing El Chapo",
+      "releaseInfo": "2026"
+    },
+    {
+      "id": "tt0068646",
+      "imdb_id": "tt0068646",
+      "type": "movie",
+      "name": "The Godfather",
+      "releaseInfo": "1972"
+    },
+    {
+      "id": "tt12042730",
+      "imdb_id": "tt12042730",
+      "type": "movie",
+      "name": "Project Hail Mary",
+      "releaseInfo": "2026"
+    },
+    {
+      "id": "tt0050083",
+      "imdb_id": "tt0050083",
+      "type": "movie",
+      "name": "12 Angry Men",
+      "releaseInfo": "1957"
+    },
+    {
+      "id": "tt0071562",
+      "imdb_id": "tt0071562",
+      "type": "movie",
+      "name": "The Godfather Part II",
+      "releaseInfo": "1974"
+    },
+    {
+      "id": "tt0108052",
+      "imdb_id": "tt0108052",
+      "type": "movie",
+      "name": "Schindler's List",
+      "releaseInfo": "1993"
+    },
+    {
+      "id": "tt30472557",
+      "imdb_id": "tt30472557",
+      "type": "movie",
+      "name": "Chainsaw Man - The Movie: Reze Arc",
+      "releaseInfo": "2025"
+    }
+  ]
+}

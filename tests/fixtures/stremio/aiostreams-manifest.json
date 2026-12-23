@@ -1,0 +1,40 @@
+{
+  "name": "AIOStreams",
+  "id": "com.aiostreams.viren070.example",
+  "version": "2.39.2",
+  "description": "AIOStreams brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.",
+  "catalogs": [],
+  "resources": [
+    {
+      "name": "stream",
+      "types": [
+        "movie",
+        "series",
+        "anime"
+      ],
+      "idPrefixes": [
+        "tt",
+        "imdb",
+        "mal",
+        "tvdb",
+        "tmdb",
+        "kitsu"
+      ]
+    },
+    {
+      "name": "catalog",
+      "types": []
+    }
+  ],
+  "types": [
+    "movie",
+    "series",
+    "anime"
+  ],
+  "logo": "https://raw.githubusercontent.com/Viren070/AIOStreams/refs/heads/main/packages/frontend/public/logo.png",
+  "behaviorHints": {
+    "configurable": true,
+    "configurationRequired": false
+  },
+  "addonCatalogs": []
+}

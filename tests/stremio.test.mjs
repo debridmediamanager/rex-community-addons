@@ -70,7 +70,7 @@ test("Kitsu seasons of one IMDb show each list their own episodes, and each play
 
 test("Specials take only what the limit leaves after every series' regular episodes", async (t) => {
   const cinemeta = await fixture("cinemeta-series-top.json");
-  const routes = { [`${CINEMETA}/manifest.json`]: await fixture("cinemeta-manifest.json"), [`${CINEMETA}/catalog/series/top.json`]: cinemeta.catalog };
+  const routes = { [`${STREAMS}/manifest.json`]: STREAM_MANIFEST, [`${CINEMETA}/manifest.json`]: await fixture("cinemeta-manifest.json"), [`${CINEMETA}/catalog/series/top.json`]: cinemeta.catalog };
   for (const [id, meta] of Object.entries(cinemeta.meta)) routes[`${CINEMETA}/meta/series/${id}.json`] = meta;
   serving(t, routes);
   storing(t);
@@ -79,7 +79,7 @@ test("Specials take only what the limit leaves after every series' regular episo
     .filter((video) => video.season > 0 && Number(video.episode ?? video.number) > 0)
     .sort((a, b) => a.season - b.season || Number(a.episode ?? a.number) - Number(b.episode ?? b.number))
     .map((video) => `st-com-linvo-cinemeta-series-top-${id}-${video.season}-${video.episode ?? video.number}`)).slice(0, limit);
-  const sync = async (limit) => (await stremio.items({ config: { addons: [`${CINEMETA}/manifest.json`], catalogs: ["series/top"], limit } })).map((item) => item.id);
+  const sync = async (limit) => (await stremio.items({ config: { addons: [`${CINEMETA}/manifest.json`, `${STREAMS}/manifest.json`], catalogs: ["series/top"], limit } })).map((item) => item.id);
   assert.deepEqual(await sync(60), regular(60));
   const all = await sync(500);
   const specials = all.filter((id) => /-0-\d+$/.test(id));
@@ -131,7 +131,7 @@ test("Required catalog extras and paging stop at a repeated page", async (t) => 
   const catalog = { type: "movie", id: "search", extra: [{name:"search",isRequired:true},{name:"skip"}] };
   const page = { metas: [{id:"tt0063350", name:"Night of the Living Dead"}] };
   const asked = serving(t, {
-    [`${root}/manifest.json`]: { id:"cinema",catalogs:[catalog],resources:["catalog"] },
+    [`${root}/manifest.json`]: { id:"cinema",types:["movie"],catalogs:[catalog],resources:["catalog","stream"] },
     [`${root}/catalog/movie/search/search=Night of.json`]: page,
     [`${root}/catalog/movie/search/search=Night of&skip=1.json`]: page,
   });
@@ -417,4 +417,163 @@ test("Turning subtitles on leaves playback as it was", async (t) => {
   saved.set("manifests", { [STREAMS]: STREAM_MANIFEST, [SUBS]: SUBS_MANIFEST });
   serving(t, {});
   assert.deepEqual(await stremio.open("film", { config: { addons: [STREAMS, SUBS], subtitles: true } }), { url: "https://files.example/tt0063350.mkv" });
+});
+
+// AIOStreams 2.39.2 and AIOMetadata 4.3.2 as they answered on 2026-12-23. AIOStreams only finds
+// streams and AIOMetadata only lists titles: each needs the other, and neither link alone plays.
+const AIOSTREAMS = "https://aiostreams.example/stremio/user/config";
+const AIOMETADATA = "https://aiometadata.example/stremio/user";
+
+async function aioRoutes() {
+  return {
+    [`${AIOSTREAMS}/manifest.json`]: await fixture("aiostreams-manifest.json"),
+    [`${AIOMETADATA}/manifest.json`]: await fixture("aiometadata-manifest.json"),
+    [`${AIOMETADATA}/catalog/movie/tmdb.top_rated.json`]: await fixture("aiometadata-movie-top-rated.json"),
+  };
+}
+
+test("A stream addon alone says a catalog addon is missing, rather than syncing nothing", async (t) => {
+  serving(t, await aioRoutes());
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [`${AIOSTREAMS}/manifest.json`] } }), /lists films or shows.*AIOStreams.*catalog addon/s);
+});
+
+test("A catalog addon alone says a stream addon is missing, rather than holding every title", async (t) => {
+  serving(t, await aioRoutes());
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [`${AIOMETADATA}/manifest.json`] } }), /gives streams.*stream addon/s);
+});
+
+test("Catalog and stream links together sync, and a configure page's link is read as its manifest", async (t) => {
+  serving(t, await aioRoutes());
+  storing(t);
+  const items = await stremio.items({ config: { addons: [`${AIOMETADATA}/configure`, `${AIOSTREAMS}/manifest.json`] } });
+  assert.equal(items.length, 12);
+});
+
+test("Subtitle addons alone, or beside catalogs, still need no stream addon", async (t) => {
+  const SUBS = "https://subs.example";
+  serving(t, { ...await aioRoutes(), [`${SUBS}/manifest.json`]: { id: "subs", name: "Subs", types: ["movie"], resources: ["subtitles"], catalogs: [] } });
+  storing(t);
+  assert.deepEqual(await stremio.items({ config: { addons: [`${SUBS}/manifest.json`], subtitles: true } }), []);
+  assert.equal((await stremio.items({ config: { addons: [`${SUBS}/manifest.json`, `${AIOMETADATA}/manifest.json`], subtitles: true } })).length, 12);
+});
+
+test("A link that was never configured is named", async (t) => {
+  serving(t, { ...await aioRoutes(), "https://aiostreams.example/stremio/manifest.json": await fixture("aiostreams-unconfigured-manifest.json") });
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [`${AIOMETADATA}/manifest.json`, "https://aiostreams.example/stremio/manifest.json"] } }),
+    /AIOStreams.*not set up/s);
+});
+
+test("Catalogs to take that match nothing are named with the ones there are", async (t) => {
+  serving(t, await aioRoutes());
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [`${AIOMETADATA}/manifest.json`, `${AIOSTREAMS}/manifest.json`], catalogs: ["movie/top"] } }),
+    /movie\/top.*movie\/tmdb\.top_rated/s);
+});
+
+test("A private address without its permission says which setting gives it", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => { throw new Error("fetch: 192.168.1.20 is not in the addon's hosts"); });
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: ["http://192.168.1.20:3000/manifest.json"] } }), /192\.168\.1\.20.*Local Stremio server address/s);
+});
+
+/** A clock `sleep` moves, and AIOStreams' own limiter on it: 10 stream requests per 15 s, then its
+ * recorded refusal, which is HTTP 200 with an error for a stream. `status` 429 is what others send. */
+async function limited(t, { status, stuck } = {}) {
+  const refusal = await fixture("aiostreams-rate-limited.json");
+  const routes = await aioRoutes();
+  const [max, window] = refusal.headers["ratelimit-policy"].split(";w=").map(Number);
+  let now = 1_800_000_000_000;
+  let opened = now;
+  let hits = 0;
+  const slept = [];
+  t.mock.method(Date, "now", () => now);
+  const previous = globalThis.sleep;
+  globalThis.sleep = async (ms) => { slept.push(ms); now += ms; };
+  t.after(() => { globalThis.sleep = previous; });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const path = decodeURIComponent(url);
+    if (Object.hasOwn(routes, path)) return { ok: true, status: 200, url, headers: {}, json: async () => routes[path] };
+    if (path.startsWith(`${AIOSTREAMS}/stream/`)) {
+      if (now - opened >= window * 1000) [opened, hits] = [now, 0];
+      hits += 1;
+      if (stuck || hits > max) {
+        const code = status ?? refusal.status;
+        const headers = { ...refusal.headers, "retry-after": String(Math.ceil((opened + window * 1000 - now) / 1000) || 1) };
+        return { ok: code === 200, status: code, url, headers, json: async () => refusal.body };
+      }
+      const id = path.slice(path.lastIndexOf("/") + 1, -".json".length);
+      return { ok: true, status: 200, url, headers: {}, json: async () => ({ streams: [{ url: `https://files.example/${id}.mkv`, name: "1080p" }] }) };
+    }
+    if (url.startsWith("https://files.example/")) return { ok: true, status: 206, url, headers: { "content-type": "video/mp4", "content-range": "bytes 0-0/4194304" } };
+    throw new Error(`unexpected fetch ${url}`);
+  });
+  storing(t);
+  const ctx = { config: { addons: [`${AIOMETADATA}/manifest.json`, `${AIOSTREAMS}/manifest.json`] } };
+  return { ctx, items: await stremio.items(ctx), slept };
+}
+
+for (const status of [200, 429]) {
+  test(`A stream addon's rate limit (HTTP ${status}) is waited out, so every title opens`, async (t) => {
+    const { ctx, items, slept } = await limited(t, { status });
+    assert.equal(items.length, 12);
+    for (const { id } of items) assert.match((await stremio.open(id, ctx)).url, /^https:\/\/files\.example\/tt\d+\.mkv$/);
+    assert.ok(slept.length > 0);
+  });
+}
+
+test("A rate limit that never lifts ends within the call's time and is what the title's error says", async (t) => {
+  const { ctx, items, slept } = await limited(t, { stuck: true });
+  await assert.rejects(stremio.open(items[0].id, ctx), /aiostreams\.example.*limit/i);
+  assert.ok(slept.reduce((sum, ms) => sum + ms, 0) <= 60_000);
+});
+
+test("An unused or mistyped link beside a working setup doesn't stop its sync", async (t) => {
+  serving(t, { ...await aioRoutes(), "https://aiostreams.example/stremio/manifest.json": await fixture("aiostreams-unconfigured-manifest.json") });
+  storing(t);
+  const addons = [`${AIOMETADATA}/manifest.json`, `${AIOSTREAMS}/manifest.json`, "https://aiostreams.example/stremio/manifest.json"];
+  assert.equal((await stremio.items({ config: { addons } })).length, 12);
+});
+
+test("A notice among an addon's streams doesn't hide an archive the person's own server can open", async (t) => {
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [AIOSTREAMS]: await fixture("aiostreams-manifest.json") });
+  const [notice] = (await fixture("aiostreams-rate-limited.json")).body.streams;
+  const created = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.startsWith(AIOSTREAMS)) return { ok: true, status: 200, url, headers: {}, json: async () => ({ streams: [notice, { zipUrls: [["https://trusted.example/film.zip", 3000000]] }] }) };
+    if (url === "http://engine.example/zip/create") { created.push(url); return { ok: true, status: 200, url, headers: {}, json: async () => ({ key: "k1" }) }; }
+    return { ok: true, status: 206, url, headers: { "content-type": "video/mp4", "content-range": "bytes 0-0/4194304" } };
+  });
+  const config = { addons: [AIOSTREAMS], archive_server: "http://engine.example", archive_origins: ["https://trusted.example"] };
+  assert.equal((await stremio.open("film", { config })).url, "http://engine.example/zip/stream?key=k1");
+  assert.equal(created.length, 1);
+});
+
+test("A limited addon is asked again only after the whole wait it names", async (t) => {
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt0063350" } });
+  saved.set("manifests", { [AIOSTREAMS]: await fixture("aiostreams-manifest.json") });
+  const slept = [];
+  const previous = globalThis.sleep;
+  globalThis.sleep = async (ms) => { slept.push(ms); };
+  t.after(() => { globalThis.sleep = previous; });
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (!url.startsWith(AIOSTREAMS)) return { ok: true, status: 206, url, headers: { "content-type": "video/mp4", "content-range": "bytes 0-0/4194304" } };
+    if (slept.reduce((sum, ms) => sum + ms, 0) < 40_000) return { ok: false, status: 429, url, headers: { "retry-after": "40" } };
+    return { ok: true, status: 200, url, headers: {}, json: async () => ({ streams: [{ url: "https://files.example/film.mkv" }] }) };
+  });
+  assert.equal((await stremio.open("film", { config: { addons: [AIOSTREAMS] } })).url, "https://files.example/film.mkv");
+  assert.equal(slept.length, 1);
+});
+
+test("Links that can't play what they list are named: subtitles on without a subtitle addon, streams for another type", async (t) => {
+  const SHOWS = "https://shows.example";
+  serving(t, { ...await aioRoutes(), [`${SHOWS}/manifest.json`]: { id: "shows", name: "Shows only", resources: [{ name: "stream", types: ["series"] }], catalogs: [] } });
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [AIOMETADATA], subtitles: true } }), /gives streams/);
+  await assert.rejects(stremio.items({ config: { addons: [AIOMETADATA, SHOWS] } }), /gives streams.*Shows only/s);
 });

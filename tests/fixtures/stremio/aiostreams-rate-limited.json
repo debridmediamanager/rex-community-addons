@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "ratelimit-policy": "10;w=15",
+    "ratelimit-limit": "10",
+    "ratelimit-remaining": "0",
+    "ratelimit-reset": "3",
+    "retry-after": "3",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+    "streams": [
+      {
+        "name": "[❌] AIOStreams",
+        "description": "Rate Limit Exceeded",
+        "externalUrl": "https://github.com/Viren070/AIOStreams",
+        "streamData": {
+          "type": "error",
+          "error": {
+            "title": "[❌] AIOStreams",
+            "description": "Rate Limit Exceeded"
+          },
+          "id": "error.[❌] AIOStreams"
+        }
+      }
+    ]
+  }
+}

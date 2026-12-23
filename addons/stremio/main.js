@@ -22,7 +22,8 @@ const host = (url) => String(url).replace(/^(\w+:\/\/[^/?#]+).*$/, "$1");
 function base(url) {
   let link = String(url ?? "").trim();
   if (link.startsWith("stremio://")) link = `https://${link.slice("stremio://".length)}`;
-  return link.replace(/\/manifest\.json$/, "").replace(/\/+$/, "");
+  // The page an addon is set up on is what a browser's address bar gives: its manifest sits beside it.
+  return link.replace(/\/(manifest\.json|configure)\/?$/, "").replace(/\/+$/, "");
 }
 
 /** Whether an addon answers `resource` for this type and id, by its manifest. */
@@ -60,7 +61,7 @@ function catalogsOf(manifest, config) {
   });
 }
 
-async function catalogPages(root, catalog, config, limit) {
+async function catalogPages(root, catalog, config, limit, budget) {
   const params = catalogFilters(catalog, config);
   const paged = list(catalog.extra).some(x => x?.name === "skip") || list(catalog.extraSupported).includes("skip");
   const count = paged ? Math.min(20, Math.max(1, Math.floor(Number(config.pages) || 1))) : 1;
@@ -71,8 +72,8 @@ async function catalogPages(root, catalog, config, limit) {
     if (offset) params.set("skip", String(offset));
     const extra = [...params].map(([k,v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
     const path = root + "/catalog/" + catalog.type + "/" + encodeURIComponent(catalog.id);
-    const rows = (await getJson(path + (extra ? "/" + extra : "") + ".json"))?.metas;
-    if (!Array.isArray(rows) || !page && !rows.length) throw new Error("Catalog returned no titles");
+    const rows = (await getJson(path + (extra ? "/" + extra : "") + ".json", budget))?.metas;
+    if (!Array.isArray(rows) || !page && !rows.length) throw new Error(`Catalog returned no titles: ${catalog.type}/${catalog.id}`);
     const before = results.length;
     for (const meta of rows) {
       if (!meta || seen.has(meta.id)) continue;
@@ -318,15 +319,46 @@ async function opens(url, headers) {
   }
 }
 
-async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${host(url)} answered ${response.status}`);
-  return response.json();
+/** How long one call waits, in all, for addons that limit requests: `open()` may take 90 s and
+ * still has to open what it finds. */
+const LIMITED_MOST_MS = 45_000;
+
+/** What an addon says in place of streams, null when it gives any: AIOStreams answers a refusal
+ * with 200 and one entry that only links to a page, "[❌] AIOStreams", "Rate Limit Exceeded". */
+function refusal(answer) {
+  const streams = list(answer?.streams).filter((stream) => stream && typeof stream === "object");
+  const isNotice = (stream) => !stream.url && (stream.streamData?.type === "error" || /^\[❌\]/.test(stream.name ?? ""));
+  if (!streams.length || !streams.every(isNotice)) return null;
+  const [said] = streams;
+  return String(said.description || said.title || "an error").replace(/https?:\/\/\S+/g, "").slice(0, 200);
 }
 
-/** Every stream the addons that serve this item give, each asked by the id it serves. */
-async function streamsFor(info, config) {
+/** An addon's answer, asked again when it limits requests (429, or `Retry-After` on a refusal),
+ * after the wait it names and until `budget.ms` is spent. */
+async function getJson(url, budget = { ms: 0 }) {
+  for (;;) {
+    const response = await fetch(url);
+    const wait = response.headers?.["retry-after"];
+    let limited = response.status === 429;
+    if (!limited) {
+      if (!response.ok) throw new Error(`${host(url)} answered ${response.status}`);
+      const answer = await response.json();
+      limited = wait != null && refusal(answer) != null;
+      if (!limited) return answer;
+    }
+    // A little past the second it names, so the addon's own clock has moved on too.
+    const ms = Math.max(1, Number(wait) || 5) * 1000 + 250;
+    if (ms > budget.ms) throw new Error(`${host(url)} limits how often it can be asked`);
+    budget.ms -= ms;
+    await sleep(ms);
+  }
+}
+
+/** Every stream the addons that serve this item give, each asked by the id it serves; why an
+ * addon gave none goes to `reasons`. */
+async function streamsFor(info, config, reasons) {
   const manifests = storage.get("manifests") ?? {};
+  const budget = { ms: LIMITED_MOST_MS };
   const found = [];
   for (const root of list(config.addons).map(base)) {
     const kinds = info.kind === "anime" ? ["anime", "series"] : [info.kind];
@@ -334,13 +366,19 @@ async function streamsFor(info, config) {
     for (const { kind, id } of resources) {
       if (!serves(manifests[root], "stream", kind, id)) continue;
       try {
-        const answer = await getJson(`${root}/stream/${kind}/${encodeURIComponent(id)}.json`);
+        const answer = await getJson(`${root}/stream/${kind}/${encodeURIComponent(id)}.json`, budget);
+        const said = refusal(answer);
+        if (said) {
+          reasons.add(`${host(root)}: ${said}`);
+          continue;
+        }
         const streams = list(answer?.streams).filter((stream) => stream && typeof stream === "object");
         if (!streams.length) continue;
         found.push(...streams);
         break;
       } catch (error) {
         console.warn(`${id}: ${error.message}`);
+        reasons.add(error.message);
       }
     }
   }
@@ -583,6 +621,45 @@ function openSubtitle(id, config) {
 
 const released = (value) => (/^\d{4}-\d{2}-\d{2}/.test(String(value ?? "")) ? String(value).slice(0, 10) : undefined);
 
+const label = (manifest, root) => String(manifest?.name || manifest?.id || host(root)).replace(/\s+/g, " ").trim().slice(0, 60);
+
+async function readManifest(root, budget) {
+  try {
+    return await getJson(`${root}/manifest.json`, budget);
+  } catch (error) {
+    if (!/is not in the addon's hosts/.test(error.message)) throw error;
+    throw new Error(`${host(root)} is a private address: enter it under Local Stremio server address too`);
+  }
+}
+
+/** Fails the sync, with what to add, for links that together can play nothing. Without it the
+ * addon looks ready with no titles, or with every title held. */
+function checkLinks(manifests, wanted, config) {
+  const all = Object.entries(manifests);
+  // Subtitle addons need neither catalogs nor streams: they serve titles other sources brought.
+  const gives = (name, kind) => all.some(([, manifest]) => list(manifest?.resources).some((entry) => {
+    const types = list(entry?.types?.length ? entry.types : manifest.types);
+    return (entry?.name ?? entry) === name && (!kind || types.includes(kind) || (kind === "anime" && types.includes("series")));
+  }));
+  if (config.subtitles === true && gives("subtitles")) return;
+  const offered = all.flatMap(([, manifest]) => catalogsOf(manifest, config).map((catalog) => `${catalog.type}/${catalog.id}`));
+  const plays = offered.some((entry) => gives("stream", entry.split("/")[0]));
+  if (!plays) {
+    // What an addon answers before its configure page was saved. Beside a working setup it does no harm.
+    const empty = all.find(([, manifest]) => !list(manifest?.resources).length && !list(manifest?.catalogs).length);
+    if (empty) {
+      throw new Error(`${label(empty[1], empty[0])} is not set up: open its configure page, save your settings there and paste the manifest link it gives you`);
+    }
+    const names = all.map(([root, manifest]) => label(manifest, root)).join(", ");
+    throw new Error(offered.length
+      ? `None of your links gives streams for what they list, only: ${names}. Add a stream addon's link too, so the titles can play`
+      : `None of your links lists films or shows, only: ${names}. Add a catalog addon's link too, such as ${CINEMETA}/manifest.json`);
+  }
+  if (wanted.length && !wanted.some((entry) => offered.includes(entry))) {
+    throw new Error(`Catalogs to take (${wanted.slice(0, 5).join(", ")}) matches none of your addons' catalogs: ${offered.slice(0, 8).join(", ")}`);
+  }
+}
+
 /** @type {Addon} */
 export default {
   async items(ctx) {
@@ -590,12 +667,14 @@ export default {
     const limit = Math.max(1, Math.floor(Number(config.limit) || 50));
     const wanted = list(config.catalogs).map((entry) => entry.trim()).filter(Boolean);
     const manifests = {};
+    const budget = { ms: 5 * 60_000 };
     for (const root of list(config.addons).map(base)) {
       if (!/^https?:\/\//.test(root)) throw new Error(`${root}: not an http(s) link`);
       // A catalog that cannot be read fails the sync, so rex keeps what it has rather than losing it.
-      manifests[root] = await getJson(`${root}/manifest.json`);
+      manifests[root] = await readManifest(root, budget);
     }
     storage.set("manifests", manifests);
+    checkLinks(manifests, wanted, config);
 
     const items = [];
     const info = {};
@@ -603,7 +682,7 @@ export default {
       for (const catalog of catalogsOf(manifest, config)) {
         if (wanted.length && !wanted.includes(`${catalog.type}/${catalog.id}`)) continue;
         const name = slug(`${manifest.id ?? manifest.name}-${catalog.type}-${catalog.id}`);
-        const metas = await catalogPages(root, catalog, config, limit);
+        const metas = await catalogPages(root, catalog, config, limit, budget);
         let taken = 0;
         // Specials (season 0) wait until every series' regular episodes are taken, so they only
         // use what the limit leaves, and the regular episodes a limit kept before stay.
@@ -657,7 +736,7 @@ export default {
           const native = own && serves(manifest, "meta", kind, own);
           const source = native ? root : Object.entries(manifests).find(([, m]) => serves(m, "meta", "series", imdb))?.[0] ?? CINEMETA;
           if (!native && !imdb) continue;
-          const full = (await getJson(`${source}/meta/${native ? kind : "series"}/${encodeURIComponent(native ? own : imdb)}.json`))?.meta;
+          const full = (await getJson(`${source}/meta/${native ? kind : "series"}/${encodeURIComponent(native ? own : imdb)}.json`, budget))?.meta;
           const series = { own, imdb, ids, native, kind, full, meta, show };
           const whole = (value) => (value == null || value === "" ? NaN : Number(value));
           const episodes = list(full?.videos)
@@ -700,7 +779,8 @@ export default {
     const info = (storage.get("info") ?? {})[id];
     if (!info) throw new Error(`${id} is not in the last sync`);
     const pinned = storage.get(`pin:${id}`);
-    const streams = await streamsFor(info, ctx.config);
+    const reasons = new Set();
+    const streams = await streamsFor(info, ctx.config, reasons);
     const chosen = await playableStreams(await resolveStreams(streams, ctx.config), ctx.config, pinned)
       || await openArchive(streams, ctx.config, id, pinned);
     if (chosen) {
@@ -708,7 +788,7 @@ export default {
       if (chosen.key !== pinned) storage.set(`pin:${id}`, chosen.key);
       return chosen.answer;
     }
-    throw new Error(`${id}: no stream addon has a stream that opens`);
+    throw new Error(`${id}: no stream addon has a stream that opens${reasons.size ? ` (${[...reasons].join("; ")})` : ""}`);
   },
 
   async subtitles(query, ctx) {
