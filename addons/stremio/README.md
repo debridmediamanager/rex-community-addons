@@ -13,6 +13,7 @@ Stream addons supply the links that play them. You need both functions.
 
 So AIOStreams or AIOMetadata alone adds nothing you can play. Put both links in **Addon links**.
 If one side is missing, the addon stops with a message that says which.
+AIOMetadata's **Rate Me** button is a link to a web page, so it doesn't count as a stream.
 
 ## Set up your catalogs
 
@@ -21,6 +22,9 @@ If one side is missing, the addon stops with a message that says which.
    Use the link you get after setting the addon up, not the one of an addon still waiting for its setup.
 2. In **Catalogs to take**, enter the catalogs you want, such as `movie/top` and
    `series/top`. Leave the list empty to include every catalog.
+   A catalog you gave its own type name in AIOMetadata or AIOStreams goes by that name, such as
+   `Films/tmdb.top_movie`. Catalogs you hid from the home page are included.
+   An empty list, such as a watchlist with nothing on it, is left out.
 3. Choose **Titles per catalog**. The default is 50. For series, the limit counts episodes.
 4. Save your settings. The addon sends each title's IMDb ID to rex so Plex can name it.
 

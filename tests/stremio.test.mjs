@@ -137,7 +137,7 @@ test("Required catalog extras and paging stop at a repeated page", async (t) => 
   });
   const items = await stremio.items({config:{addons:[root],filters:["movie/search search=Night of"],pages:5}});
   assert.equal(items.length,1);
-  assert.equal(asked.length,3);
+  assert.equal(asked.filter((url) => !url.includes("/stream/")).length,3);
   assert.ok(asked[1].includes("Night%20of"));
 });
 
@@ -576,4 +576,148 @@ test("Links that can't play what they list are named: subtitles on without a sub
   storing(t);
   await assert.rejects(stremio.items({ config: { addons: [AIOMETADATA], subtitles: true } }), /gives streams/);
   await assert.rejects(stremio.items({ config: { addons: [AIOMETADATA, SHOWS] } }), /gives streams.*Shows only/s);
+});
+
+// A person's own AIOMetadata 4.x setup, captured 2027-01-01: catalogs with their own type names
+// (Films, TV), one hidden from home, an empty Trakt watchlist and the "Rate Me" button.
+const AIOM = "https://aiometadata.example/stremio/00000000-0000-4000-8000-000000000000";
+async function personal(change = (data) => data) {
+  const data = change(await fixture("aiometadata-personal.json"));
+  return { [`${AIOM}/manifest.json`]: data.manifest, [`${STREAMS}/manifest.json`]: STREAM_MANIFEST,
+    ...Object.fromEntries(Object.entries(data.answers).map(([path, answer]) => [AIOM + path, answer])) };
+}
+const only = (...ids) => (data) => ({ ...data, manifest: { ...data.manifest, catalogs: data.manifest.catalogs.filter(({ id }) => ids.includes(id)) } });
+const both = (config = {}) => ({ config: { addons: [`${AIOM}/manifest.json`, `${STREAMS}/manifest.json`], ...config } });
+
+test("AIOMetadata catalogs with their own type names list films and episodes that play", async (t) => {
+  const routes = await personal(only("tmdb.top_movie", "tmdb.top_series"));
+  serving(t, routes);
+  storing(t);
+  const items = await stremio.items(both());
+  const films = routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`].metas;
+  assert.deepEqual(items.filter(({ kind }) => kind === "movie").map(({ ids }) => ids.imdb), films.map(({ id }) => id));
+  const episodes = items.filter(({ kind }) => kind === "episode");
+  assert.equal(episodes.length, 3);
+  assert.match((await stremio.open(episodes[0].id, both())).url, /^https:\/\/files\.example\/tt\d+:\d+:\d+\.mkv$/);
+  assert.match((await stremio.open(items[0].id, both())).url, /^https:\/\/files\.example\/tt\d+\.mkv$/);
+});
+
+test("A catalog renamed tv in AIOMetadata is told from a list of channels by its id", async (t) => {
+  const routes = await personal(only("tmdb.top_series"));
+  const [catalog] = routes[`${AIOM}/manifest.json`].catalogs;
+  catalog.type = "tv";
+  routes[`${AIOM}/catalog/tv/tmdb.top_series.json`] = routes[`${AIOM}/catalog/TV/tmdb.top_series.json`];
+  serving(t, routes);
+  storing(t);
+  assert.equal((await stremio.items(both())).length, 3);
+});
+
+test("A catalog hidden from home is asked for with the genre None it offers, unless a filter names one", async (t) => {
+  const routes = await personal(only("tmdb.top_rated"));
+  routes[`${AIOM}/catalog/movie/tmdb.top_rated/genre=Drama.json`] = { metas: routes[`${AIOM}/catalog/movie/tmdb.top_rated/genre=None.json`].metas.slice(0, 1) };
+  const asked = serving(t, routes);
+  storing(t);
+  assert.equal((await stremio.items(both())).length, 4);
+  assert.ok(asked.includes(`${AIOM}/catalog/movie/tmdb.top_rated/genre=None.json`));
+  assert.equal((await stremio.items(both({ filters: ["movie/tmdb.top_rated genre=Drama"] }))).length, 1);
+});
+
+test("A required genre without None still needs a filter", async (t) => {
+  serving(t, await personal((data) => {
+    const kept = only("tmdb.top_rated")(data);
+    kept.manifest.catalogs[0].extra[0].options = ["Action", "Drama"];
+    return kept;
+  }));
+  storing(t);
+  await assert.rejects(stremio.items(both()), /None of your links lists films or shows/);
+});
+
+test("An empty watchlist is left out and the other catalogs stay; every list empty fails the sync", async (t) => {
+  const routes = await personal(only("tmdb.top_movie", "trakt.watchlist.movies"));
+  serving(t, routes);
+  storing(t);
+  assert.equal((await stremio.items(both())).length, 4);
+  routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`] = { metas: [] };
+  await assert.rejects(stremio.items(both()), /Catalog returned no titles: Films\/tmdb\.top_movie, movie\/trakt\.watchlist\.movies/);
+});
+
+test("AIOMetadata's Rate Me page is no stream: alone it fails the sync, beside a stream addon it does no harm", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  const page = Object.entries(routes).find(([path]) => path.startsWith(`${AIOM}/stream/movie/`))[1];
+  for (const { id } of routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`].metas) routes[`${AIOM}/stream/movie/${id}.json`] = page;
+  serving(t, routes);
+  storing(t);
+  await assert.rejects(stremio.items({ config: { addons: [`${AIOM}/manifest.json`] } }), /links to web pages.*Add a stream addon's link too/);
+  const items = await stremio.items(both());
+  assert.equal(items.length, 4);
+  assert.match((await stremio.open(items[0].id, both())).url, /^https:\/\/files\.example\//);
+  // An addon that lists titles and really streams them, as AIOStreams around a catalog addon does.
+  for (const path of Object.keys(routes)) if (path.startsWith(`${AIOM}/stream/`)) routes[path] = { streams: [...page.streams, { url: "https://files.example/a.mkv" }] };
+  assert.equal((await stremio.items({ config: { addons: [`${AIOM}/manifest.json`] } })).length, 4);
+});
+
+// The shape of AIOMetadata's noticeMeta and AIOStreams' createErrorMeta, from their sources: no
+// failing list could be captured.
+test("An addon's error shown as a title never becomes a film", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  const path = `${AIOM}/catalog/Films/tmdb.top_movie.json`;
+  const films = routes[path].metas;
+  serving(t, routes);
+  storing(t);
+  for (const prefix of ["aiom.error.", "aiostreamserror."]) {
+    const notice = { id: `${prefix}%7B%7D`, type: "movie", name: "⚠️ Trakt", description: "Token expired https://x.example/secret" };
+    routes[path] = { metas: [notice, ...films] };
+    assert.equal((await stremio.items(both())).length, films.length);
+    routes[path] = { metas: [notice] };
+    await assert.rejects(stremio.items(both()), (error) => /Token expired/.test(error.message) && !/secret/.test(error.message));
+  }
+});
+
+test("Catalogs of channels, people and collections are never asked for; mixed ones give their films", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  const types = ["tv", "collection", "person"];
+  routes[`${AIOM}/manifest.json`].catalogs.push(...types.map((type) => ({ type, id: "x" })), { type: "My List", id: "mixed" });
+  const [film] = routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`].metas;
+  routes[`${AIOM}/catalog/My List/mixed.json`] = { metas: [film, { id: "x:1", type: "tv", name: "A channel" }, { id: "x:2", name: "No type" }] };
+  const asked = serving(t, routes);
+  storing(t);
+  assert.equal((await stremio.items(both())).length, 5);
+  assert.ok(asked.includes(`${AIOM}/catalog/My%20List/mixed.json`));
+  assert.ok(!asked.some((url) => types.some((type) => url.includes(`/catalog/${type}/`))));
+});
+
+test("Titles of a list that came back empty still play, and keep the stream they were pinned to", async (t) => {
+  const routes = await personal(only("tmdb.top_movie", "tmdb.top_rated"));
+  serving(t, routes);
+  const saved = storing(t);
+  const film = (await stremio.items(both())).find(({ id }) => id.includes("films-tmdb-top-movie"));
+  await stremio.open(film.id, both());
+  routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`] = { metas: [] };
+  assert.ok(!(await stremio.items(both())).some(({ id }) => id === film.id));
+  assert.ok(saved.has(`pin:${film.id}`));
+  assert.match((await stremio.open(film.id, both())).url, /^https:\/\/files\.example\//);
+});
+
+test("An addon that gives web pages for some titles and video for others keeps syncing", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  const page = Object.entries(routes).find(([path]) => path.startsWith(`${AIOM}/stream/movie/`))[1];
+  const films = routes[`${AIOM}/catalog/Films/tmdb.top_movie.json`].metas;
+  films.forEach(({ id }, at) => { routes[`${AIOM}/stream/movie/${id}.json`] = at !== 1 ? page : { streams: [{ url: "https://files.example/a.mkv" }] }; });
+  serving(t, routes);
+  const saved = storing(t);
+  const alone = { config: { addons: [`${AIOM}/manifest.json`] } };
+  assert.equal((await stremio.items(alone)).length, 4);
+  // Every title sampled a page, but one played before.
+  saved.set("pin:st-aio-metadata-films-tmdb-top-movie-" + films[0].id, "a.mkv");
+  routes[`${AIOM}/stream/movie/${films[1].id}.json`] = page;
+  assert.equal((await stremio.items(alone)).length, 4);
+});
+
+test("Films under a custom type name with a stream addon for shows only say what is missing", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  routes[`${AIOM}/manifest.json`].resources = ["catalog", "meta"];
+  routes[`${STREAMS}/manifest.json`] = { ...STREAM_MANIFEST, types: ["series"] };
+  serving(t, routes);
+  storing(t);
+  await assert.rejects(stremio.items(both()), /None of your links gives streams for what they list/);
 });

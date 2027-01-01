@@ -49,12 +49,32 @@ function catalogFilters(catalog, config) {
     if (name === "skip") throw new Error("Use Catalog pages to control paging");
     values.set(name, line.slice(eq + 1));
   }
+  // AIOMetadata and AIOStreams hide a catalog from Stremio's home by requiring a genre and
+  // offering "None", which asks for the whole catalog.
+  const genre = list(catalog.extra).find((extra) => extra?.name === "genre" && extra.isRequired);
+  if (genre && !values.get("genre") && list(genre.options).includes("None")) values.set("genre", "None");
   return values;
 }
 
+/** What rex can hold of an entry typed `type`: null for a channel, a person, a collection. */
+function kindOf(type) {
+  if (type === "anime.movie") return "movie";
+  if (type === "anime.series") return "series";
+  return ["movie", "series", "anime"].includes(type) ? type : null;
+}
+
+/** Stremio types that never hold films or shows. Any other unknown type is a name the person
+ * gave the catalog (AIOMetadata's display type, AIOStreams' type override): its entries say what they are. */
+const OTHER_TYPES = ["tv", "channel", "channels", "events", "collection", "person", "music", "radio", "podcast"];
+
+/** An addon's error shown as a title: AIOMetadata's "aiom.error.…", AIOStreams' "aiostreamserror.…". */
+const isErrorMeta = (meta) => /^(aiom\.error|aiostreamserror)\./.test(meta?.id ?? "");
+
 function catalogsOf(manifest, config) {
   return list(manifest?.catalogs).filter((catalog) => {
-    if (!catalog || !["movie", "series", "anime"].includes(catalog.type) || typeof catalog.id !== "string" || !catalog.id) return false;
+    if (!catalog || typeof catalog.type !== "string" || !catalog.type || typeof catalog.id !== "string" || !catalog.id) return false;
+    // "TV" is a name for shows; "tv" is live channels, unless AIOMetadata's suffix says it was renamed.
+    if (OTHER_TYPES.includes(catalog.type) && !/_(movie|series|anime|all)$/.test(catalog.id)) return false;
     const filters = catalogFilters(catalog, config);
     return list(catalog.extraRequired).every(k => filters.get(k)) &&
       list(catalog.extra).every(extra => !extra?.isRequired || filters.get(extra.name));
@@ -71,12 +91,16 @@ async function catalogPages(root, catalog, config, limit, budget) {
   for (let page = 0; page < count; page++) {
     if (offset) params.set("skip", String(offset));
     const extra = [...params].map(([k,v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
-    const path = root + "/catalog/" + catalog.type + "/" + encodeURIComponent(catalog.id);
+    const path = root + "/catalog/" + encodeURIComponent(catalog.type) + "/" + encodeURIComponent(catalog.id);
     const rows = (await getJson(path + (extra ? "/" + extra : "") + ".json", budget))?.metas;
-    if (!Array.isArray(rows) || !page && !rows.length) throw new Error(`Catalog returned no titles: ${catalog.type}/${catalog.id}`);
+    if (!Array.isArray(rows)) throw new Error(`Catalog returned no list: ${catalog.type}/${catalog.id}`);
+    const failed = rows.find(isErrorMeta);
+    if (failed && rows.every(isErrorMeta)) {
+      throw new Error(`${catalog.type}/${catalog.id}: ${String(failed.description || failed.name || "the addon reports an error").replace(/https?:\/\/\S+/g, "").slice(0, 200)}`);
+    }
     const before = results.length;
     for (const meta of rows) {
-      if (!meta || seen.has(meta.id)) continue;
+      if (!meta || isErrorMeta(meta) || seen.has(meta.id)) continue;
       seen.add(meta.id);
       results.push(meta);
     }
@@ -643,7 +667,10 @@ function checkLinks(manifests, wanted, config) {
   }));
   if (config.subtitles === true && gives("subtitles")) return;
   const offered = all.flatMap(([, manifest]) => catalogsOf(manifest, config).map((catalog) => `${catalog.type}/${catalog.id}`));
-  const plays = offered.some((entry) => gives("stream", entry.split("/")[0]));
+  const plays = all.some(([, manifest]) => catalogsOf(manifest, config).some(({ type }) => {
+    const kind = kindOf(type);
+    return kind ? gives("stream", kind) : ["movie", "series", "anime"].some((each) => gives("stream", each));
+  }));
   if (!plays) {
     // What an addon answers before its configure page was saved. Beside a working setup it does no harm.
     const empty = all.find(([, manifest]) => !list(manifest?.resources).length && !list(manifest?.catalogs).length);
@@ -658,6 +685,48 @@ function checkLinks(manifests, wanted, config) {
   if (wanted.length && !wanted.some((entry) => offered.includes(entry))) {
     throw new Error(`Catalogs to take (${wanted.slice(0, 5).join(", ")}) matches none of your addons' catalogs: ${offered.slice(0, 8).join(", ")}`);
   }
+}
+
+/** Fails the sync when no addon serves streams for any title listed: a catalog with its own type
+ * name only shows what it holds once it is read. */
+function checkListed(manifests, info, config) {
+  const all = Object.values(manifests);
+  const titles = Object.values(info);
+  if (!titles.length || (config.subtitles === true && all.some((manifest) => list(manifest?.resources).some((entry) => (entry?.name ?? entry) === "subtitles")))) return;
+  const plays = titles.some(({ kind, sid, also }) => all.some((manifest) =>
+    (kind === "anime" ? ["anime", "series"] : [kind]).some((each) => [sid, ...list(also)].some((id) => serves(manifest, "stream", each, id)))));
+  if (plays) return;
+  const names = Object.entries(manifests).map(([root, manifest]) => label(manifest, root)).join(", ");
+  throw new Error(`None of your links gives streams for what they list, only: ${names}. Add a stream addon's link too, so the titles can play`);
+}
+
+/** Fails the sync when the one addon that says it gives streams answers with web pages only, as
+ * AIOMetadata's "Rate Me" button does: every title would stay hidden with nothing said. */
+async function checkStreams(manifests, info) {
+  const streamers = Object.entries(manifests).filter(([, manifest]) =>
+    list(manifest?.resources).some((entry) => (entry?.name ?? entry) === "stream"));
+  // A stream addon that lists nothing itself is one; any other is asked for a few titles.
+  if (streamers.length !== 1 || !list(streamers[0][1].catalogs).length) return;
+  const [[root, manifest]] = streamers;
+  // A title that played before had a real stream.
+  if (storage.keys("pin:").length) return;
+  const asks = Object.values(info).filter(({ kind, sid }) => serves(manifest, "stream", kind, sid));
+  if (!asks.length) return;
+  // Up to eight across the list, ending at the first with more than a page: an addon around
+  // AIOMetadata gives only its page for a title that isn't out yet.
+  const most = Math.min(8, asks.length);
+  const sample = Array.from({ length: most }, (_, at) => asks[Math.floor((at * asks.length) / most)]);
+  for (const { kind, sid } of sample) {
+    let streams;
+    try {
+      const answer = await getJson(`${root}/stream/${kind}/${encodeURIComponent(sid)}.json`);
+      if (refusal(answer)) return;
+      streams = list(answer?.streams);
+    } catch { return; }
+    const isPage = (stream) => stream && Object.keys(stream).every((key) => ["externalUrl", "name", "title", "description", "behaviorHints"].includes(key)) && stream.externalUrl;
+    if (!streams.length || !streams.every(isPage)) return;
+  }
+  throw new Error(`${label(manifest, root)} gives links to web pages, such as a rating page, and no video. Add a stream addon's link too, so the titles can play`);
 }
 
 /** @type {Addon} */
@@ -678,11 +747,17 @@ export default {
 
     const items = [];
     const info = {};
+    const empty = [];
     for (const [root, manifest] of Object.entries(manifests)) {
       for (const catalog of catalogsOf(manifest, config)) {
         if (wanted.length && !wanted.includes(`${catalog.type}/${catalog.id}`)) continue;
         const name = slug(`${manifest.id ?? manifest.name}-${catalog.type}-${catalog.id}`);
         const metas = await catalogPages(root, catalog, config, limit, budget);
+        // One empty list, such as a watchlist with nothing on it, must not cost the others.
+        if (!metas.some((meta) => kindOf(catalog.type) ?? kindOf(meta?.type))) {
+          empty.push({ name, catalog: `${catalog.type}/${catalog.id}` });
+          continue;
+        }
         let taken = 0;
         // Specials (season 0) wait until every series' regular episodes are taken, so they only
         // use what the limit leaves, and the regular episodes a limit kept before stay.
@@ -713,13 +788,15 @@ export default {
         };
         for (const meta of metas) {
           if (taken >= limit || !meta || typeof meta !== "object") continue;
+          const kind = kindOf(catalog.type) ?? kindOf(meta.type);
+          if (!kind) continue;
           const own = typeof meta.id === "string" ? meta.id : "";
           const imdb = /^tt\d+$/.test(meta.imdb_id ?? "") ? meta.imdb_id : (/(?<![A-Za-z0-9])tt\d{5,}(?!\d)/.exec(own) ?? [""])[0];
           const tmdb = /^[1-9]\d*$/.test(meta.tmdb_id ?? "") ? String(meta.tmdb_id) : /^tmdb:([1-9]\d*)$/.exec(own)?.[1];
           const ids = imdb || tmdb ? { imdb: imdb || undefined, tmdb } : undefined;
           const year = /^\d{4}/.exec(String(meta.year ?? meta.releaseInfo ?? ""))?.[0];
           const show = { title: meta.name, summary: meta.description, poster: meta.poster, art: meta.background };
-          if (catalog.type === "movie") {
+          if (kind === "movie") {
             if (!imdb && !own) continue;
             const id = `st-${name}-${imdb || own.replace(/[^A-Za-z0-9_-]/g, "-")}`;
             info[id] = prune({ kind: "movie", sid: imdb || own, also: own && own !== imdb ? [own] : undefined });
@@ -732,7 +809,6 @@ export default {
             continue;
           }
           if (!imdb && !own) continue;
-          const kind = catalog.type;
           const native = own && serves(manifest, "meta", kind, own);
           const source = native ? root : Object.entries(manifests).find(([, m]) => serves(m, "meta", "series", imdb))?.[0] ?? CINEMETA;
           if (!native && !imdb) continue;
@@ -762,6 +838,19 @@ export default {
           addEpisode(entry);
         }
       }
+    }
+    if (empty.length) {
+      const names = empty.slice(0, 8).map(({ catalog }) => catalog).join(", ");
+      // Every list empty is an addon in trouble more often than a person with no titles.
+      if (!items.length) throw new Error(`Catalog returned no titles: ${names}`);
+      console.warn(`No films or shows in ${names}: left out`);
+    }
+    checkListed(manifests, info, config);
+    await checkStreams(manifests, info);
+    // rex refuses a sync that would remove most of its titles and keeps them: those of a list that
+    // came back empty must still play.
+    for (const [id, entry] of Object.entries(storage.get("info") ?? {})) {
+      if (!Object.hasOwn(info, id) && empty.some(({ name }) => id.startsWith(`st-${name}-`))) info[id] = entry;
     }
     storage.set("info", info);
     // A title that left its catalog no longer plays: forget the stream it was pinned to, so

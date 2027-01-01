@@ -1,0 +1,530 @@
+{
+ "manifest": {
+  "id": "aio-metadata",
+  "version": "4.3.2",
+  "logo": "https://aiometadata.example/logo.png",
+  "background": "https://aiometadata.example/background.png",
+  "name": "AIOMetadata",
+  "description": "A metadata addon for power users. AIOMetadata uses TMDB, TVDB, TVMaze, MyAnimeList, IMDB and Fanart.tv to provide accurate data for movies, series, and anime. You choose the source.",
+  "resources": [
+   "catalog",
+   "meta",
+   "stream"
+  ],
+  "types": [
+   "movie",
+   "series",
+   "anime.movie",
+   "anime.series",
+   "anime",
+   "Trakt",
+   "collection",
+   "person"
+  ],
+  "idPrefixes": [
+   "tmdb:",
+   "tt",
+   "tvdb:",
+   "mal:",
+   "tvmaze:",
+   "kitsu:",
+   "anidb:",
+   "anilist:",
+   "tvdbc:",
+   "upnext_",
+   "unwatched_",
+   "mdblist_upnext_",
+   "pmdb_resume_",
+   "simkl_upnext_",
+   "aiom.error.",
+   "aiom.collection:"
+  ],
+  "stremioAddonsConfig": {
+   "issuer": "https://stremio-addons.net",
+   "signature": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2In0..3_iKJ-pKhR-LclfTPxvyag.uY747PgjymdL0OMdZrE7HTOVG-8nNWC-LrlJ5tCXm2i2FioXv_ismzWV0_XsLl0Me9cW9D3xog6d4tSHDY8Pe27mbIylUb61MS4VVqg_sFZXUVon2le-fRFrtmMnIqCF.oyYRDftPN2sohMpDMbMbYg"
+  },
+  "behaviorHints": {
+   "configurable": true,
+   "configurationRequired": false,
+   "newEpisodeNotifications": true
+  },
+  "catalogs": [
+   {
+    "id": "tmdb.top_movie",
+    "type": "Films",
+    "name": "Popular",
+    "pageSize": 20,
+    "extra": [
+     {
+      "name": "genre",
+      "options": [
+       "Action",
+       "Adventure",
+       "Animation",
+       "Comedy",
+       "Crime",
+       "Documentary",
+       "Drama",
+       "Family",
+       "Fantasy",
+       "History",
+       "Horror",
+       "Music",
+       "Mystery",
+       "Romance",
+       "Science Fiction",
+       "TV Movie",
+       "Thriller",
+       "War",
+       "Western"
+      ],
+      "isRequired": false,
+      "default": "Action"
+     },
+     {
+      "name": "skip"
+     }
+    ],
+    "showInHome": true
+   },
+   {
+    "id": "tmdb.top_series",
+    "type": "TV",
+    "name": "Popular",
+    "pageSize": 20,
+    "extra": [
+     {
+      "name": "genre",
+      "options": [
+       "Action & Adventure",
+       "Animation",
+       "Comedy",
+       "Crime",
+       "Documentary",
+       "Drama",
+       "Family",
+       "Kids",
+       "Mystery",
+       "News",
+       "Reality",
+       "Sci-Fi & Fantasy",
+       "Soap",
+       "Talk",
+       "War & Politics",
+       "Western"
+      ],
+      "isRequired": false,
+      "default": "Action & Adventure"
+     },
+     {
+      "name": "skip"
+     }
+    ],
+    "showInHome": true
+   },
+   {
+    "id": "tmdb.top_rated",
+    "type": "movie",
+    "name": "Top Rated",
+    "pageSize": 20,
+    "extra": [
+     {
+      "name": "genre",
+      "options": [
+       "None",
+       "Action",
+       "Adventure",
+       "Animation",
+       "Comedy",
+       "Crime",
+       "Documentary",
+       "Drama",
+       "Family",
+       "Fantasy",
+       "History",
+       "Horror",
+       "Music",
+       "Mystery",
+       "Romance",
+       "Science Fiction",
+       "TV Movie",
+       "Thriller",
+       "War",
+       "Western"
+      ],
+      "isRequired": true,
+      "default": "None"
+     },
+     {
+      "name": "skip"
+     }
+    ],
+    "showInHome": false
+   },
+   {
+    "id": "trakt.watchlist.movies",
+    "type": "movie",
+    "name": "Watchlist",
+    "pageSize": 20,
+    "extra": [
+     {
+      "name": "genre",
+      "options": [
+       "Action",
+       "Adventure",
+       "Animation",
+       "Anime",
+       "Comedy",
+       "Crime",
+       "Documentary",
+       "Donghua",
+       "Drama",
+       "Family",
+       "Fantasy",
+       "History",
+       "Holiday",
+       "Horror",
+       "Music",
+       "Musical",
+       "Mystery",
+       "None",
+       "Romance",
+       "Science Fiction",
+       "Short",
+       "Sporting Event",
+       "Superhero",
+       "Suspense",
+       "Thriller",
+       "War",
+       "Western"
+      ],
+      "isRequired": false
+     },
+     {
+      "name": "skip"
+     }
+    ],
+    "showInHome": true
+   },
+   {
+    "id": "search.movie",
+    "type": "movie",
+    "name": "Movies Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "search.series",
+    "type": "series",
+    "name": "Series Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "search.tvdb.collections.search",
+    "type": "collection",
+    "name": "TVDB Collections",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "search.anime_series",
+    "type": "anime.series",
+    "name": "Anime Series Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "search.anime_movie",
+    "type": "anime.movie",
+    "name": "Anime Movies Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "people_search.people_search_movie",
+    "type": "movie",
+    "name": "People Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "id": "people_search.people_search_series",
+    "type": "series",
+    "name": "People Search",
+    "extra": [
+     {
+      "name": "search",
+      "isRequired": true
+     },
+     {
+      "name": "skip"
+     }
+    ]
+   },
+   {
+    "type": "series",
+    "id": "calendar-videos",
+    "extra": [
+     {
+      "name": "calendarVideosIds",
+      "isRequired": true,
+      "optionsLimit": 100
+     }
+    ],
+    "extraSupported": [
+     "calendarVideosIds"
+    ],
+    "extraRequired": [
+     "calendarVideosIds"
+    ],
+    "name": "Calendar videos"
+   },
+   {
+    "id": "aiom.similar",
+    "type": "movie",
+    "name": "More Like This",
+    "extra": [
+     {
+      "name": "similar",
+      "isRequired": true
+     }
+    ],
+    "showInHome": false,
+    "idPrefixes": [
+     "mal:",
+     "kitsu:",
+     "anilist:",
+     "anidb:",
+     "tt",
+     "tmdb:",
+     "tvdb:",
+     "tvmaze:"
+    ]
+   },
+   {
+    "id": "aiom.similar",
+    "type": "series",
+    "name": "More Like This",
+    "extra": [
+     {
+      "name": "similar",
+      "isRequired": true
+     }
+    ],
+    "showInHome": false,
+    "idPrefixes": [
+     "mal:",
+     "kitsu:",
+     "anilist:",
+     "anidb:",
+     "tt",
+     "tmdb:",
+     "tvdb:",
+     "tvmaze:"
+    ]
+   }
+  ],
+  "configVersion": 1798813659214,
+  "language": "en-US",
+  "_debug": {
+   "language": "en-US",
+   "configVersion": 1798813659214,
+   "timestamp": "2027-01-01T14:27:39.615Z"
+  },
+  "_timestamp": 1798813659615
+ },
+ "answers": {
+  "/catalog/Films/tmdb.top_movie.json": {
+   "metas": [
+    {
+     "id": "tt35514120",
+     "imdb_id": "tt35514120",
+     "type": "movie",
+     "name": "Werwulf",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt26735127",
+     "imdb_id": "tt26735127",
+     "type": "movie",
+     "name": "Jumanji: Open World",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt38884617",
+     "imdb_id": "tt38884617",
+     "type": "movie",
+     "name": "Give Me Some Sugah",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt21357150",
+     "imdb_id": "tt21357150",
+     "type": "movie",
+     "name": "Avengers: Doomsday",
+     "releaseInfo": "2026"
+    }
+   ]
+  },
+  "/catalog/TV/tmdb.top_series.json": {
+   "metas": [
+    {
+     "id": "tt0156214",
+     "imdb_id": "tt0156214",
+     "type": "series",
+     "name": "Kamen Rider",
+     "releaseInfo": "1971-"
+    }
+   ]
+  },
+  "/catalog/movie/tmdb.top_rated/genre=None.json": {
+   "metas": [
+    {
+     "id": "tt32333324",
+     "imdb_id": "tt32333324",
+     "type": "movie",
+     "name": "Batman: Knightfall Part 1: Knightfall",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt18259538",
+     "imdb_id": "tt18259538",
+     "type": "movie",
+     "name": "Avatar Aang: The Last Airbender",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt29552248",
+     "imdb_id": "tt29552248",
+     "type": "movie",
+     "name": "Swapped",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt32820897",
+     "imdb_id": "tt32820897",
+     "type": "movie",
+     "name": "Demon Slayer: Kimetsu no Yaiba Infinity Castle",
+     "releaseInfo": "2025"
+    }
+   ]
+  },
+  "/catalog/movie/tmdb.top_rated.json": {
+   "metas": [
+    {
+     "id": "tt32333324",
+     "imdb_id": "tt32333324",
+     "type": "movie",
+     "name": "Batman: Knightfall Part 1: Knightfall",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt18259538",
+     "imdb_id": "tt18259538",
+     "type": "movie",
+     "name": "Avatar Aang: The Last Airbender",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt29552248",
+     "imdb_id": "tt29552248",
+     "type": "movie",
+     "name": "Swapped",
+     "releaseInfo": "2026"
+    },
+    {
+     "id": "tt32820897",
+     "imdb_id": "tt32820897",
+     "type": "movie",
+     "name": "Demon Slayer: Kimetsu no Yaiba Infinity Castle",
+     "releaseInfo": "2025"
+    }
+   ]
+  },
+  "/catalog/movie/trakt.watchlist.movies.json": {
+   "metas": []
+  },
+  "/meta/series/tt0156214.json": {
+   "meta": {
+    "id": "tt0156214",
+    "imdb_id": "tt0156214",
+    "type": "series",
+    "name": "Kamen Rider",
+    "videos": [
+     {
+      "id": "tt0156214:1:1",
+      "name": "The Mysterious Spider Man",
+      "season": 1,
+      "episode": 1,
+      "released": "1971-04-03T00:00:00.000Z"
+     },
+     {
+      "id": "tt0156214:1:2",
+      "name": "The Terrifying Bat Man",
+      "season": 1,
+      "episode": 2,
+      "released": "1971-04-10T00:00:00.000Z"
+     },
+     {
+      "id": "tt0156214:1:3",
+      "name": "Monster Scorpion Man",
+      "season": 1,
+      "episode": 3,
+      "released": "1971-04-17T00:00:00.000Z"
+     }
+    ]
+   }
+  },
+  "/stream/movie/tt35514120.json": {
+   "streams": [
+    {
+     "externalUrl": "https://aiometadata.example/stremio/00000000-0000-4000-8000-000000000000/rating?id=tt35514120&type=movie",
+     "name": "⭐ Rate Me"
+    }
+   ]
+  }
+ }
+}
