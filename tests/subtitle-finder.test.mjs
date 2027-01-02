@@ -46,7 +46,7 @@ test("a provider that fails beside one that answers is named in the log", async 
 
 test("three-letter codes, bibliographic and terminology, find every language the providers have", async (t) => {
   // ISO 639-2's codes (B, then T where they differ) and SubDL's own code for each language.
-  const codes = { EN: "eng", ES: "spa", DE: "ger deu", FR: "fre fra", IT: "ita", PT: "por", BR: "pob", JA: "jpn", KO: "kor",
+  const codes = { EN: "eng", ES: "spa", DE: "ger deu", FR: "fre fra", IT: "ita", PT: "por por-PT", BR: "pob por-BR pt-BR", JA: "jpn", KO: "kor",
     ZH: "chi zho", AR: "ara", FA: "per fas", NL: "dut nld", PL: "pol", SV: "swe", RU: "rus", UK: "ukr", TR: "tur", ID: "ind",
     VI: "vie", TH: "tha", HI: "hin", HE: "heb", CS: "cze ces", EL: "gre ell", RO: "rum ron", HU: "hun", DA: "dan", FI: "fin", NO: "nor nob" };
   let asked;

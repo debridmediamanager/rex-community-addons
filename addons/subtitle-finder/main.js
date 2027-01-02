@@ -18,8 +18,9 @@ const ALIASES = { eng: "en", spa: "es", deu: "de", ger: "de", fra: "fr", fre: "f
 function languages(tags) {
   return [...new Set((tags.length ? tags : ["en"]).map((code) => {
     const tag = code.toLowerCase();
-    const primary = tag.split("-")[0];
-    return LANGUAGES[tag] ? tag : ALIASES[primary] ?? primary;
+    const [primary, ...region] = tag.split("-");
+    const known = [ALIASES[primary] ?? primary, ...region].join("-");
+    return LANGUAGES[known] ? known : known.split("-")[0];
   }).filter((tag) => LANGUAGES[tag]))].slice(0, 3);
 }
 
