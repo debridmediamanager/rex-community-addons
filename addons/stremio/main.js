@@ -733,6 +733,23 @@ async function checkStreams(manifests, info) {
   throw new Error(`${label(manifest, root)} gives links to web pages, such as a rating page, and no video. Add a stream addon's link too, so the titles can play`);
 }
 
+/**
+ * The ids of the titles rex may still have: of the last list it took, and of every one sent since
+ * that it may have refused, as it does when more than half its titles would leave. `listed` is what
+ * goes to it now, `before` what it had when nothing was noted yet. rex took the last list when
+ * `last_sync` moved on since it was sent; null (never synced, or just updated) says nothing, and an
+ * empty list changes nothing in rex. rex-addons before 0.8 gives no `last_sync`: there only the last
+ * list counts, and only while nothing is listed.
+ */
+function inRex(listed, last_sync, before) {
+  const { rex, next, since } = storage.get("sent") ?? { rex: before };
+  const told = last_sync !== undefined;
+  const taken = !told || (since !== undefined && last_sync !== null && last_sync !== since);
+  const has = !next ? rex : taken ? next : [...new Set([...rex, ...next])];
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: last_sync } : { rex: has });
+  return told || !listed.length ? has : [];
+}
+
 /** @type {Addon} */
 export default {
   async items(ctx) {
@@ -851,10 +868,13 @@ export default {
     }
     checkListed(manifests, info);
     await checkStreams(manifests, info);
-    // rex refuses a sync that would remove most of its titles and keeps them: those of a list that
-    // came back empty must still play.
-    for (const [id, entry] of Object.entries(storage.get("info") ?? {})) {
-      if (!Object.hasOwn(info, id) && empty.some(({ name }) => id.startsWith(`st-${name}-`))) info[id] = entry;
+    // rex refuses a sync that would remove most of its titles and keeps them: those it may still
+    // have, and those of a list that came back empty, must still play.
+    const before = storage.get("info") ?? {};
+    const has = new Set(inRex(Object.keys(info), ctx.last_sync, Object.keys(before)));
+    for (const [id, entry] of Object.entries(before)) {
+      if (Object.hasOwn(info, id)) continue;
+      if (has.has(id) || empty.some(({ name }) => id.startsWith(`st-${name}-`))) info[id] = entry;
     }
     storage.set("info", info);
     // A title that left its catalog no longer plays: forget the stream it was pinned to, so

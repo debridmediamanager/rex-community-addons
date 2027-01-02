@@ -752,3 +752,22 @@ test("The stream check's help names as many probes as it makes", async (t) => {
   };
   assert.match(help, new RegExp(`up to ${await probes(1080)} candidate streams to find ${await probes(720)} that fit`));
 });
+
+test("Titles rex kept when it refused a sync that drops most of them still play; once rex agrees they are forgotten", async (t) => {
+  const routes = await personal(only("tmdb.top_movie"));
+  const path = `${AIOM}/catalog/Films/tmdb.top_movie.json`;
+  const films = routes[path].metas;
+  serving(t, routes);
+  const saved = storing(t);
+  const sync = (last_sync) => stremio.items({ ...both(), last_sync });
+  const old = (await sync(null)).at(-1);
+  await stremio.open(old.id, both());
+  routes[path] = { metas: films.slice(0, 1) };
+  // Refused twice: last_sync stays where the first sync put it.
+  for (let at = 0; at < 2; at += 1) assert.equal((await sync(100)).length, 1);
+  assert.ok(saved.has(`pin:${old.id}`));
+  assert.match((await stremio.open(old.id, both())).url, /^https:\/\/files\.example\//);
+  await sync(200);
+  assert.deepEqual(Object.keys(saved.get("info")).length, 1);
+  assert.ok(!saved.has(`pin:${old.id}`));
+});
