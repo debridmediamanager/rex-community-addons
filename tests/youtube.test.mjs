@@ -44,18 +44,20 @@ async function rig(t) {
     : { format: { format_name: "hls" }, streams: [{ codec_type: "audio" }, { codec_type: "video", height: 804 }] });
   const saved = new Map();
   site.saved = saved;
-  globalThis.storage = { get: (key) => structuredClone(saved.get(key)), set: (key, value) => saved.set(key, structuredClone(value)), delete: (key) => saved.delete(key) };
+  globalThis.storage = { get: (key) => structuredClone(saved.get(key)), set: (key, value) => saved.set(key, structuredClone(value)), delete: (key) => saved.delete(key),
+    keys: (prefix = "") => [...saved.keys()].filter((key) => key.startsWith(prefix)).sort() };
   saved.set("tokens", { access: "fixture", refresh: "fixture", expires_at: site.now + 1000 * 24 * HOUR });
 
-  /** A sync with these videos in the one playlist followed, or with every source off. */
-  site.sync = (ids, max_height = 1080) => {
+  /** A sync with these videos in the one playlist followed, or with every source off; `last_sync`
+   * as rex-addons 0.8 and newer give it. */
+  site.sync = (ids, max_height = 1080, last_sync) => {
     const config = { count: 200, max_height, liked: false, watch_later: false, own: false, playlists: ids ? [PLAYLIST] : [] };
     saved.set("player", { id: "fixture", sts: 20761, code: SCRIPT, checked: site.now });
     if (ids) {
       saved.set("listing", { key: JSON.stringify([200, false, false, false, [PLAYLIST]]), at: site.now,
         lists: [{ title: "Films", videos: ids.map((id) => ({ id, title: id, channel: "Blender" })) }] });
     }
-    return youtube.items({ config });
+    return youtube.items({ config, last_sync });
   };
   return site;
 }
@@ -128,6 +130,50 @@ test("a 360p file an older version kept without saying why is checked once more,
   const items = await site.sync([A, B]);
   assert.deepEqual(site.asked, [B, A]);
   assert.match(items[0].path, /\.m3u8$/);
+});
+
+test("titles rex kept when it refused a sync that drops most of them play as they were checked; once rex agrees they are forgotten", async (t) => {
+  const site = await rig(t);
+  await site.sync([A, B, C], 1080, null);
+  // Refused twice: last_sync stays where the first sync put it.
+  for (let at = 0; at < 2; at += 1) assert.equal((await site.sync([C], 1080, 100)).length, 1);
+  for (const id of [A, B]) assert.ok((await youtube.open(`yt-${id}`)).playlist, `${id} plays its 360p file`);
+  await site.sync([C], 1080, 200);
+  assert.deepEqual(storage.keys("v:"), [`v:${C}`]);
+  assert.deepEqual(site.saved.get("known"), [C]);
+});
+
+test("a video of a sync that stopped keeps its number to itself, also when its channel was not listed in between", async (t) => {
+  for (const older of [false, true]) {
+    const site = await rig(t);
+    site.change = (answer, id) => { if (id === C) answer.videoDetails.channelId = "UCanother"; };
+    site.status = (what, id) => (what === "player" && id === B ? 429 : 200);
+    await assert.rejects(site.sync([A, B], 360, null), /429/);
+    site.status = () => 200;
+    await site.sync([C], 360, null);
+    // What 1.3.1 and older left: A kept but noted nowhere, and its channel's count gone.
+    if (older) {
+      const first = site.saved.get("v:" + C);
+      site.saved.set(`v:${A}`, { ...first, title: A, channel_id: "UCfirst", episode: 1 });
+      site.saved.set("known", [C]);
+      site.saved.set("numbers", { UCanother: 1 });
+      site.saved.delete("sent");
+      site.change = (answer, id) => { answer.videoDetails.channelId = id === C ? "UCanother" : "UCfirst"; };
+    }
+    const items = await site.sync([B, A, C], 360, 100);
+    assert.deepEqual(items.map((item) => item.id), [B, A, C].map((id) => `yt-${id}`));
+    assert.notEqual(items[0].episode, items[1].episode);
+    t.mock.restoreAll();
+  }
+});
+
+test("two videos an older version gave one number get one each, and keep them", async (t) => {
+  const site = await rig(t);
+  await site.sync([A, B], 360, null);
+  site.saved.set(`v:${B}`, { ...site.saved.get(`v:${B}`), episode: 1 });
+  site.saved.set("numbers", {});
+  for (const last of [100, 200]) assert.deepEqual(episodes(await site.sync([A, B], 360, last)), [[`yt-${A}`, 1], [`yt-${B}`, 2]]);
+  assert.equal((await site.sync([A, B, C], 360, 300))[2].episode, 3);
 });
 
 test("a malformed entry among YouTube's formats leaves the video its 360p file", async (t) => {

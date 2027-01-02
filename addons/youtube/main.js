@@ -894,6 +894,23 @@ async function check(listed, most, sync) {
   };
 }
 
+/**
+ * The ids of the titles rex may still have: of the last list it took, and of every one sent since
+ * that it may have refused, as it does when more than half its titles would leave. `listed` is what
+ * goes to it now, `before` what it had when nothing was noted yet. rex took the last list when
+ * `last_sync` moved on since it was sent; null (never synced, or just updated) says nothing, and an
+ * empty list changes nothing in rex. rex-addons before 0.8 gives no `last_sync`: there only the last
+ * list counts, and only while nothing is listed.
+ */
+function inRex(listed, last_sync, before) {
+  const { rex, next, since } = storage.get("sent") ?? { rex: before };
+  const told = last_sync !== undefined;
+  const taken = !told || (since !== undefined && last_sync !== null && last_sync !== since);
+  const has = !next ? rex : taken ? next : [...new Set([...rex, ...next])];
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: last_sync } : { rex: has });
+  return told || !listed.length ? has : [];
+}
+
 export default {
   async items(ctx) {
     const wanted = settings(ctx.config);
@@ -916,6 +933,20 @@ export default {
     // Check what is new, or was checked for another quality (or by 1.0, which kept no quality),
     // a bounded number a sync: a video's probe is of the file it plays at that quality.
     const numbers = storage.get("numbers") ?? {};
+    // Every video kept, also one a sync that failed never noted (storage.keys needs rex-addons 0.6).
+    const noted = storage.get("known") ?? [];
+    const stored = new Set([...noted, ...places.keys(), ...(storage.keys?.("v:") ?? []).map((name) => name.slice("v:".length))]);
+    storage.set("known", [...stored]);
+    // No channel's count is below a number one of its videos has, and a second video with the same
+    // number, which 1.3.1 and older could give, takes the next one.
+    const numbered = [...stored].map((id) => [id, storage.get(`v:${id}`)]).filter(([, video]) => Number.isInteger(video?.episode));
+    for (const [, { channel_id, episode }] of numbered) numbers[channel_id] = Math.max(numbers[channel_id] ?? 0, episode);
+    const given = new Set();
+    for (const [id, video] of numbered) {
+      if (given.has(`${video.channel_id} ${video.episode}`)) storage.set(`v:${id}`, { ...video, episode: ++numbers[video.channel_id] });
+      else given.add(`${video.channel_id} ${video.episode}`);
+    }
+    storage.set("numbers", numbers);
     const until = Date.now() + CHECK_BUDGET_MS;
     let checks = 0, waiting = 0, halted = false;
     const sync = { looked: false };
@@ -990,17 +1021,17 @@ export default {
       media_info: video.probe,
     }));
 
-    // Forget videos that left every playlist, and channels left with none, so storage stays bounded.
-    // Not when nothing is listed, as with every source off: rex then keeps the titles it has, and
-    // they must still play as they were checked.
-    const before = storage.get("known") ?? [];
-    const kept = new Set(items.length ? places.keys() : [...before, ...places.keys()]);
-    for (const id of before) if (!kept.has(id)) ["v", "skip"].forEach((kind) => storage.delete(`${kind}:${id}`));
-    storage.set("known", [...kept]);
-    if (items.length) {
-      const channels = new Set(ready.map(([, video]) => video.channel_id));
-      storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([channel]) => channels.has(channel))));
+    // Forget videos that left every playlist, and channels left with none, so storage stays bounded,
+    // but not the titles rex may still have: they must still play as they were checked.
+    const has = inRex(ready.map(([id]) => id), ctx.last_sync, noted);
+    const kept = new Set([...places.keys(), ...has]);
+    for (const id of stored) {
+      if (!kept.has(id)) storage.delete(`v:${id}`);
+      if (!places.has(id)) storage.delete(`skip:${id}`);
     }
+    storage.set("known", [...kept]);
+    const channels = new Set([...kept].map((id) => storage.get(`v:${id}`)?.channel_id));
+    storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([channel]) => channels.has(channel))));
     console.log(`${items.length} of ${places.size} videos are in rex`);
     return items;
   },
