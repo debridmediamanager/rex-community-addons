@@ -451,12 +451,17 @@ test("Catalog and stream links together sync, and a configure page's link is rea
   assert.equal(items.length, 12);
 });
 
-test("Subtitle addons alone, or beside catalogs, still need no stream addon", async (t) => {
+// Changed deliberately (2027-01-02): with subtitles on, a subtitle addon beside a catalog addon
+// synced 12 titles that nothing streams, and beside a stream addon synced nothing, with no word.
+test("Subtitle addons alone need nothing else; beside catalogs or streams the missing side is named", async (t) => {
   const SUBS = "https://subs.example";
-  serving(t, { ...await aioRoutes(), [`${SUBS}/manifest.json`]: { id: "subs", name: "Subs", types: ["movie"], resources: ["subtitles"], catalogs: [] } });
+  serving(t, { ...await aioRoutes(), [`${SUBS}/manifest.json`]: (await fixture("opensubtitles-v3-tt0032599.json")).manifest });
   storing(t);
-  assert.deepEqual(await stremio.items({ config: { addons: [`${SUBS}/manifest.json`], subtitles: true } }), []);
-  assert.equal((await stremio.items({ config: { addons: [`${SUBS}/manifest.json`, `${AIOMETADATA}/manifest.json`], subtitles: true } })).length, 12);
+  const sync = (...addons) => stremio.items({ config: { addons: [SUBS, ...addons].map((root) => `${root}/manifest.json`), subtitles: true } });
+  assert.deepEqual(await sync(), []);
+  await assert.rejects(sync(AIOMETADATA), /gives streams.*stream addon/s);
+  await assert.rejects(sync(AIOSTREAMS), /lists films or shows.*catalog addon/s);
+  assert.equal((await sync(AIOMETADATA, AIOSTREAMS)).length, 12);
 });
 
 test("A link that was never configured is named", async (t) => {
@@ -720,4 +725,30 @@ test("Films under a custom type name with a stream addon for shows only say what
   serving(t, routes);
   storing(t);
   await assert.rejects(stremio.items(both()), /None of your links gives streams for what they list/);
+});
+
+test("Six subtitle addons failing is told from running out of time, and a seventh is not asked", async (t) => {
+  const roots = Array.from({ length: 7 }, (_, at) => `https://subs${at}.example`);
+  const asked = serving(t, {});
+  storing(t);
+  storage.set("manifests", Object.fromEntries(roots.map((root) => [root, SUBS_MANIFEST])));
+  await assert.rejects(stremio.subtitles(subtitleQuery(), { config: { addons: roots, subtitles: true } }), { message: "No subtitle addon answered" });
+  assert.equal(asked.length, 6);
+});
+
+test("The stream check's help names as many probes as it makes", async (t) => {
+  const { config: settings } = JSON.parse(await readFile(new URL("../addons/stremio/manifest.json", import.meta.url), "utf8"));
+  const { help } = settings.find(({ key }) => key === "measure_streams");
+  const saved = storing(t);
+  saved.set("info", { film: { kind: "movie", sid: "tt1" } });
+  saved.set("manifests", { [STREAMS]: STREAM_MANIFEST });
+  serving(t, { [`${STREAMS}/stream/movie/tt1.json`]: { streams: Array.from({ length: 12 }, (_, at) => ({ url: `https://files.example/${at}.mkv` })) } });
+  const words = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const probes = async (height) => {
+    let made = 0;
+    globalThis.ffprobe = async () => { made += 1; return { streams: [{ codec_type: "video", height }] }; };
+    await stremio.open("film", { config: { addons: [STREAMS], measure_streams: true, max_resolution: 720 } }).catch(() => {});
+    return words[made];
+  };
+  assert.match(help, new RegExp(`up to ${await probes(1080)} candidate streams to find ${await probes(720)} that fit`));
 });

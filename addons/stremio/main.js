@@ -573,7 +573,7 @@ async function findSubtitles(query, config) {
   let failed = 0;
   let cut = false;
   const late = () => {
-    if (asked < SUBTITLE_ADDONS_MOST && Date.now() - started <= SUBTITLE_BUDGET_MS) return false;
+    if (Date.now() - started <= SUBTITLE_BUDGET_MS) return false;
     cut = true;
     console.warn("subtitles: out of time, the remaining addons were not asked");
     return true;
@@ -582,6 +582,10 @@ async function findSubtitles(query, config) {
   const roots = [...new Set(list(config.addons).map(base))].filter((root) => /^https?:\/\//.test(root));
   const known = (root) => manifests[root] && asks.some(({ kind, id }) => serves(manifests[root], "subtitles", kind, id));
   for (const root of [...roots.filter(known), ...roots.filter((root) => !manifests[root])]) {
+    if (asked >= SUBTITLE_ADDONS_MOST) {
+      console.warn(`subtitles: ${SUBTITLE_ADDONS_MOST} addons were asked, the most for one search; the rest were not`);
+      break;
+    }
     if (late()) break;
     try {
       if (!manifests[root]) {
@@ -660,13 +664,13 @@ async function readManifest(root, budget) {
  * addon looks ready with no titles, or with every title held. */
 function checkLinks(manifests, wanted, config) {
   const all = Object.entries(manifests);
-  // Subtitle addons need neither catalogs nor streams: they serve titles other sources brought.
   const gives = (name, kind) => all.some(([, manifest]) => list(manifest?.resources).some((entry) => {
     const types = list(entry?.types?.length ? entry.types : manifest.types);
     return (entry?.name ?? entry) === name && (!kind || types.includes(kind) || (kind === "anime" && types.includes("series")));
   }));
-  if (config.subtitles === true && gives("subtitles")) return;
   const offered = all.flatMap(([, manifest]) => catalogsOf(manifest, config).map((catalog) => `${catalog.type}/${catalog.id}`));
+  // Subtitle addons alone need neither catalogs nor streams: they serve titles other sources brought.
+  if (config.subtitles === true && gives("subtitles") && !gives("stream") && !offered.length) return;
   const plays = all.some(([, manifest]) => catalogsOf(manifest, config).some(({ type }) => {
     const kind = kindOf(type);
     return kind ? gives("stream", kind) : ["movie", "series", "anime"].some((each) => gives("stream", each));
@@ -689,10 +693,10 @@ function checkLinks(manifests, wanted, config) {
 
 /** Fails the sync when no addon serves streams for any title listed: a catalog with its own type
  * name only shows what it holds once it is read. */
-function checkListed(manifests, info, config) {
+function checkListed(manifests, info) {
   const all = Object.values(manifests);
   const titles = Object.values(info);
-  if (!titles.length || (config.subtitles === true && all.some((manifest) => list(manifest?.resources).some((entry) => (entry?.name ?? entry) === "subtitles")))) return;
+  if (!titles.length) return;
   const plays = titles.some(({ kind, sid, also }) => all.some((manifest) =>
     (kind === "anime" ? ["anime", "series"] : [kind]).some((each) => [sid, ...list(also)].some((id) => serves(manifest, "stream", each, id)))));
   if (plays) return;
@@ -845,7 +849,7 @@ export default {
       if (!items.length) throw new Error(`Catalog returned no titles: ${names}`);
       console.warn(`No films or shows in ${names}: left out`);
     }
-    checkListed(manifests, info, config);
+    checkListed(manifests, info);
     await checkStreams(manifests, info);
     // rex refuses a sync that would remove most of its titles and keeps them: those of a list that
     // came back empty must still play.

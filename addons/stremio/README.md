@@ -81,8 +81,8 @@ subtitle picker. This is off until you turn on **Find subtitles with your subtit
 2. Turn on **Find subtitles with your subtitle addons** and save.
 
 Subtitles appear for any movie or episode in rex that has an IMDb or TMDB ID, whichever
-source added it. You can use this addon for subtitles alone: with no catalog addons in
-**Addon links**, it adds no titles.
+source added it. You can use this addon for subtitles alone: with no catalog or stream
+addons in **Addon links**, it adds no titles. With only one of those two, it still says which is missing.
 
 - The addon asks only addons whose manifest lists `subtitles` for that type and ID prefix.
   Episodes use IMDb episode IDs such as `tt0903747:1:2`.
