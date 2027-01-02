@@ -91,3 +91,9 @@ test("a missing, disabled or signed-out YouTube addon fails the sync with the re
     await assert.rejects(() => trailers.items(config(["movie 27205"])), { message });
   }
 });
+
+test("a YouTube sign-out in the middle of a sync fails it with the reason, so rex keeps the extras", async (t) => {
+  rig(t, { "movie/27205": await fixture("tmdb-inception-videos.json", "discovery") });
+  globalThis.addons = { call: async (id, name, video) => { throw new Error(video ? "sign in to YouTube first" : "Give a YouTube video ID"); } };
+  await assert.rejects(() => trailers.items(config(["movie 27205"])), { message: "sign in to YouTube first" });
+});

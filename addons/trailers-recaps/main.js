@@ -62,7 +62,8 @@ async function probeBest(entries) {
         const { format, streams } = await ffprobe(answer.url ?? answer, answer.headers ? { headers: answer.headers } : undefined);
         probes[id] = { format, streams };
       } catch (error) {
-        if (error.message === YOUTUBE_UPDATE) throw error;
+        // Not about this video, and the same for every one: the sync fails with it, and rex keeps what it has.
+        if (error.message === YOUTUBE_UPDATE || UNREACHABLE.test(error.message)) throw error;
         console.warn(`${id}: ${error.message}`);
       }
     }
