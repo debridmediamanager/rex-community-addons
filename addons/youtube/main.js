@@ -895,20 +895,20 @@ async function check(listed, most, sync) {
 }
 
 /**
- * The ids of the titles rex may still have: of the last list it took, and of every one sent since
- * that it may have refused, as it does when more than half its titles would leave. `listed` is what
- * goes to it now, `before` what it had when nothing was noted yet. rex took the last list when
- * `last_sync` moved on since it was sent; null (never synced, or just updated) says nothing, and an
- * empty list changes nothing in rex. rex-addons before 0.8 gives no `last_sync`: there only the last
- * list counts, and only while nothing is listed.
+ * The ids of the titles rex may still have: of the last list it took, and of a later one it may
+ * have taken. `listed` is what goes to it now, `before` what it had when nothing was noted yet.
+ * rex took the last list when `last_sync` moved on since it was sent. The same `last_sync` says it
+ * didn't, as when more than half its titles would leave, and that list is forgotten, so any number
+ * of refused ones takes no more room. An update of the addon puts `last_sync` back to null: what
+ * went before it may have been taken or not. An empty list changes nothing in rex.
  */
-function inRex(listed, last_sync, before) {
-  const { rex, next, since } = storage.get("sent") ?? { rex: before };
-  const told = last_sync !== undefined;
-  const taken = !told || (since !== undefined && last_sync !== null && last_sync !== since);
-  const has = !next ? rex : taken ? next : [...new Set([...rex, ...next])];
-  storage.set("sent", listed.length ? { rex: has, next: listed, since: last_sync } : { rex: has });
-  return told || !listed.length ? has : [];
+function inRex(ctx, listed, before) {
+  const { rex, next, since, version } = storage.get("sent") ?? { rex: before };
+  const now = ctx.last_sync ?? null, mine = ctx.addon?.version;
+  const updated = now === null && (since !== null || version !== mine);
+  const has = !next || (now === since && !updated) ? rex : updated ? [...new Set([...rex, ...next])] : next;
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: now, version: mine } : { rex: has });
+  return has;
 }
 
 export default {
@@ -933,17 +933,20 @@ export default {
     // Check what is new, or was checked for another quality (or by 1.0, which kept no quality),
     // a bounded number a sync: a video's probe is of the file it plays at that quality.
     const numbers = storage.get("numbers") ?? {};
-    // Every video kept, also one a sync that failed never noted (storage.keys needs rex-addons 0.6).
+    // Every video kept, also one a sync that failed never noted.
     const noted = storage.get("known") ?? [];
-    const stored = new Set([...noted, ...places.keys(), ...(storage.keys?.("v:") ?? []).map((name) => name.slice("v:".length))]);
+    const stored = new Set([...noted, ...places.keys(), ...storage.keys("v:").map((name) => name.slice("v:".length))]);
     storage.set("known", [...stored]);
     // No channel's count is below a number one of its videos has, and a second video with the same
     // number, which 1.3.1 and older could give, takes the next one.
-    const numbered = [...stored].map((id) => [id, storage.get(`v:${id}`)]).filter(([, video]) => Number.isInteger(video?.episode));
+    const numbered = [...stored].flatMap((id) => {
+      const { channel_id, episode } = storage.get(`v:${id}`) ?? {};
+      return Number.isInteger(episode) ? [[id, { channel_id, episode }]] : [];
+    });
     for (const [, { channel_id, episode }] of numbered) numbers[channel_id] = Math.max(numbers[channel_id] ?? 0, episode);
     const given = new Set();
     for (const [id, video] of numbered) {
-      if (given.has(`${video.channel_id} ${video.episode}`)) storage.set(`v:${id}`, { ...video, episode: ++numbers[video.channel_id] });
+      if (given.has(`${video.channel_id} ${video.episode}`)) storage.set(`v:${id}`, { ...storage.get(`v:${id}`), episode: ++numbers[video.channel_id] });
       else given.add(`${video.channel_id} ${video.episode}`);
     }
     storage.set("numbers", numbers);
@@ -1023,7 +1026,7 @@ export default {
 
     // Forget videos that left every playlist, and channels left with none, so storage stays bounded,
     // but not the titles rex may still have: they must still play as they were checked.
-    const has = inRex(ready.map(([id]) => id), ctx.last_sync, noted);
+    const has = inRex(ctx, ready.map(([id]) => id), noted);
     const kept = new Set([...places.keys(), ...has]);
     for (const id of stored) {
       if (!kept.has(id)) storage.delete(`v:${id}`);

@@ -77,13 +77,14 @@ test("titles rex keeps when every source is turned off still play as they were c
   const site = await rig(t);
   const [item] = await site.sync([A]);
   assert.match(item.path, /\.m3u8$/);
-  for (let sync = 0; sync < 2; sync += 1) assert.deepEqual(await site.sync(null), []);
+  for (let sync = 0; sync < 2; sync += 1) assert.deepEqual(await site.sync(null, 1080, 100 + sync), []);
   const opened = await youtube.open(item.id);
   assert.ok(opened.playlist, "a title known as a 1080p pair plays its 360p file");
   // Turned on again, the numbers go on from where they were.
-  assert.deepEqual(episodes(await site.sync([A, B])), [[`yt-${A}`, 1], [`yt-${B}`, 2]]);
-  // What leaves a playlist that still lists something is forgotten.
-  await site.sync([B]);
+  assert.deepEqual(episodes(await site.sync([A, B], 1080, 102)), [[`yt-${A}`, 1], [`yt-${B}`, 2]]);
+  // What leaves a playlist that still lists something is forgotten once rex took that list.
+  await site.sync([B], 1080, 103);
+  await site.sync([B], 1080, 104);
   assert.equal(site.saved.has(`v:${A}`), false);
 });
 
@@ -141,6 +142,18 @@ test("titles rex kept when it refused a sync that drops most of them play as the
   await site.sync([C], 1080, 200);
   assert.deepEqual(storage.keys("v:"), [`v:${C}`]);
   assert.deepEqual(site.saved.get("known"), [C]);
+});
+
+test("refused syncs that list something else each time keep only the titles rex has", async (t) => {
+  const site = await rig(t);
+  const id = (n) => `n${String(n).padStart(10, "0")}`;
+  await site.sync([A, B, C], 360, null);
+  for (let n = 0; n < 6; n += 1) await site.sync([id(n)], 360, 100);
+  assert.deepEqual(storage.keys("v:").sort(), [A, B, C, id(5)].map((name) => `v:${name}`).sort());
+  // Updated in between: rex may have taken the last one before, so that one stays too.
+  await site.sync([id(6)], 360, null);
+  await site.sync([id(7)], 360, null);
+  assert.deepEqual(storage.keys("v:").sort(), [A, B, C, id(5), id(7)].map((name) => `v:${name}`).sort());
 });
 
 test("a video of a sync that stopped keeps its number to itself, also when its channel was not listed in between", async (t) => {

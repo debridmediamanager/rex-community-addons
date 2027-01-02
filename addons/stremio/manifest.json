@@ -3,7 +3,7 @@
   "id": "stremio",
   "name": "Stremio addons",
   "version": "1.4.3",
-  "host": "0.7",
+  "host": "0.8",
   "description": "Your Stremio addons' film and series catalogs, played from the streams your stream addons give, and optional subtitles from your subtitle addons for any title.",
   "hosts": ["*"],
   "config": [

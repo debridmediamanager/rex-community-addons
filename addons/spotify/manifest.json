@@ -4,7 +4,7 @@
   "name": "Spotify",
   "version": "2.0.1",
   "description": "Your Spotify library as music in Plex and Plexamp: liked songs, your playlists and saved albums, with Spotify's titles, albums and covers, and each playlist in Spotify's order. Sign in with a code at spotify.com/pair. The sound comes from YouTube, through the YouTube addon (needed, signed in): each song plays as its recording there, so now and then a version differs.",
-  "host": "0.5",
+  "host": "0.8",
   "sign_in": {"label": "Sign in to Spotify"},
   "requires": ["youtube"],
   "hosts": ["*.spotify.com", "*.googlevideo.com"],

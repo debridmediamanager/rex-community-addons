@@ -35,13 +35,13 @@ test("songs rex keeps when every source is turned off still play", async (t) => 
   const [song] = await spotify.items(on);
   assert.equal(song.id, `sp-${SONG}`);
   // rex changes nothing for an empty list, sync after sync.
-  for (let sync = 0; sync < 2; sync += 1) assert.deepEqual(await spotify.items(off), []);
+  for (let sync = 0; sync < 2; sync += 1) assert.deepEqual(await spotify.items({ ...off, last_sync: 100 + sync }), []);
   assert.deepEqual(await spotify.open(song.id), { url: "https://r1.googlevideo.com/fJ9rUzIMcZQ" });
-  assert.deepEqual((await spotify.items(on)).map((item) => item.id), [song.id]);
+  assert.deepEqual((await spotify.items({ ...on, last_sync: 102 })).map((item) => item.id), [song.id]);
   // What leaves a library that still lists something is forgotten, also after such a sync.
   saved.set("known", [...saved.get("known"), "gone"]);
   saved.set("m:gone", { none: true });
-  await spotify.items(on);
+  await spotify.items({ ...on, last_sync: 103 });
   assert.equal(saved.has("m:gone"), false);
 });
 

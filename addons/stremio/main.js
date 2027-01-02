@@ -734,20 +734,20 @@ async function checkStreams(manifests, info) {
 }
 
 /**
- * The ids of the titles rex may still have: of the last list it took, and of every one sent since
- * that it may have refused, as it does when more than half its titles would leave. `listed` is what
- * goes to it now, `before` what it had when nothing was noted yet. rex took the last list when
- * `last_sync` moved on since it was sent; null (never synced, or just updated) says nothing, and an
- * empty list changes nothing in rex. rex-addons before 0.8 gives no `last_sync`: there only the last
- * list counts, and only while nothing is listed.
+ * The ids of the titles rex may still have: of the last list it took, and of a later one it may
+ * have taken. `listed` is what goes to it now, `before` what it had when nothing was noted yet.
+ * rex took the last list when `last_sync` moved on since it was sent. The same `last_sync` says it
+ * didn't, as when more than half its titles would leave, and that list is forgotten, so any number
+ * of refused ones takes no more room. An update of the addon puts `last_sync` back to null: what
+ * went before it may have been taken or not. An empty list changes nothing in rex.
  */
-function inRex(listed, last_sync, before) {
-  const { rex, next, since } = storage.get("sent") ?? { rex: before };
-  const told = last_sync !== undefined;
-  const taken = !told || (since !== undefined && last_sync !== null && last_sync !== since);
-  const has = !next ? rex : taken ? next : [...new Set([...rex, ...next])];
-  storage.set("sent", listed.length ? { rex: has, next: listed, since: last_sync } : { rex: has });
-  return told || !listed.length ? has : [];
+function inRex(ctx, listed, before) {
+  const { rex, next, since, version } = storage.get("sent") ?? { rex: before };
+  const now = ctx.last_sync ?? null, mine = ctx.addon?.version;
+  const updated = now === null && (since !== null || version !== mine);
+  const has = !next || (now === since && !updated) ? rex : updated ? [...new Set([...rex, ...next])] : next;
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: now, version: mine } : { rex: has });
+  return has;
 }
 
 /** @type {Addon} */
@@ -871,7 +871,7 @@ export default {
     // rex refuses a sync that would remove most of its titles and keeps them: those it may still
     // have, and those of a list that came back empty, must still play.
     const before = storage.get("info") ?? {};
-    const has = new Set(inRex(Object.keys(info), ctx.last_sync, Object.keys(before)));
+    const has = new Set(inRex(ctx, Object.keys(info), Object.keys(before)));
     for (const [id, entry] of Object.entries(before)) {
       if (Object.hasOwn(info, id)) continue;
       if (has.has(id) || empty.some(({ name }) => id.startsWith(`st-${name}-`))) info[id] = entry;
