@@ -217,11 +217,16 @@ export default {
       throw new Error("Latest episodes per podcast must be a whole number between 1 and 200");
     }
 
-    const feeds = new Set(config.feeds.map((link) => {
+    const warnings = [];
+    const feeds = new Set();
+    for (const [index, link] of config.feeds.entries()) {
+      if (!link.trim()) continue;
       const url = webUrl(link);
-      if (!url) throw new Error("Use an HTTP or HTTPS link to a public podcast RSS feed");
-      return `${url.origin}${url.pathname}${url.search}`;
-    }));
+      if (url) feeds.add(`${url.origin}${url.pathname}${url.search}`);
+      // Named by its place: a private feed's link can hold a password or a key.
+      else warnings.push(`Podcast RSS feed link ${index + 1} is not an HTTP or HTTPS link to a public feed; left out`);
+    }
+    for (const line of warnings) console.warn(line);
     // Each feed's titles as last read, so one feed that fails keeps its episodes rather than
     // failing every podcast. Episode notes are left out of the copy (an absent field changes
     // nothing in rex), which keeps it small.
@@ -229,7 +234,7 @@ export default {
     const keep = {};
     const links = {};
     const items = [];
-    const warnings = [];
+    let failed = false;
     for (const url of feeds) {
       const key = hash("sha256", url);
       let got;
@@ -240,6 +245,7 @@ export default {
           links: got.links,
         };
       } catch (error) {
+        failed = true;
         const old = kept[key];
         const line = old
           ? `${error.message}; its ${old.items.length} episodes are kept from the last sync`
@@ -265,9 +271,10 @@ export default {
       current: links,
       previous: previous?.since === last_sync ? previous?.previous : previous?.current,
     });
-    // rex-addons 0.10 shows the warnings in the app and syncs again in an hour; an older one
-    // takes the items and ignores the rest.
-    return warnings.length ? { items, warnings, sync_again_in: 3600 } : items;
+    // rex-addons 0.10 shows the warnings in the app, and syncs again in an hour when a feed failed;
+    // an older one takes the items and ignores the rest.
+    if (failed) return { items, warnings, sync_again_in: 3600 };
+    return warnings.length ? { items, warnings } : items;
   },
 
   open(id) {
