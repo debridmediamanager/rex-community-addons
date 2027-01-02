@@ -144,16 +144,20 @@ test("titles rex kept when it refused a sync that drops most of them play as the
   assert.deepEqual(site.saved.get("known"), [C]);
 });
 
-test("refused syncs that list something else each time keep only the titles rex has", async (t) => {
+test("titles of refused syncs, which rex added, stay until it takes a list", async (t) => {
   const site = await rig(t);
   const id = (n) => `n${String(n).padStart(10, "0")}`;
+  const kept = () => storage.keys("v:").map((key) => key.slice(2)).sort();
   await site.sync([A, B, C], 360, null);
-  for (let n = 0; n < 6; n += 1) await site.sync([id(n)], 360, 100);
-  assert.deepEqual(storage.keys("v:").sort(), [A, B, C, id(5)].map((name) => `v:${name}`).sort());
-  // Updated in between: rex may have taken the last one before, so that one stays too.
-  await site.sync([id(6)], 360, null);
-  await site.sync([id(7)], 360, null);
-  assert.deepEqual(storage.keys("v:").sort(), [A, B, C, id(5), id(7)].map((name) => `v:${name}`).sort());
+  // rex adds what each names before it refuses to remove the others.
+  for (let n = 0; n < 3; n += 1) await site.sync([id(n)], 360, 100);
+  assert.deepEqual(kept(), [A, B, C, id(0), id(1), id(2)].sort());
+  // Installed again in between, which puts last_sync back to null: nothing is known, so all stay.
+  for (let n = 3; n < 5; n += 1) await site.sync([id(n)], 360, null);
+  assert.deepEqual(kept(), [A, B, C, ...[0, 1, 2, 3, 4].map(id)].sort());
+  for (const name of kept()) assert.ok((await youtube.open(`yt-${name}`)).url, name);
+  await site.sync([id(4)], 360, 200);
+  assert.deepEqual(kept(), [id(4)]);
 });
 
 test("a video of a sync that stopped keeps its number to itself, also when its channel was not listed in between", async (t) => {
@@ -189,9 +193,17 @@ test("two videos an older version gave one number get one each, and keep them", 
   assert.equal((await site.sync([A, B, C], 360, 300))[2].episode, 3);
 });
 
-test("a malformed entry among YouTube's formats leaves the video its 360p file", async (t) => {
+test("a malformed entry among YouTube's formats is passed over, also for the other addons", async (t) => {
   const site = await rig(t);
   site.change = (answer) => answer.streamingData.adaptiveFormats.unshift(null);
+  const [item] = await site.sync([A]);
+  assert.match(item?.path ?? "left out", /\.m3u8$/);
+  assert.ok((await youtube.playVideo(A, { quality: "best" }, { config: { max_height: 1080 } })).playlist);
+});
+
+test("formats that are no list leave the video its 360p file", async (t) => {
+  const site = await rig(t);
+  site.change = (answer) => { answer.streamingData.adaptiveFormats = {}; };
   const [item] = await site.sync([A]);
   assert.match(item?.path ?? "left out", /\.mp4$/);
   // Checked again a day later, as any better picture that failed.

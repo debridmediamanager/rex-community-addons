@@ -334,19 +334,20 @@ function settings(config) {
 }
 
 /**
- * The ids of the titles rex may still have: of the last list it took, and of a later one it may
- * have taken. `listed` is what goes to it now, `before` what it had when nothing was noted yet.
- * rex took the last list when `last_sync` moved on since it was sent. The same `last_sync` says it
- * didn't, as when more than half its titles would leave, and that list is forgotten, so any number
- * of refused ones takes no more room. An update of the addon puts `last_sync` back to null: what
- * went before it may have been taken or not. An empty list changes nothing in rex.
+ * The ids of the titles rex may still have: of the last list it took, and of every one sent since.
+ * `listed` is what goes to it now, `before` what it had when nothing was noted yet. rex took the
+ * last list when `last_sync` moved on since it was sent. Otherwise it may have refused it, as when
+ * more than half its titles would leave: it adds the new ones first and removes none, so what these
+ * lists named stays until it takes one, and that is no more than rex has itself. null (never
+ * synced, or the addon was updated or installed again) says nothing either way. An empty list
+ * changes nothing in rex.
  */
 function inRex(ctx, listed, before) {
-  const { rex, next, since, version } = storage.get("sent") ?? { rex: before };
-  const now = ctx.last_sync ?? null, mine = ctx.addon?.version;
-  const updated = now === null && (since !== null || version !== mine);
-  const has = !next || (now === since && !updated) ? rex : updated ? [...new Set([...rex, ...next])] : next;
-  storage.set("sent", listed.length ? { rex: has, next: listed, since: now, version: mine } : { rex: has });
+  const { rex, next = [], since } = storage.get("sent") ?? { rex: before };
+  const now = ctx.last_sync ?? null;
+  const taken = next.length > 0 && now !== null && now !== since;
+  const has = taken ? next : [...new Set([...rex, ...next])];
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: now } : { rex: has });
   return has;
 }
 

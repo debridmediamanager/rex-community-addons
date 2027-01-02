@@ -68,8 +68,14 @@ test("songs rex kept when it refused a sync that drops most of them still play; 
   await sync(200);
   site.liked = [SONG];
   await sync(300);
+  // Refused lists that name another song: rex adds it, so it plays too.
+  saved.set(`m:${ids[2]}`, saved.get(`m:${SONG}`)).set(`t:${ids[2]}`, saved.get(`t:${SONG}`));
+  site.liked = [ids[2]];
   await sync(300);
+  site.liked = [SONG];
+  for (let at = 0; at < 2; at += 1) await sync(300);
+  assert.equal(await plays(ids[2]), true);
   assert.equal(await plays(ids[1]), true);
   await sync(400);
-  assert.equal(await plays(ids[1]), false);
+  assert.deepEqual(await Promise.all(ids.map(plays)), [true, false, false]);
 });
