@@ -432,3 +432,26 @@ test("a stream whose answer names no parseable link is judged by its content typ
   const { items } = await iptv.items({ config: config(), last_sync: null });
   assert.equal(items.length, 1);
 });
+
+test("a Stremio channel whose streams need headers, or that has none, is left out with a warning", async (t) => {
+  const root = "https://example.net/configured";
+  const day = new Date().toISOString().slice(0, 10);
+  // The recorded channel three times under ids of their own. Only the first has a stream that plays.
+  const { manifest, response } = JSON.parse(await fixture("penguplay-channel-search.json"));
+  const [station] = response.metasDetailed;
+  const metasDetailed = ["sample", "headers", "empty"].map((id) => ({ ...station, id: `tv:${id}`, name: `NHK ${id}` }));
+  const stream = (id) => `${root}/stream/tv/tv%3A${id}.json`;
+  await rig(t, {
+    [`${root}/manifest.json`]: JSON.stringify(manifest),
+    [`${root}/catalog/tv/pp-live-channels/date=${day}.json`]: JSON.stringify({ metasDetailed }),
+    [`${root}/catalog/tv/pp-live-channels/date=${day}&skip=3.json`]: 404,
+    [stream("sample")]: JSON.stringify({ streams: [{ url: DAS_ERSTE }] }),
+    [stream("headers")]: JSON.stringify({ streams: [{ url: HR, behaviorHints: { proxyHeaders: { request: { Referer: "https://example.net/" } } } }] }),
+    [stream("empty")]: JSON.stringify({ streams: [] }),
+  });
+  storing();
+  probing();
+  const { items, warnings } = await iptv.items({ config: config({ playlist: "", live_addons: [`${root}/manifest.json`], live_catalogs: ["pp-live-channels"] }), last_sync: null });
+  assert.deepEqual(items.map((item) => item.name), ["NHK sample"]);
+  assert.deepEqual(warnings, ["NHK headers: its streams need request headers, which Live TV can't send", "NHK empty: the Stremio addon gave no stream link"]);
+});

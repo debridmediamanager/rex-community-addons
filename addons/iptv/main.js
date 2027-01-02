@@ -255,12 +255,17 @@ async function stremioChannels(link, limit, chosen, group, search) {
 async function channelLinks(channel) {
   if (channel.url) return [{ url: channel.url }];
   const { streams } = await stremioJson(`${channel.root}/stream/tv/${encodeURIComponent(channel.entry)}.json`);
-  return (streams ?? []).flatMap((stream) => {
+  const links = (streams ?? []).flatMap((stream) => {
     const url = webLink(stream.url);
     const headers = stream.behaviorHints?.proxyHeaders?.request ?? {};
     // A rewritten HLS playlist hands its child links to FFmpeg without private headers.
     return url && !Object.keys(headers).length ? [{ url }] : [];
   });
+  if (!links.length) {
+    throw new Error((streams ?? []).some((stream) => webLink(stream.url))
+      ? "its streams need request headers, which Live TV can't send" : "the Stremio addon gave no stream link");
+  }
+  return links;
 }
 
 function channelGroups(channels, owncast) {

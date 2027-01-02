@@ -39,7 +39,8 @@ Use **Channel group or tag** to filter on a Stremio catalog name or genre before
 channel limit. **Stremio channel name contains** filters by name before rex checks the streams.
 When one playlist or Stremio manifest can't be read, its channels from the last sync stay in Live
 TV, a warning names it by its setting and server, and the addon tries again in an hour. A channel
-whose backup stream played is not reported. A catalog's channel logo given as a relative path is
+whose backup stream played is not reported. One left out because its Stremio streams need request
+headers, or because it has none, is. A catalog's channel logo given as a relative path is
 left out, so it never resolves against a manifest link that carries a token.
 
 <img src="../../docs/images/iptv-sports.png" width="640" alt="IPTV sports guide mapping TSN 1 to channel 500 and following the English Premier League">
