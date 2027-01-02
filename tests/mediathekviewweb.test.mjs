@@ -272,3 +272,36 @@ test("numbers of episodes long gone are bounded, and never given again", async (
   assert.deepEqual([Object.keys(gone.numbers).length, Math.min(...Object.values(gone.numbers)), gone.last], [5000, 10001, 15000]);
   assert.equal(Object.keys(state.get(`numbers:mediathek:${key}:2026`).numbers).length, 15002);
 });
+
+test("an episode absent while the addon updates from 1.0 has its old number when it returns", async (t) => {
+  const state = memory();
+  const list = JSON.parse(await fixture("zdf-terra-x-2026-12-06.json")).result.results;
+  const id = (title) => `mv-${hash("sha256", list.find((entry) => entry.title.startsWith(title)).id)}`;
+  const key = hash("sha256", "ZDF\nTerra X");
+  // What 1.0 kept: a number per episode and the highest of the season.
+  state.set(`episode:${id("Everest Dark")}`, 3);
+  state.set(`episode:${id("Kann Geothermie")}`, 4);
+  state.set(`counter:${key}:2026`, 10);
+  const answer = await answering(t, "zdf-terra-x-2026-12-06.json", (entry) => entry.title.startsWith("Everest Dark"));
+  const config = { shows: ["ZDF: Terra X"], count: 6 };
+  const number = (items, title) => items.find((item) => item.display.title.startsWith(title))?.episode;
+  for (let sync = 1; sync < 3; sync += 1) {
+    const items = await addon.items({ config, last_sync: sync });
+    assert.equal(number(items, "Kann Geothermie"), 4);
+    assert.ok(items.every((item) => item.episode === 4 || item.episode > 10));
+  }
+  answer.drop = () => false;
+  const items = await addon.items({ config, last_sync: 3 });
+  assert.equal(number(items, "Everest Dark"), 3);
+  assert.equal(new Set(items.map((item) => item.episode)).size, items.length);
+  assert.ok(![...state.keys()].some((name) => name.startsWith("episode:") || name === "numbers:old"));
+});
+
+test("numbers 1.0 gave are bounded too", async (t) => {
+  const state = memory();
+  await answering(t, "zdf-terra-x-2026-12-06.json");
+  for (let at = 1; at <= 20500; at += 1) state.set(`episode:mv-old${at}`, at);
+  await addon.items({ config: { shows: ["ZDF: Terra X"], count: 2 }, last_sync: 1 });
+  const { numbers } = state.get("numbers:old");
+  assert.deepEqual([Object.keys(numbers).length, Math.min(...Object.values(numbers))], [20000, 501]);
+});
