@@ -441,21 +441,21 @@ export default {
     }
     console.log(`${items.length} matched, ${unmatched} not on YouTube (looked for again after a week), ${waiting} waiting; ${looked} looked for this sync`);
 
-    // Forget what left the library, so storage stays bounded.
-    const albumsKept = new Set(albums), playlistsKept = new Set(listed.map((playlist) => playlist.id));
-    for (const id of storage.get("known") ?? []) {
-      if (!places.has(id)) ["t", "m"].forEach((kind) => storage.delete(`${kind}:${id}`));
-    }
-    for (const id of storage.get("albums") ?? []) if (!albumsKept.has(id)) storage.delete(`al:${id}`);
-    for (const id of storage.get("playlists") ?? []) if (!playlistsKept.has(id)) storage.delete(`pl:${id}`);
-    const artists = new Set([...places.keys()].map((id) => storage.get(`t:${id}`)?.album?.artist_gid).filter(Boolean));
-    for (const artist of storage.get("artists") ?? []) if (!artists.has(artist)) storage.delete(`ar:${artist}`);
+    // Forget what left the library, so storage stays bounded. Not when nothing is listed, as with
+    // every source off: rex then keeps the songs it has, and they must still play.
+    const remember = (name, now, kinds) => {
+      const before = storage.get(name) ?? [];
+      const kept = new Set(items.length ? now : [...before, ...now]);
+      for (const id of before) if (!kept.has(id)) kinds.forEach((kind) => storage.delete(`${kind}:${id}`));
+      storage.set(name, [...kept]);
+    };
+    const artists = [...places.keys()].map((id) => storage.get(`t:${id}`)?.album?.artist_gid).filter(Boolean);
+    remember("known", [...places.keys()], ["t", "m"]);
+    remember("albums", albums, ["al"]);
+    remember("playlists", listed.map((playlist) => playlist.id), ["pl"]);
+    remember("artists", artists, ["ar"]);
     // The lists as read, in Spotify's order (what a test compares rex's playlists with).
     storage.set("lists", lists.map((list) => ({ title: list.title, tracks: list.tracks })));
-    storage.set("known", [...places.keys()]);
-    storage.set("albums", [...albumsKept]);
-    storage.set("playlists", [...playlistsKept]);
-    storage.set("artists", [...artists]);
     return items;
   },
 
