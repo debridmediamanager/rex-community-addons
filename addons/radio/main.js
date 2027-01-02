@@ -93,6 +93,8 @@ const source = (stream) => (stream.playlist ? { playlist: stream.playlist } : st
 const same = (a, b) => a?.url === b.url && a?.playlist === b.playlist;
 // Stored stations: raised when what a probe is made of changes, so each station is probed again.
 const PLAYBACK = "playback:2";
+// How many stations the search no longer finds keep their number.
+const KEPT_NUMBERS = 1000;
 
 async function stations(query) {
   for (const host of SERVERS) {
@@ -189,9 +191,12 @@ export default {
       const more = warnings.length > 3 ? ` (and ${warnings.length - 3} more)` : "";
       throw new Error(`No playable audio-only HLS radio stations matched your settings${shown ? `: ${shown}${more}` : ""}`);
     }
-    // Numbers of stations the search no longer reaches are forgotten; last_number keeps them from
-    // being given to another station.
-    storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([station]) => reached.has(station))));
+    // A station the search misses has its number again when it comes back. Past KEPT_NUMBERS the
+    // oldest are forgotten; last_number keeps them from being given to another station.
+    const order = ([, number]) => Number(number.slice("900.".length));
+    const missed = Object.entries(numbers).filter(([station]) => !reached.has(station)).sort((a, b) => order(b) - order(a));
+    for (const [station] of missed.slice(KEPT_NUMBERS)) delete numbers[station];
+    storage.set("numbers", numbers);
     storage.set("last_number", next);
     storage.set(PLAYBACK, { since: last_sync, current, previous: prior?.since === last_sync ? prior?.previous : prior?.current });
     storage.delete("playback");

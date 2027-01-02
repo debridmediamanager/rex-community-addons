@@ -99,18 +99,36 @@ test("a station whose probe fails keeps the reason in its warning", async (t) =>
   assert.ok(warnings.some((line) => /HR Info.*403 Forbidden/.test(line)), warnings.join("\n"));
 });
 
-test("a station the search no longer finds loses its number; the others keep theirs", async (t) => {
+// Changed deliberately (2027-01-02): a station one search missed lost its number, and came back
+// under another. It keeps it now, for the last 1,000 such stations.
+test("a station the search misses once has its old number back; the others keep theirs", async (t) => {
   await rig(t);
   const state = storing();
   probing();
-  const first = await radio.items({ config: { count: 10 }, last_sync: null });
-  const before = Object.fromEntries(first.items.map((item) => [item.id, item.channel.number]));
+  const numbers = ({ items }) => Object.fromEntries(items.map((item) => [item.id, item.channel.number]));
+  const before = numbers(await radio.items({ config: { count: 10 }, last_sync: null }));
   t.mock.restoreAll();
   await rig(t, { without: [HR_INFO] });
-  const second = await radio.items({ config: { count: 10 }, last_sync: 1796574258 });
-  for (const item of second.items) assert.equal(item.channel.number, before[item.id]);
-  assert.equal(state.get("numbers")[HR_INFO], undefined);
-  assert.deepEqual(Object.keys(state.get("numbers")).sort(), second.items.map((item) => item.id).sort());
+  const { [HR_INFO]: missed, ...others } = before;
+  assert.ok(missed);
+  assert.deepEqual(numbers(await radio.items({ config: { count: 10 }, last_sync: 1796574258 })), others);
+  t.mock.restoreAll();
+  await rig(t);
+  assert.deepEqual(numbers(await radio.items({ config: { count: 10 }, last_sync: 1796574259 })), before);
+  assert.equal(state.get("last_number"), 5);
+});
+
+test("numbers of stations the search no longer finds are bounded, the oldest forgotten first", async (t) => {
+  await rig(t);
+  const state = storing();
+  probing();
+  state.set("numbers", Object.fromEntries(Array.from({ length: 1200 }, (_, at) => [`gone-${at + 1}`, `900.${at + 1}`])));
+  state.set("last_number", 1200);
+  const { items } = await radio.items({ config: { count: 10 }, last_sync: 1 });
+  assert.equal(items[0].channel.number, "900.1201");
+  const kept = state.get("numbers");
+  assert.equal(Object.keys(kept).filter((id) => id.startsWith("gone-")).length, 1000);
+  assert.ok(!kept["gone-200"] && kept["gone-201"]);
 });
 
 test("open() cuts the master afresh, for variant links that changed since the sync", async (t) => {
