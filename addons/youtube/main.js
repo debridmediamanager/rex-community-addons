@@ -624,9 +624,12 @@ async function serves(url) {
  * outdated player script. */
 async function playable(id, answer, script, most) {
   const transform = transformer(script.code);
-  const chosen = most > 360 ? pair(answer, most) : null;
+  let better = false;
   if (most > 360) {
     try {
+      better = true;
+      const chosen = pair(answer, most);
+      better = Boolean(chosen);
       if (!chosen) throw new Error(`no H.264 picture up to ${most} lines with AAC sound`);
       const probe = await ffprobe(await presentation(chosen, transform));
       // FFmpeg's HLS reader guesses the rates from the first segments; YouTube says them.
@@ -643,7 +646,7 @@ async function playable(id, answer, script, most) {
   if (!file) throw new Error("YouTube offered no 360p file");
   const url = link(file, transform);
   if (!(await serves(url))) return null;
-  return { kind: "mp4", height: file.height, date: dated(file), probe: await ffprobe(url), better: Boolean(chosen) };
+  return { kind: "mp4", height: file.height, date: dated(file), probe: await ffprobe(url), better };
 }
 
 // ---------------------------------------------------------------- songs, for other addons

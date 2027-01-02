@@ -129,3 +129,14 @@ test("a 360p file an older version kept without saying why is checked once more,
   assert.deepEqual(site.asked, [B, A]);
   assert.match(items[0].path, /\.m3u8$/);
 });
+
+test("a malformed entry among YouTube's formats leaves the video its 360p file", async (t) => {
+  const site = await rig(t);
+  site.change = (answer) => answer.streamingData.adaptiveFormats.unshift(null);
+  const [item] = await site.sync([A]);
+  assert.match(item?.path ?? "left out", /\.mp4$/);
+  // Checked again a day later, as any better picture that failed.
+  site.change = () => {};
+  site.now += 25 * HOUR;
+  assert.match((await site.sync([A]))[0].path, /\.m3u8$/);
+});
