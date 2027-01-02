@@ -1,5 +1,8 @@
 const YOUTUBE_UPDATE = "Update the YouTube addon to 1.3.0 or newer: Sports Highlights lists playlists and plays videos through it";
 
+// What rex-addons says when the YouTube addon is missing, disabled or signed out.
+const UNREACHABLE = /^(the addon youtube is not installed|.+ is disabled: enable it first|sign in to )/;
+
 // What the YouTube addon throws for a function an older version lacks, said as what to do.
 async function youtube(name, ...args) {
   try {
@@ -31,7 +34,8 @@ async function probeBest(entries) {
         const { format, streams } = await ffprobe(answer.url ?? answer, answer.headers ? { headers: answer.headers } : undefined);
         probes[id] = { format, streams };
       } catch (error) {
-        if (error.message === YOUTUBE_UPDATE) throw error;
+        // Not about this video, and the same for every one: the sync fails with it, and rex keeps what it has.
+        if (error.message === YOUTUBE_UPDATE || UNREACHABLE.test(error.message)) throw error;
         console.warn(`${id}: ${error.message}`);
       }
     }

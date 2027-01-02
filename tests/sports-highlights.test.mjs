@@ -55,3 +55,8 @@ test("a highlight plays the best picture once probed so; one probed by rex-addon
   assert.equal(probed.length, 1);
   assert.deepEqual(again.map((item) => item.media_info?.format.format_name), ["hls", "hls"]);
 });
+
+test("a YouTube sign-out in the middle of a sync fails it with the reason, so rex keeps the highlights", async (t) => {
+  rig(t, (id, name) => { if (name === "playlistVideos") return PLAYLIST; throw new Error("sign in to YouTube first"); });
+  await assert.rejects(() => sports.items({ config }), { message: "sign in to YouTube first" });
+});
