@@ -115,7 +115,7 @@ export default {
       // its own, so it is left out, and the warnings say so.
       const others = (item.MediaSources ?? []).filter((version) => version !== media && ITEM_ID.test(version.Id ?? "") && version.Protocol === "File");
       if (!ids && others.length) {
-        const line = `${item.Name}: ${others.length} other version${others.length === 1 ? "" : "s"} left out, as Jellyfin has no TMDB or IMDb id for it`;
+        const line = `${item.Name}: ${others.length} other version${others.length === 1 ? "" : "s"} left out, as Jellyfin has no TMDB, TVDB or IMDb id for it`;
         console.warn(line);
         warnings.push(line);
       }

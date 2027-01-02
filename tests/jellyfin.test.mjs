@@ -153,5 +153,5 @@ test("Jellyfin says which versions it left out for lacking ids", async (t) => {
     warnings.push(...(page.warnings ?? []));
     cursor = page.next;
   } while (cursor);
-  assert.deepEqual(warnings, ["Zzqx Family Picnic (2011): 1 other version left out, as Jellyfin has no TMDB or IMDb id for it"]);
+  assert.deepEqual(warnings, ["Zzqx Family Picnic (2011): 1 other version left out, as Jellyfin has no TMDB, TVDB or IMDb id for it"]);
 });
