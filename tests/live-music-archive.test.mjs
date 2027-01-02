@@ -83,3 +83,26 @@ test("a concert the Archive no longer has is left out with a warning, and the ot
   assert.equal(answer.warnings.length, 1);
   assert.match(answer.warnings[0], /gd1977-05-08\.doesnotexist.*left out/);
 });
+
+test("an entry that is no concert link is left out with a warning, and the others stay", async (t) => {
+  memory();
+  const id = "gd1979-11-08.180070.aud.stiegler.matthes.carbonetta.sirmick.flac1644";
+  await archive(t, { [id]: "archive-capital-centre.json" });
+  const answer = await addon.items({ config: { artists: [], concerts: ["https://example.com/details/gd77", "", id], count: 1 } });
+  assert.deepEqual(answer.items.map((item) => item.display.title), ["New Minglewood Blues", "Stagger Lee"]);
+  assert.equal(answer.warnings.length, 1);
+  assert.match(answer.warnings[0], /example\.com\/details\/gd77: .*left out/);
+});
+
+test("an artist the Archive has no concert of is named when something else is listed", async (t) => {
+  memory();
+  const id = "gd1979-11-08.180070.aud.stiegler.matthes.carbonetta.sirmick.flac1644";
+  // The Archive's search also gives creators that only contain the words: here none is the name asked for.
+  await archive(t, { [id]: "archive-capital-centre.json" });
+  const config = { artists: ["Billy String"], concerts: [id], count: 1 };
+  const answer = await addon.items({ config });
+  assert.equal(answer.items.length, 2);
+  assert.equal(answer.warnings.length, 1);
+  assert.match(answer.warnings[0], /^Billy String: /);
+  await assert.rejects(() => addon.items({ config: { ...config, concerts: [] } }), /matching artist name/);
+});

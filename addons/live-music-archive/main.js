@@ -90,11 +90,19 @@ export default {
   async items({ config }) {
     const limit = config.count;
     if (!Number.isInteger(limit) || limit < 1 || limit > 25) throw new Error("Latest concerts per artist must be between 1 and 25");
-    const pasted = new Set(config.concerts.map(concertId));
     const artists = new Set(config.artists.map((entry) => entry.trim()).filter(Boolean));
     const chosen = new Map();
     const warnings = [];
+    const unmatched = [];
     const kept = new Set();
+    const pasted = new Set();
+    for (const entry of config.concerts.filter((input) => input.trim())) {
+      try {
+        pasted.add(concertId(entry));
+      } catch (error) {
+        warnings.push(`${entry.trim()}: ${error.message}; left out`);
+      }
+    }
     for (const id of pasted) {
       const found = await concert(id);
       if (found.missing) warnings.push(`${found.missing}, left out`);
@@ -125,10 +133,12 @@ export default {
           break;
         }
       }
+      if (!count) unmatched.push(`${artist}: the Live Music Archive has no concert with audio under this artist name`);
     }
     for (const key of storage.keys("show:")) if (!kept.has(key)) storage.delete(key);
-    for (const line of warnings) console.warn(line);
     if (!chosen.size && !warnings.length) throw new Error("Enter a Live Music Archive concert link or a matching artist name");
+    warnings.push(...unmatched);
+    for (const line of warnings) console.warn(line);
 
     const items = [];
     for (const [id, { metadata, tracks }] of chosen) {
