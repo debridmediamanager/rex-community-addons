@@ -99,19 +99,17 @@ test("episodes are numbered in the order they aired; a larger count's older ones
   assert.deepEqual(older.map((item) => item.episode), older.map((_, index) => 4 + index));
 });
 
-test("numbers of shows no longer followed are forgotten", async (t) => {
+// Changed deliberately (2027-01-02): numbers of a show no longer followed were forgotten, so one
+// followed again was numbered anew. They are kept now, within a bound (below).
+test("a show followed again has the numbers it had, and nothing older versions kept is left over", async (t) => {
   const state = memory();
   await catalogue(t, { tagesschau: "ard-tagesschau.json", "Terra X": "zdf-terra-x.json" });
-  await addon.items({ config: { shows: ["ARD: tagesschau"], count: 5 }, last_sync: null });
-  const items = await addon.items({ config: { shows: ["ZDF: Terra X"], count: 3 }, last_sync: 1 });
-  const ids = new Set(items.map((item) => item.id));
-  const releases = new Set(items.map((item) => item.release));
-  for (const key of state.keys()) {
-    if (key.startsWith("episode:")) assert.ok(ids.has(key.slice(8)), `${key} is left over`);
-    if (key.startsWith("numbers:")) assert.ok(releases.has(key.slice(8)), `${key} is left over`);
-    assert.ok(!key.startsWith("season:"), `${key} is left over`);
-    assert.ok(!key.startsWith("counter:") || items.some((item) => key.startsWith(`counter:${item.name}:`)), `${key} is left over`);
-  }
+  const first = await addon.items({ config: { shows: ["ARD: tagesschau"], count: 8 }, last_sync: null });
+  await addon.items({ config: { shows: ["ZDF: Terra X"], count: 3 }, last_sync: 1 });
+  for (const key of state.keys()) assert.doesNotMatch(key, /^(episode|season|counter):/);
+  const again = await addon.items({ config: { shows: ["ARD: tagesschau"], count: 3 }, last_sync: 2 });
+  const before = new Map(first.map((item) => [item.id, item.episode]));
+  assert.deepEqual(again.map((item) => item.episode), again.map((item) => before.get(item.id)));
 });
 
 test("a follow prefers the show of exactly that name over others whose names contain it", async (t) => {
@@ -215,4 +213,62 @@ test("an update keeps the numbers version 1.1 gave", async (t) => {
   assert.equal(number("Das Leben der Eisberge (Audiodeskription)"), undefined);
   assert.equal(number("So erdbebensicher haben die Inka gebaut"), 6);
   assert.equal(number("Kann Geothermie das Klima retten?"), 7);
+});
+
+test("an episode that drops out and returns has its old number", async (t) => {
+  memory();
+  const answer = await answering(t, "zdf-terra-x-2026-12-06.json");
+  const config = { shows: ["ZDF: Terra X"], count: 6 };
+  const everest = (items) => items.find((item) => item.display.title.startsWith("Everest Dark"));
+  const before = everest(await addon.items({ config, last_sync: null })).episode;
+  answer.drop = (entry) => entry.title.startsWith("Everest Dark");
+  assert.equal(everest(await addon.items({ config, last_sync: 1 })), undefined);
+  answer.drop = () => false;
+  assert.equal(everest(await addon.items({ config, last_sync: 2 })).episode, before);
+});
+
+test("a season nothing is listed of for a while keeps its numbers and its counter", async (t) => {
+  memory();
+  const config = { shows: ["ZDF: Terra X"], count: 30 };
+  const in2026 = (entry) => entry.timestamp > Date.parse("2026-01-01T00:00:00Z") / 1000;
+  const iceberg = (entry) => entry.title.startsWith("Das Leben der Eisberge");
+  const answer = await answering(t, "zdf-terra-x-2026-12-06.json", iceberg);
+  const first = await addon.items({ config, last_sync: null });
+  const before = new Map(first.map((item) => [item.id, item.episode]));
+  const highest = Math.max(...first.filter((item) => item.season === 2026).map((item) => item.episode));
+  answer.drop = in2026;
+  assert.ok((await addon.items({ config, last_sync: 1 })).every((item) => item.season < 2026));
+  answer.drop = () => false;
+  const items = await addon.items({ config: { ...config, count: 3 }, last_sync: 2 });
+  assert.equal(items.length, 3);
+  for (const item of items) assert.equal(item.episode, before.get(item.id) ?? highest + 1, item.display.title);
+});
+
+test("a season absent while the addon updates from 1.1 keeps its counter", async (t) => {
+  const state = memory();
+  const list = JSON.parse(await fixture("zdf-terra-x-2026-12-06.json")).result.results;
+  const key = hash("sha256", "ZDF\nTerra X");
+  const trailer = list.find((entry) => entry.title === "Terra X Trailer");
+  state.set(`season:mediathek:${key}:2026`, { base: 9, aired: { [`mv-${hash("sha256", trailer.id)}`]: trailer.timestamp } });
+  const answer = await answering(t, "zdf-terra-x-2026-12-06.json", (entry) => entry.timestamp > Date.parse("2026-01-01T00:00:00Z") / 1000);
+  const config = { shows: ["ZDF: Terra X"], count: 1 };
+  await addon.items({ config, last_sync: 1 });
+  answer.drop = () => false;
+  const [item] = await addon.items({ config, last_sync: 2 });
+  assert.equal(item.episode, 11);
+});
+
+test("numbers of episodes long gone are bounded, and never given again", async (t) => {
+  const state = memory();
+  await answering(t, "zdf-terra-x-2026-12-06.json");
+  const old = Object.fromEntries(Array.from({ length: 15000 }, (_, at) => [`mv-old${at}`, at + 1]));
+  const key = hash("sha256", "ZDF\nTerra X");
+  state.set(`numbers:mediathek:${key}:2026`, { numbers: old, last: 15000, seen: 5 });
+  state.set("numbers:mediathek:gone:2024", { numbers: Object.fromEntries(Object.entries(old).map(([id, number]) => [`${id}x`, number])), last: 15000, seen: 1 });
+  const items = await addon.items({ config: { shows: ["ZDF: Terra X"], count: 2 }, last_sync: 1 });
+  assert.deepEqual(items.map((item) => item.episode).sort(), [15001, 15002]);
+  const gone = state.get("numbers:mediathek:gone:2024");
+  // The season listed longest ago gives way, its lowest numbers first, and its counter stays.
+  assert.deepEqual([Object.keys(gone.numbers).length, Math.min(...Object.values(gone.numbers)), gone.last], [5000, 10001, 15000]);
+  assert.equal(Object.keys(state.get(`numbers:mediathek:${key}:2026`).numbers).length, 15002);
 });

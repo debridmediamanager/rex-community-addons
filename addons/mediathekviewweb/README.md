@@ -7,8 +7,9 @@ broadcaster to narrow the match. When a broadcaster has a show of exactly the na
 that show is followed, not others whose names contain it (Terra X, not Terra Xplore). The addon
 streams the episodes that the broadcaster currently lists through MediathekViewWeb, in their best
 quality, dated in German time. Each year's episodes are numbered in the order they aired, and an
-episode keeps its number for good: one the broadcaster takes down takes its number with it, and an
-older one found later gets the next free number. A broadcast listed again with audio description,
+episode keeps its number for good: one the broadcaster takes down takes its number with it and has it
+again if it comes back (the addon remembers 20,000 such episodes), and an older one found later gets
+the next free number. A broadcast listed again with audio description,
 subtitles or sign language appears once. Trailers the broadcaster files under the show stay listed.
 Availability follows the broadcaster's window and region.
 

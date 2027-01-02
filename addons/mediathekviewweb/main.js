@@ -166,7 +166,7 @@ async function broadcasts(follow, count, known) {
  * The numbers a season's episodes already have, by id, and the highest it gave: version 1.2's
  * own, else what 1.1 showed (its air-order numbers from `base`), else 1.0's per-episode numbers.
  */
-function storedNumbers(release, episodes) {
+function storedNumbers(release, episodes = []) {
   const own = storage.get(`numbers:${release}`);
   if (own) return own;
   const numbers = {};
@@ -180,7 +180,7 @@ function storedNumbers(release, episodes) {
       if (Number.isInteger(number)) numbers[item.id] = number;
     }
   }
-  const counter = episodes.length ? storage.get(`counter:${episodes[0].name}:${episodes[0].season}`) : undefined;
+  const counter = storage.get(`counter:${release.slice("mediathek:".length)}`);
   const last = Math.max(0, ...Object.values(numbers), Number.isInteger(counter) ? counter : 0);
   return { numbers, last };
 }
@@ -197,8 +197,8 @@ function numberedIds() {
 /**
  * Numbers each episode once, for good: an episode keeps the number it was first given, and the
  * new ones of a sync take the next numbers of their season, in the order they aired. An episode
- * that leaves takes its number with it, so no other episode moves. A season keeps the highest
- * number it gave, so a number is never given twice.
+ * that leaves takes its number with it, so no other episode moves, and has it again when it comes
+ * back. A season keeps the highest number it gave, listed or not, so a number is never given twice.
  */
 function numberEpisodes(items, airedAt) {
   const seasons = new Map();
@@ -213,11 +213,33 @@ function numberEpisodes(items, airedAt) {
       .sort((a, b) => airedAt.get(a.id) - airedAt.get(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     for (const item of fresh) numbers[item.id] = ++last;
     for (const item of episodes) item.episode = numbers[item.id];
-    storage.set(`numbers:${release}`, { numbers: Object.fromEntries(episodes.map((item) => [item.id, item.episode])), last });
+    storage.set(`numbers:${release}`, { numbers, last, seen: Date.now() });
   }
-  // Forget seasons nothing returned names, and the numbers versions before 1.2 kept.
-  for (const key of storage.keys("numbers:")) if (!seasons.has(key.slice("numbers:".length))) storage.delete(key);
+  // Take over what versions before 1.2 kept of the seasons nothing was listed of.
+  for (const key of [...storage.keys("season:"), ...storage.keys("counter:")]) {
+    const release = key.startsWith("season:") ? key.slice("season:".length) : `mediathek:${key.slice("counter:".length)}`;
+    if (!storage.get(`numbers:${release}`)) storage.set(`numbers:${release}`, storedNumbers(release));
+  }
+  forgetNumbers(items);
   for (const key of [...storage.keys("season:"), ...storage.keys("episode:"), ...storage.keys("counter:")]) storage.delete(key);
+}
+
+// Numbers kept of episodes no longer listed, about 80 bytes each.
+const KEPT_NUMBERS = 20000;
+
+/** Past KEPT_NUMBERS, forgets the numbers of the seasons listed longest ago, lowest first. Each
+ * season's highest number stays, so a forgotten one is never given to another episode. */
+function forgetNumbers(items) {
+  const seasons = storage.keys("numbers:").map((key) => ({ key, ...storage.get(key) })).sort((a, b) => (a.seen ?? 0) - (b.seen ?? 0));
+  let over = seasons.reduce((sum, { numbers }) => sum + Object.keys(numbers).filter((id) => !items.has(id)).length, 0) - KEPT_NUMBERS;
+  for (const { key, ...season } of seasons) {
+    if (over <= 0) break;
+    const gone = Object.keys(season.numbers).filter((id) => !items.has(id))
+      .sort((a, b) => season.numbers[a] - season.numbers[b]).slice(0, over);
+    for (const id of gone) delete season.numbers[id];
+    over -= gone.length;
+    storage.set(key, season);
+  }
 }
 
 export default {
