@@ -6,7 +6,7 @@ const { default: spotify } = await import(process.env.REX_TEST_SPOTIFY_SOURCE ||
 // A liked song already looked up and matched, kept as the addon keeps it. Spotify's collection
 // answer is modelled on the fields the addon reads: no answer from an account is published.
 const SONG = "4u7EnebtmKWzUH433cf5Qv";
-function rig(t) {
+function rig(t, site = { liked: [SONG] }) {
   const saved = new Map(Object.entries({
     tokens: { access: "fixture", refresh: "fixture", expires_at: Date.now() + 3600_000, user: "someone" },
     spclient: { hosts: ["spclient.example"], at: 0, checked: Date.now() },
@@ -23,7 +23,7 @@ function rig(t) {
   } };
   t.mock.method(globalThis, "fetch", async (url) => {
     assert.equal(url, "https://spclient.example/collection/v2/paging");
-    return { ok: true, status: 200, headers: {}, json: async () => ({ items: [{ uri: `spotify:track:${SONG}`, added_at: 1 }] }) };
+    return { ok: true, status: 200, headers: {}, json: async () => ({ items: site.liked.map((id) => ({ uri: `spotify:track:${id}`, added_at: 1 })) }) };
   });
   return saved;
 }
@@ -43,4 +43,33 @@ test("songs rex keeps when every source is turned off still play", async (t) => 
   saved.set("m:gone", { none: true });
   await spotify.items(on);
   assert.equal(saved.has("m:gone"), false);
+});
+
+test("songs rex kept when it refused a sync that drops most of them still play; once rex agrees they are forgotten", async (t) => {
+  const ids = [SONG, "0000000000000000000001", "0000000000000000000002"];
+  const site = { liked: ids };
+  const saved = rig(t, site);
+  for (const id of ids.slice(1)) for (const kind of ["t", "m"]) saved.set(`${kind}:${id}`, saved.get(`${kind}:${SONG}`));
+  // As 2.0.0 left it: the songs it listed, and nothing about which sync rex took.
+  saved.set("known", ids);
+  const sync = (last_sync) => spotify.items({ config: { liked: true, playlists: false, albums: false }, last_sync });
+  const plays = (id) => spotify.open(`sp-${id}`).then(() => true, () => false);
+  site.liked = [SONG];
+  // The first sync after the update, refused, then refused again.
+  for (const last of [null, null]) assert.equal((await sync(last)).length, 1);
+  assert.deepEqual(await Promise.all(ids.map(plays)), [true, true, true]);
+  // rex took the last one: last_sync is a time now.
+  await sync(100);
+  assert.deepEqual(await Promise.all(ids.map(plays)), [true, false, false]);
+  assert.deepEqual(saved.get("known"), [SONG]);
+  // Refused, then listed again and taken, then one leaves and rex agrees.
+  saved.set(`m:${ids[1]}`, saved.get(`m:${SONG}`)).set(`t:${ids[1]}`, saved.get(`t:${SONG}`));
+  site.liked = ids.slice(0, 2);
+  await sync(200);
+  site.liked = [SONG];
+  await sync(300);
+  await sync(300);
+  assert.equal(await plays(ids[1]), true);
+  await sync(400);
+  assert.equal(await plays(ids[1]), false);
 });

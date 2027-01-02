@@ -333,6 +333,23 @@ function settings(config) {
   };
 }
 
+/**
+ * The ids of the titles rex may still have: of the last list it took, and of every one sent since
+ * that it may have refused, as it does when more than half its titles would leave. `listed` is what
+ * goes to it now, `before` what it had when nothing was noted yet. rex took the last list when
+ * `last_sync` moved on since it was sent; null (never synced, or just updated) says nothing, and an
+ * empty list changes nothing in rex. rex-addons before 0.8 gives no `last_sync`: there only the last
+ * list counts, and only while nothing is listed.
+ */
+function inRex(listed, last_sync, before) {
+  const { rex, next, since } = storage.get("sent") ?? { rex: before };
+  const told = last_sync !== undefined;
+  const taken = !told || (since !== undefined && last_sync !== null && last_sync !== since);
+  const has = !next ? rex : taken ? next : [...new Set([...rex, ...next])];
+  storage.set("sent", listed.length ? { rex: has, next: listed, since: last_sync } : { rex: has });
+  return told || !listed.length ? has : [];
+}
+
 /** @type {Addon} */
 export default {
   async items(ctx) {
@@ -374,6 +391,10 @@ export default {
     }
     for (const id of fromAlbums) if (!places.has(id)) places.set(id, {});
     console.log(`library: ${places.size} tracks (${lists.length} playlists with Liked Songs, ${albums.length} saved albums)`);
+
+    // Noted before anything is kept of them, so a sync that fails leaves nothing behind for good.
+    const noted = storage.get("known") ?? [];
+    storage.set("known", [...new Set([...noted, ...places.keys()])]);
 
     // Look for the new ones on YouTube, a bounded number a sync.
     let looked = 0, waiting = 0, stopped = null;
@@ -441,16 +462,17 @@ export default {
     }
     console.log(`${items.length} matched, ${unmatched} not on YouTube (looked for again after a week), ${waiting} waiting; ${looked} looked for this sync`);
 
-    // Forget what left the library, so storage stays bounded. Not when nothing is listed, as with
-    // every source off: rex then keeps the songs it has, and they must still play.
+    // Forget what left the library, so storage stays bounded, but not the songs rex may still
+    // have: they must still play.
+    const has = inRex(items.map((item) => item.id.slice("sp-".length)), ctx.last_sync, noted);
+    const known = [...new Set([...places.keys(), ...has])];
     const remember = (name, now, kinds) => {
-      const before = storage.get(name) ?? [];
-      const kept = new Set(items.length ? now : [...before, ...now]);
-      for (const id of before) if (!kept.has(id)) kinds.forEach((kind) => storage.delete(`${kind}:${id}`));
+      const kept = new Set(now);
+      for (const id of storage.get(name) ?? []) if (!kept.has(id)) kinds.forEach((kind) => storage.delete(`${kind}:${id}`));
       storage.set(name, [...kept]);
     };
-    const artists = [...places.keys()].map((id) => storage.get(`t:${id}`)?.album?.artist_gid).filter(Boolean);
-    remember("known", [...places.keys()], ["t", "m"]);
+    const artists = known.map((id) => storage.get(`t:${id}`)?.album?.artist_gid).filter(Boolean);
+    remember("known", known, ["t", "m"]);
     remember("albums", albums, ["al"]);
     remember("playlists", listed.map((playlist) => playlist.id), ["pl"]);
     remember("artists", artists, ["ar"]);
