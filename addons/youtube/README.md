@@ -28,7 +28,8 @@ Set **Highest quality** to 1080 (the default), 720, 480 or 360. At higher
 resolutions, rex uses [FFmpeg](https://github.com/debridmediamanager/rex/blob/main/docs/setup.md#transcoding)
 to join YouTube's separate H.264 video and AAC audio during playback without
 converting them. At 360p, or when that pair is unavailable, rex plays the
-360p MP4 directly. Changing the quality checks every video again in batches.
+360p MP4 directly. If YouTube offers a better picture but it fails the check, the addon
+tries again once a day, up to five times. Changing the quality checks every video again in batches.
 
 ## When videos appear
 

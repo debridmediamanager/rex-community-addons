@@ -52,6 +52,9 @@ const CHECK_PAUSE_MS = 1500;
 const LISTING_MS = 6 * 60 * 60 * 1000;
 // A video that could not be checked (private, removed, no file) is asked about again after this.
 const RETRY_MS = 24 * 60 * 60 * 1000;
+// A video whose better picture failed its check plays from its 360p file, and is checked again
+// after RETRY_MS, this many times at most.
+const PAIR_RETRIES = 5;
 // Which player script YouTube's TV app runs is looked up again after this.
 const PLAYER_MS = 60 * 60 * 1000;
 
@@ -616,13 +619,14 @@ async function serves(url) {
 }
 
 /** What a player answer plays from, probed: {kind: "pair", itags, ...} up to `most` lines, else
- * (or when anything on that way fails) {kind: "mp4", ...}, the 360p file; null when YouTube refuses
- * the file's link, as for an outdated player script. */
+ * (or when anything on that way fails) {kind: "mp4", ...}, the 360p file, with `better: true` when
+ * YouTube offers a pair that failed just now; null when YouTube refuses the file's link, as for an
+ * outdated player script. */
 async function playable(id, answer, script, most) {
   const transform = transformer(script.code);
+  const chosen = most > 360 ? pair(answer, most) : null;
   if (most > 360) {
     try {
-      const chosen = pair(answer, most);
       if (!chosen) throw new Error(`no H.264 picture up to ${most} lines with AAC sound`);
       const probe = await ffprobe(await presentation(chosen, transform));
       // FFmpeg's HLS reader guesses the rates from the first segments; YouTube says them.
@@ -639,7 +643,7 @@ async function playable(id, answer, script, most) {
   if (!file) throw new Error("YouTube offered no 360p file");
   const url = link(file, transform);
   if (!(await serves(url))) return null;
-  return { kind: "mp4", height: file.height, date: dated(file), probe: await ffprobe(url) };
+  return { kind: "mp4", height: file.height, date: dated(file), probe: await ffprobe(url), better: Boolean(chosen) };
 }
 
 // ---------------------------------------------------------------- songs, for other addons
@@ -912,15 +916,28 @@ export default {
     const until = Date.now() + CHECK_BUDGET_MS;
     let checks = 0, waiting = 0, halted = false;
     const sync = { looked: false };
+    // Whether a video checked at this quality has only its 360p file while a better pair failed;
+    // one 1.3.1 or older checked doesn't say why it has that file (no `retry`), so it is due once.
+    const failedPair = (known) => known.kind === "mp4" && known.quality > 360 && known.retry !== null && !(known.retry?.at > Date.now());
+    const due = [[], []];
     for (const [id, { video: listed }] of places) {
       const known = storage.get(`v:${id}`);
-      const skipped = storage.get(`skip:${id}`);
-      if (known?.quality === wanted.most || (skipped && skipped.until > Date.now())) continue;
+      const again = known?.quality === wanted.most;
+      if ((again && !failedPair(known)) || storage.get(`skip:${id}`)?.until > Date.now()) continue;
+      due[again ? 1 : 0].push([id, listed, again]);
+    }
+    // New videos first, then those to check once more.
+    for (const [id, listed, again] of due.flat()) {
+      const known = storage.get(`v:${id}`);
       if (checks >= CHECKS_PER_SYNC || Date.now() > until || halted) {
         waiting += 1;
         continue;
       }
       if (checks++) await sleep(CHECK_PAUSE_MS);
+      const left = again && known.retry ? known.retry.left - 1 : PAIR_RETRIES;
+      const retry = left > 0 ? { at: Date.now() + RETRY_MS, left } : null;
+      // Counted before the check, so one that fails in any way counts too.
+      if (again) storage.set(`v:${id}`, { ...known, retry });
       let checked;
       try {
         checked = await check(listed, wanted.most, sync);
@@ -942,9 +959,12 @@ export default {
         storage.set(`skip:${id}`, { until: Date.now() + RETRY_MS, why });
         continue;
       }
-      const video = checked.video;
+      const { better, ...video } = checked.video;
+      if (video.kind === "mp4") video.retry = better ? retry : null;
       // Episodes are numbered per channel in the order they arrive, so no number ever moves.
       video.episode = known?.episode ?? (numbers[video.channel_id] = (numbers[video.channel_id] ?? 0) + 1);
+      // Saved with the video: a sync that fails later must not give its number again.
+      storage.set("numbers", numbers);
       storage.set(`v:${id}`, video);
       storage.delete(`skip:${id}`);
     }
@@ -968,12 +988,16 @@ export default {
     }));
 
     // Forget videos that left every playlist, and channels left with none, so storage stays bounded.
-    for (const id of storage.get("known") ?? []) {
-      if (!places.has(id)) ["v", "skip"].forEach((kind) => storage.delete(`${kind}:${id}`));
+    // Not when nothing is listed, as with every source off: rex then keeps the titles it has, and
+    // they must still play as they were checked.
+    const before = storage.get("known") ?? [];
+    const kept = new Set(items.length ? places.keys() : [...before, ...places.keys()]);
+    for (const id of before) if (!kept.has(id)) ["v", "skip"].forEach((kind) => storage.delete(`${kind}:${id}`));
+    storage.set("known", [...kept]);
+    if (items.length) {
+      const channels = new Set(ready.map(([, video]) => video.channel_id));
+      storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([channel]) => channels.has(channel))));
     }
-    storage.set("known", [...places.keys()]);
-    const channels = new Set(ready.map(([, video]) => video.channel_id));
-    storage.set("numbers", Object.fromEntries(Object.entries(numbers).filter(([channel]) => channels.has(channel))));
     console.log(`${items.length} of ${places.size} videos are in rex`);
     return items;
   },
