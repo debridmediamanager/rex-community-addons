@@ -24,3 +24,41 @@ test("a sync without any provider key says to set one", async () => {
   assert.throws(() => finder.items({ config: {} }), { message: "Set a SubDL or SubSource API key first" });
   assert.deepEqual(finder.items({ config: { subsource_key: "set" } }), []);
 });
+
+test("a provider that fails beside one that answers is named in the log", async (t) => {
+  // SubDL's recorded refusal, and a SubSource answer in the shape its API documents.
+  const subdl = JSON.parse(await fixture("subdl-refused-key.json"));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    if (url.hostname === "api.subdl.com") return { ok: false, status: 403, json: async () => subdl };
+    const data = url.pathname.endsWith("/search") ? [{ movieId: 7, type: "movie", imdbId: "tt0032599" }] : [{ subtitleId: 428, releaseInfo: ["His Girl Friday"] }];
+    return { ok: true, status: 200, json: async () => ({ data }) };
+  });
+  const warn = t.mock.method(console, "warn", () => {});
+  const config = { subdl_key: "rexTestBogusKey123", subsource_key: "rexTestSS456" };
+  const found = await finder.subtitles({ type: "movie", imdb: "tt0032599", languages: ["en"] }, { config });
+  assert.deepEqual(found.map((one) => one.id), ["subsource:428"]);
+  const lines = warn.mock.calls.map(({ arguments: [line] }) => line);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^SubDL refused the API key \(HTTP 403\)/);
+  assert.doesNotMatch(lines[0], /rexTest/);
+});
+
+test("three-letter codes, bibliographic and terminology, find every language the providers have", async (t) => {
+  // ISO 639-2's codes (B, then T where they differ) and SubDL's own code for each language.
+  const codes = { EN: "eng", ES: "spa", DE: "ger deu", FR: "fre fra", IT: "ita", PT: "por", BR: "pob", JA: "jpn", KO: "kor",
+    ZH: "chi zho", AR: "ara", FA: "per fas", NL: "dut nld", PL: "pol", SV: "swe", RU: "rus", UK: "ukr", TR: "tur", ID: "ind",
+    VI: "vie", TH: "tha", HI: "hin", HE: "heb", CS: "cze ces", EL: "gre ell", RO: "rum ron", HU: "hun", DA: "dan", FI: "fin", NO: "nor nob" };
+  let asked;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    asked = new URL(url).searchParams.get("languages");
+    return { ok: true, status: 200, json: async () => ({ subtitles: [] }) };
+  });
+  const missed = [];
+  for (const [want, tags] of Object.entries(codes)) for (const tag of tags.split(" ")) {
+    asked = undefined;
+    await finder.subtitles({ type: "movie", imdb: "tt0032599", languages: [tag] }, { config: { subdl_key: "fixture" } });
+    if (asked !== want) missed.push(tag);
+  }
+  assert.deepEqual(missed, []);
+});

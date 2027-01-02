@@ -8,9 +8,12 @@ const LANGUAGES = {
   cs: ["CS", "czech"], el: ["EL", "greek"], ro: ["RO", "romanian"], hu: ["HU", "hungarian"],
   da: ["DA", "danish"], fi: ["FI", "finnish"], no: ["NO", "norwegian"], nb: ["NO", "norwegian"],
 };
+// ISO 639-2 codes of every language above, both forms where there are two, and `pob`.
 const ALIASES = { eng: "en", spa: "es", deu: "de", ger: "de", fra: "fr", fre: "fr", por: "pt",
   pob: "pt-br", jpn: "ja", kor: "ko", zho: "zh", chi: "zh", fas: "fa", per: "fa", ara: "ar",
-  pol: "pl", rus: "ru", tha: "th", vie: "vi", ind: "id", tur: "tr", ita: "it", nld: "nl", dut: "nl" };
+  pol: "pl", rus: "ru", tha: "th", vie: "vi", ind: "id", tur: "tr", ita: "it", nld: "nl", dut: "nl",
+  swe: "sv", ukr: "uk", hin: "hi", heb: "he", ces: "cs", cze: "cs", ell: "el", gre: "el", ron: "ro", rum: "ro",
+  hun: "hu", dan: "da", fin: "fi", nor: "no", nob: "nb" };
 
 function languages(tags) {
   return [...new Set((tags.length ? tags : ["en"]).map((code) => {
@@ -128,7 +131,10 @@ export default {
     if (!providers.length) throw new Error(NO_KEY);
     const results = await Promise.allSettled(providers);
     const available = results.filter((result) => result.status === "fulfilled");
-    if (!available.length) throw new Error(results.map((result) => result.reason.message).join("; "));
+    const failed = results.filter((result) => result.status === "rejected").map((result) => result.reason.message);
+    if (!available.length) throw new Error(failed.join("; "));
+    // A search can answer with subtitles or an error, not both, so the log says which provider failed.
+    for (const line of failed) console.warn(`${line}; the other provider's subtitles are shown`);
     return available.flatMap((result) => result.value);
   },
 
