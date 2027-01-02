@@ -81,3 +81,13 @@ test("a trailer probed by this addon plays at the best quality, one it couldn't 
   await trailers.open(unprobed.id);
   assert.deepEqual(seen, [["youtube", "playVideo", unprobed.id.slice(-11)]]);
 });
+
+test("a missing, disabled or signed-out YouTube addon fails the sync with the reason, so rex keeps the extras", async (t) => {
+  rig(t, { "movie/27205": await fixture("tmdb-inception-videos.json", "discovery") });
+  // What rex-addons throws for each (App::call_export).
+  for (const message of ["the addon youtube is not installed: install it and sign in to it first",
+    "YouTube is disabled: enable it first", "sign in to YouTube first"]) {
+    globalThis.addons = { call: async () => { throw new Error(message); } };
+    await assert.rejects(() => trailers.items(config(["movie 27205"])), { message });
+  }
+});

@@ -27,6 +27,8 @@ function recapOf(list) {
   return list.find((video) => video.official && RECAP.test(video.name ?? "")) ?? list.find((video) => video.official && video.type === "Recap");
 }
 
+// What rex-addons says when the YouTube addon is missing, disabled or signed out.
+const UNREACHABLE = /^(the addon youtube is not installed|.+ is disabled: enable it first|sign in to )/;
 const YOUTUBE_UPDATE = "Update the YouTube addon to 1.3.0 or newer: Trailers and Recaps plays videos through its playVideo()";
 
 // What the YouTube addon throws for a function an older version lacks, said as what to do.
@@ -73,11 +75,12 @@ const playback = (id) => ((storage.get(PROBES) ?? {})[id] ? [{ quality: "best" }
 
 export default {
   async items({ config }) {
-    // An empty ID answers at once on a YouTube addon that has playVideo(); an older one says it lacks it.
+    // An empty ID is refused at once by a YouTube addon that has playVideo(); an older one says it
+    // lacks it. One that can't be asked fails the sync with why, and rex keeps the extras it has.
     try {
       await youtube("playVideo", "");
     } catch (error) {
-      if (error.message === YOUTUBE_UPDATE) throw error;
+      if (error.message === YOUTUBE_UPDATE || UNREACHABLE.test(error.message)) throw error;
     }
     const items = [];
     const seen = new Set();
