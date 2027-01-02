@@ -2,7 +2,7 @@
   "$schema": "../../types/manifest.schema.json",
   "id": "anime-drama",
   "name": "Anime and Asian Drama",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Find airing anime and Asian dramas already in your Plex libraries.",
   "host": "0.11",
   "hosts": ["graphql.anilist.co", "api.ani.zip", "api.themoviedb.org"],

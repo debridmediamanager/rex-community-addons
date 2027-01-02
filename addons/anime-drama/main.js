@@ -8,6 +8,8 @@ const AIRING = `query ($from: Int, $until: Int, $page: Int) {
 }`;
 // A week of airings is a few pages; this bounds a schedule that never says it ended.
 const AIRING_PAGES = 20;
+// TMDB gives 20 dramas a page; more pages than this are never needed for 50 titles.
+const DRAMA_PAGES = 5;
 // AniZip lookups a sync makes for shows it hasn't mapped before; the rest wait for the next sync.
 const NEW_MAPPINGS = 30;
 
@@ -34,13 +36,22 @@ async function airing() {
   const mappings = {};
   let looked = 0;
   let limited = false;
+  const failures = [];
   const items = [];
   for (const show of shows) {
     let ids = known[show];
     if (ids === undefined) {
       if (limited || looked >= NEW_MAPPINGS) continue;
       looked += 1;
-      const response = await fetch(`https://api.ani.zip/mappings?anilist_id=${show}`);
+      let response;
+      let found;
+      try {
+        response = await fetch(`https://api.ani.zip/mappings?anilist_id=${show}`);
+        if (response.ok) ({ mappings: found } = await response.json());
+      } catch (error) {
+        failures.push(error.message);
+        continue;
+      }
       // AniZip asks to slow down: what is mapped stays, and the next sync maps more.
       if (response.status === 429) {
         limited = true;
@@ -48,9 +59,11 @@ async function airing() {
         continue;
       }
       if (response.status === 404) ids = null;
-      else if (!response.ok) throw new Error(`AniZip answered HTTP ${response.status}`);
-      else {
-        const { mappings: found } = await response.json();
+      else if (!response.ok) {
+        // Not kept, so the next sync asks for this show again.
+        failures.push(`AniZip answered HTTP ${response.status}`);
+        continue;
+      } else {
         ids = {};
         if (/^tt\d+$/.test(found?.imdb_id ?? "")) ids.imdb = found.imdb_id;
         if (/^[1-9]\d*$/.test(found?.themoviedb_id ?? "")) ids.tmdb = found.themoviedb_id;
@@ -61,6 +74,11 @@ async function airing() {
     if (ids && Object.keys(ids).length) items.push({ kind: "show", ids });
   }
   storage.set("mappings", mappings);
+  if (failures.length) {
+    // With no show to list the sync fails, so rex keeps the collection it has.
+    if (!items.length) throw new Error(failures[0]);
+    console.warn(`${failures.length} new show${failures.length === 1 ? "" : "s"} could not be matched, and the next sync tries again: ${failures[0]}`);
+  }
   return items;
 }
 
@@ -72,14 +90,21 @@ async function dramas(languages, config) {
   for (const language of new Set(languages)) {
     const query = new URLSearchParams({ with_original_language: language, with_genres: "18", sort_by: "popularity.desc", include_adult: "false" });
     if (key) query.set("api_key", key);
-    const response = await fetch(`https://api.themoviedb.org/3/discover/tv?${query}`, { headers });
-    if (!response.ok) throw new Error(`TMDB drama discovery answered HTTP ${response.status}`);
-    const answer = await response.json();
-    if (!Array.isArray(answer.results)) throw new Error("TMDB returned an invalid drama list");
-    for (const item of answer.results) {
-      if (!Number.isInteger(item.id) || seen.has(item.id)) continue;
-      seen.add(item.id);
-      found.push(item);
+    // Each language may fill the whole collection, so each is read up to the configured count.
+    let taken = 0;
+    for (let page = 1; page <= DRAMA_PAGES && taken < config.count; page += 1) {
+      query.set("page", page);
+      const response = await fetch(`https://api.themoviedb.org/3/discover/tv?${query}`, { headers });
+      if (!response.ok) throw new Error(`TMDB drama discovery answered HTTP ${response.status}`);
+      const answer = await response.json();
+      if (!Array.isArray(answer.results)) throw new Error("TMDB returned an invalid drama list");
+      for (const item of answer.results) {
+        if (!Number.isInteger(item.id) || seen.has(item.id)) continue;
+        seen.add(item.id);
+        found.push(item);
+        taken += 1;
+      }
+      if (!answer.results.length || page >= (answer.total_pages ?? 1)) break;
     }
   }
   return found.sort((a, b) => b.popularity - a.popularity).slice(0, config.count)

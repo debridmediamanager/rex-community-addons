@@ -63,3 +63,65 @@ test("AniZip asking to wait keeps what is mapped and maps the rest at the next s
   assert.ok(list.items.length > 0);
   assert.equal(Object.keys(saved.get("mappings")).length, 5);
 });
+
+/** The recorded week, its AniZip answers passed through `change`, and the storage it writes. */
+async function week(t, change) {
+  const recorded = JSON.parse(await readFile(new URL("./fixtures/anime-drama/anilist-week-and-anizip.json", import.meta.url), "utf8"));
+  const lookups = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === "https://graphql.anilist.co") {
+      const answer = recorded.pages[JSON.parse(options.body).variables.page - 1];
+      return { ok: true, status: 200, json: async () => answer };
+    }
+    lookups.push(new URL(url).searchParams.get("anilist_id"));
+    const mapped = change(lookups.length, recorded.anizip[lookups.at(-1)]);
+    if (typeof mapped === "number") return { ok: false, status: mapped, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ mappings: mapped }) };
+  });
+  const saved = new Map();
+  globalThis.storage = { get: (key) => saved.get(key), set: (key, value) => saved.set(key, structuredClone(value)), delete: (key) => saved.delete(key) };
+  return { lookups, saved };
+}
+
+test("a show AniZip fails to answer for is asked about again, and the others are mapped", async (t) => {
+  let failing = true;
+  const { lookups, saved } = await week(t, (at, mapped) => {
+    if (failing && at === 2) return 500;
+    if (failing && at === 3) throw new Error("connection reset");
+    return mapped;
+  });
+  const config = { config: { airing: true, count: 25, dramas: [] } };
+  const [list] = await anime.collections(config);
+  assert.ok(list.items.length > 0);
+  const failed = lookups.slice(1, 3);
+  assert.equal(Object.keys(saved.get("mappings")).length, 28);
+  for (const id of failed) assert.ok(!Object.hasOwn(saved.get("mappings"), id));
+  failing = false;
+  lookups.length = 0;
+  await anime.collections(config);
+  for (const id of failed) assert.ok(lookups.includes(id), `${id} was not asked about again`);
+});
+
+test("with AniZip down and no show mapped the sync fails, so rex keeps its collection", async (t) => {
+  await week(t, () => 503);
+  await assert.rejects(() => anime.collections({ config: { airing: true, count: 25, dramas: [] } }), /AniZip answered HTTP 503/);
+});
+
+test("one language fills a drama collection of 50, read over TMDB's pages of 20", async (t) => {
+  // Models TMDB's discover answer: 20 results a page with page and total_pages. Nothing is recorded.
+  const asked = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const query = new URL(url).searchParams;
+    const page = Number(query.get("page") ?? 1);
+    asked.push(`${query.get("with_original_language")} ${page}`);
+    const pages = query.get("with_original_language") === "ko" ? 100 : 1;
+    const first = query.get("with_original_language") === "ko" ? 1000 : 2000;
+    const results = Array.from({ length: pages === 1 ? 7 : 20 }, (_, at) => ({ id: first + (page - 1) * 20 + at, popularity: 500 - (page - 1) * 20 - at }));
+    return { ok: true, status: 200, json: async () => ({ page, results, total_pages: pages }) };
+  });
+  const config = { airing: false, count: 50, tmdb_token: "fixture", dramas: ["Korean drama | KO", "Thai drama | TH"] };
+  const [korean, thai] = await anime.collections({ config });
+  assert.deepEqual(korean.items.map((item) => item.ids.tmdb), Array.from({ length: 50 }, (_, at) => 1000 + at));
+  assert.equal(thai.items.length, 7);
+  assert.deepEqual(asked, ["ko 1", "ko 2", "ko 3", "th 1"]);
+});

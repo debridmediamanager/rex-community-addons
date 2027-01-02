@@ -4,7 +4,8 @@
 
 **Anime airing this week** follows AniList's schedule for the next seven days and uses AniZip to
 match shows already in Rex: every airing show in your libraries, whatever day it airs. AniZip is asked
-about 30 new shows each sync and each show once, so a first sync may take a few to fill.
+about 30 new shows each sync and each show once, so a first sync may take a few to fill. A show AniZip fails
+to answer for is asked about again at the next sync.
 Add a TMDB read access token or API key for language-based drama collections such as **Korean drama**
 or **South Indian drama**. Anime collections group whole shows.
 
