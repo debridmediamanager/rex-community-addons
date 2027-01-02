@@ -104,5 +104,14 @@ test("an artist the Archive has no concert of is named when something else is li
   assert.equal(answer.items.length, 2);
   assert.equal(answer.warnings.length, 1);
   assert.match(answer.warnings[0], /^Billy String: /);
-  await assert.rejects(() => addon.items({ config: { ...config, concerts: [] } }), /matching artist name/);
+});
+
+test("with nothing matched at all the error names every artist", async (t) => {
+  memory();
+  await archive(t, {});
+  await assert.rejects(() => addon.items({ config: { artists: ["Billy String", "Greatful Dead"], concerts: [], count: 1 } }), {
+    message: "Billy String: the Live Music Archive has no concert with audio under this artist name; "
+      + "Greatful Dead: the Live Music Archive has no concert with audio under this artist name. Check the spelling or enter a concert link",
+  });
+  await assert.rejects(() => addon.items({ config: { artists: [], concerts: [], count: 1 } }), /Enter a Live Music Archive concert link/);
 });

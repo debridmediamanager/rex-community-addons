@@ -136,7 +136,10 @@ export default {
       if (!count) unmatched.push(`${artist}: the Live Music Archive has no concert with audio under this artist name`);
     }
     for (const key of storage.keys("show:")) if (!kept.has(key)) storage.delete(key);
-    if (!chosen.size && !warnings.length) throw new Error("Enter a Live Music Archive concert link or a matching artist name");
+    if (!chosen.size && !warnings.length) {
+      throw new Error(unmatched.length ? `${unmatched.join("; ")}. Check the spelling or enter a concert link`
+        : "Enter a Live Music Archive concert link or a matching artist name");
+    }
     warnings.push(...unmatched);
     for (const line of warnings) console.warn(line);
 
