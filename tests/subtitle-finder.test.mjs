@@ -62,3 +62,22 @@ test("three-letter codes, bibliographic and terminology, find every language the
   }
   assert.deepEqual(missed, []);
 });
+
+test("a provider answering 200 with something that is no answer is named in the error and the log", async (t) => {
+  let body;
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    if (url.hostname === "api.subdl.com") return { ok: true, status: 200, json: async () => JSON.parse(body) };
+    const data = url.pathname.endsWith("/search") ? [{ movieId: 7, type: "movie", imdbId: "tt0032599" }] : [{ subtitleId: 428 }];
+    return { ok: true, status: 200, json: async () => ({ data }) };
+  });
+  const warn = t.mock.method(console, "warn", () => {});
+  const search = (config) => finder.subtitles({ type: "episode", imdb: "tt0032599", season: 1, episode: 1, languages: ["en"] }, { config });
+  // A web page, no object, and a list with an entry missing.
+  for (body of ["<!DOCTYPE html><title>Maintenance</title>", "null", '{"subtitles":[null]}']) {
+    await assert.rejects(() => search({ subdl_key: "a" }), /^Error: SubDL returned an invalid answer/);
+    warn.mock.resetCalls();
+    await search({ subdl_key: "a", subsource_key: "b" }).catch(() => {});
+    assert.match(warn.mock.calls[0].arguments[0], /^SubDL returned an invalid answer.*the other provider's subtitles are shown$/);
+  }
+});

@@ -32,7 +32,21 @@ async function get(provider, url, headers = {}) {
   }
   if (response.status === 401 || response.status === 403) throw new Error(`${provider} refused the API key (HTTP ${response.status}): check the ${provider} API key`);
   if (!response.ok) throw new Error(`${provider} answered HTTP ${response.status}`);
-  return response.json();
+  let answer;
+  try {
+    answer = await response.json();
+  } catch {}
+  if (!answer || typeof answer !== "object") throw new Error(`${provider} returned an invalid answer`);
+  return answer;
+}
+
+/** A provider's search, its error naming it whatever went wrong. */
+async function named(provider, search) {
+  try {
+    return await search;
+  } catch (error) {
+    throw error.message.startsWith(provider) ? error : new Error(`${provider} returned an invalid answer`);
+  }
 }
 
 const NO_KEY = "Set a SubDL or SubSource API key first";
@@ -126,8 +140,8 @@ export default {
     const selected = languages(query.languages);
     if (!selected.length) return [];
     const providers = [];
-    if (config.subdl_key) providers.push(subdl(query, selected, config.subdl_key));
-    if (config.subsource_key) providers.push(subsource(query, selected, config.subsource_key));
+    if (config.subdl_key) providers.push(named("SubDL", subdl(query, selected, config.subdl_key)));
+    if (config.subsource_key) providers.push(named("SubSource", subsource(query, selected, config.subsource_key)));
     if (!providers.length) throw new Error(NO_KEY);
     const results = await Promise.allSettled(providers);
     const available = results.filter((result) => result.status === "fulfilled");
