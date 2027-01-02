@@ -47,8 +47,10 @@ function forget(prefixes, sync) {
   }
 }
 
+const extensionOf = (file) => (file.metadata?.ext || file.metadata?.filename?.split(".").at(-1) || "").replace(/^\./, "").toLowerCase();
+
 function formatFor(file) {
-  const extension = (file.metadata?.ext || file.metadata?.filename?.split(".").at(-1) || "").replace(/^\./, "").toLowerCase();
+  const extension = extensionOf(file);
   if (["m4b", "mp4"].includes(extension)) return "m4a";
   if (["oga", "opus"].includes(extension)) return "ogg";
   return FORMATS.has(extension) ? extension : undefined;
@@ -77,6 +79,7 @@ export default {
     if (!Array.isArray(answer.results)) throw new Error("Audiobookshelf returned an invalid book list");
     if (storage.get("server") === undefined) storage.set("server", scope);
     const items = [];
+    const warnings = [];
     for (const listed of answer.results) {
       if (listed.isMissing || listed.isInvalid) continue;
       const item = await get(`/items/${encodeURIComponent(listed.id)}?expanded=1`);
@@ -95,21 +98,35 @@ export default {
       }
       const files = media.audioFiles.filter((file) => !file.exclude && !file.isInvalid)
         .sort((a, b) => (a.index ?? Infinity) - (b.index ?? Infinity));
-      for (const [index, file] of files.entries()) {
+      const skipped = new Map();
+      // A track's number is its place among the files listed, so one left out leaves no gap.
+      let track = 0;
+      for (const file of files) {
         const format = formatFor(file);
-        if (!format || file.ino === undefined || file.ino === null) continue;
+        if (file.ino === undefined || file.ino === null) continue;
+        if (!format) {
+          const extension = extensionOf(file) || "unknown";
+          skipped.set(extension, (skipped.get(extension) ?? 0) + 1);
+          continue;
+        }
+        track += 1;
         const id = `${scope}:${encodeURIComponent(item.id)}:${encodeURIComponent(file.ino)}`;
         items.push({
           id, path: `audiobookshelf/${hash("sha256", author)}/${book}/${hash("sha256", id)}.${format}`,
-          kind: "track", track: index + 1,
-          display: { title: file.metaTags?.tagTitle || (files.length === 1 ? title : file.metadata?.filename?.replace(/\.[^.]+$/, "")) || `Track ${index + 1}`, artist: { title: author }, album },
+          kind: "track", track,
+          display: { title: file.metaTags?.tagTitle || (files.length === 1 ? title : file.metadata?.filename?.replace(/\.[^.]+$/, "")) || `Track ${track}`, artist: { title: author }, album },
         });
+      }
+      for (const [extension, count] of skipped) {
+        const line = `${author} - ${title}: ${count} .${extension} file${count === 1 ? "" : "s"} left out, a format rex cannot take from this addon`;
+        console.warn(line);
+        warnings.push(line);
       }
     }
     const more = Number.isFinite(answer.total) ? (page + 1) * PAGE_SIZE < answer.total : answer.results.length === PAGE_SIZE;
     const next = more ? { libraries, page: page + 1, sync } : remaining.length ? { libraries: remaining, page: 0, sync } : null;
     if (!next) forget(["artwork:"], sync);
-    return { items, next };
+    return warnings.length ? { items, next, warnings } : { items, next };
   },
 
   open(id, { config }) {

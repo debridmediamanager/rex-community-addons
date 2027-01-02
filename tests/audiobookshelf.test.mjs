@@ -132,3 +132,22 @@ test("Audiobookshelf keeps a description's paragraphs and lists WMA chapters", a
   assert.deepEqual(tracks.map((track) => track.path.split(".").at(-1)), ["mp3", "mp3", "m4a", "ogg", "wma"]);
   assert.equal(tracks.at(-1).display.title, "Chapter Five (wma)");
 });
+
+// The recorded five-file book with its second file renamed to AMR, which rex doesn't take.
+test("Audiobookshelf says which files it left out, and the tracks after them leave no gap", async (t) => {
+  const [libraries, page, book] = await Promise.all(["libraries.json", "items-page0.json", "item-tom-sawyer-two-paragraphs.json"].map(fixture));
+  t.mock.method(globalThis, "fetch", async (link) => {
+    const url = new URL(link);
+    const body = url.pathname === "/api/libraries" ? libraries
+      : url.pathname.endsWith("/items") ? { ...page, results: [{ id: book.id }], total: 1 } : book;
+    return { ok: true, status: 200, json: async () => body };
+  });
+  globalThis.storage = memory();
+  const whole = (await abs.items({ config })).items;
+  Object.assign(book.media.audioFiles[1].metadata, { filename: "02.amr", ext: ".amr" });
+  const { items, warnings } = await abs.items({ config });
+  assert.deepEqual(items.map((item) => item.track), [1, 2, 3, 4]);
+  assert.deepEqual(items.map((item) => `${item.id} ${item.path}`), whole.filter((item) => item.track !== 2).map((item) => `${item.id} ${item.path}`));
+  assert.equal(warnings?.length, 1);
+  assert.match(warnings[0], /1 \.amr file left out, a format rex cannot take/);
+});
